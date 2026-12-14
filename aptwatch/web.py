@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from . import db, report
+from . import db, reb, report
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 HISTORY_MONTHS = 24
@@ -91,12 +91,12 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
         for i, c in enumerate([c for c in complexes if c["region"] == r]):
             c["slot"] = i
 
-    last = conn.execute("SELECT MAX(fetched_at) FROM fetch_log").fetchone()[0]
+    last = conn.execute("SELECT MAX(fetched_at) FROM fetch_log WHERE lawd_cd != 'reb'").fetchone()[0]
     fetch = {"lastRun": last, "ok": 0, "incomplete": 0, "error": 0, "lastError": None}
     if last:
-        for r in conn.execute("SELECT status, COUNT(*) n FROM fetch_log WHERE fetched_at=? GROUP BY status", (last,)):
+        for r in conn.execute("SELECT status, COUNT(*) n FROM fetch_log WHERE fetched_at=? AND lawd_cd != 'reb' GROUP BY status", (last,)):
             fetch[r["status"]] = r["n"]
-        err = conn.execute("SELECT message FROM fetch_log WHERE fetched_at=? AND status='error'"
+        err = conn.execute("SELECT message FROM fetch_log WHERE fetched_at=? AND status='error' AND lawd_cd != 'reb'"
                            " ORDER BY id DESC LIMIT 1", (last,)).fetchone()
         fetch["lastError"] = err["message"] if err else None
     total = conn.execute("SELECT COUNT(*) FROM trade").fetchone()[0]
@@ -117,7 +117,21 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
         "regions": regions, "complexes": complexes,
         "volume": {"months": months, "districts": districts, "counts": volume,
                    "incompleteFrom": months[-2]},
+        "supply": supply_block(conn, cfg, today),
     }
+
+
+def supply_block(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict:
+    """부동산원 주간 매매수급지수 (최근 3년)."""
+    regions = cfg.get("supply_regions", [])
+    last = conn.execute("SELECT fetched_at, status, message FROM fetch_log WHERE lawd_cd='reb'"
+                        " ORDER BY id DESC LIMIT 1").fetchone()
+    status = {"lastRun": last["fetched_at"], "ok": last["status"] == "ok", "error": last["message"]} if last else None
+    rows = db.reb_rows(conn, "supply")
+    since = (today - dt.timedelta(days=3 * 365)).isoformat()
+    data, info = reb.series(rows, regions, since)
+    return {"regions": regions, "series": {k: [[d, v] for d, v in pts] for k, pts in data.items()},
+            "status": status, "info": info}
 
 
 def render_html(data: Dict) -> str:

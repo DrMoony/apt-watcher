@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List
 
-from . import db, molit, report, web
+from . import db, molit, reb, report, web
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -79,6 +79,29 @@ def cmd_collect(args, cfg) -> int:
         if n:
             print(f"오래된 원본 응답 {n}개 정리")
     return 1 if failures else 0
+
+
+def cmd_collect_reb(args, cfg) -> int:
+    """부동산원 주간 매매수급지수. 매주 목요일 발표라 6일 안에 받은 적이 있으면 건너뛴다."""
+    conn = db.connect(db_path(cfg))
+    today = dt.date.today()
+    last = conn.execute("SELECT MAX(fetched_at) FROM fetch_log WHERE lawd_cd='reb'").fetchone()[0]
+    if last and not args.force and (today - dt.date.fromisoformat(last)).days < 6:
+        print(f"수급지수: {last}에 받았으므로 건너뜀 (--force로 강제)")
+        return 0
+    try:
+        rows = reb.fetch_all(service_key())
+    except (molit.ApiError, ConnectionError, OSError) as exc:
+        db.log_failure(conn, "reb", "-", today.isoformat(), "수급지수: " + str(exc))
+        print(f"[실패] 수급지수: {exc}", file=sys.stderr)
+        return 1
+    new = db.save_reb_rows(conn, "supply", rows, today.isoformat())
+    with conn:
+        conn.execute("INSERT INTO fetch_log (lawd_cd, deal_ym, fetched_at, status, total_count, received, new_rows)"
+                     " VALUES ('reb','-',?,?,?,?,?)", (today.isoformat(), "ok", len(rows), len(rows), new))
+    _, info = reb.series(rows, cfg.get("supply_regions", []), "2000-01-01")
+    print(f"수급지수: {len(rows)}행, 신규 {new}. 열: {info['columns']} → 인식: {info['detected']}")
+    return 0
 
 
 def build_report(cfg, conn, today: dt.date):
@@ -199,6 +222,10 @@ def main(argv=None) -> int:
     ex = sub.add_parser("export", help="데이터를 담은 대시보드 HTML 한 파일 만들기")
     ex.add_argument("--out", help="기본: data/dashboard.html")
     ex.set_defaults(func=cmd_export)
+
+    rb = sub.add_parser("collect-reb", help="부동산원 주간 매매수급지수 수집")
+    rb.add_argument("--force", action="store_true")
+    rb.set_defaults(func=cmd_collect_reb)
 
     n = sub.add_parser("names", help="DB에 있는 단지명 찾기")
     n.add_argument("--lawd", required=True)

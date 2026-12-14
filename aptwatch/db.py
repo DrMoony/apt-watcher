@@ -75,6 +75,15 @@ CREATE TABLE IF NOT EXISTS raw_payload (
     body_zlib   BLOB NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS reb_row (
+    id          INTEGER PRIMARY KEY,
+    svc         TEXT NOT NULL,
+    row_hash    TEXT NOT NULL,
+    first_seen  TEXT NOT NULL,
+    raw_json    TEXT NOT NULL,
+    UNIQUE (svc, row_hash)
+);
+
 CREATE TABLE IF NOT EXISTS favorite (
     complex_id  TEXT PRIMARY KEY,
     added_at    TEXT NOT NULL
@@ -257,6 +266,24 @@ def prune_raw(conn: sqlite3.Connection, keep_days: int, today: str) -> int:
             "DELETE FROM raw_payload WHERE fetched_at < ? AND id NOT IN"
             " (SELECT MAX(id) FROM raw_payload GROUP BY lawd_cd, deal_ym, page_no)", (cutoff,))
     return cur.rowcount
+
+
+def save_reb_rows(conn: sqlite3.Connection, svc: str, rows: List[Dict], today: str) -> int:
+    """부동산원 통계 행을 원본 그대로 저장한다. 이미 있는 행은 건너뛴다."""
+    import hashlib
+    new = 0
+    with conn:
+        for r in rows:
+            raw = json.dumps(r, ensure_ascii=False, sort_keys=True)
+            h = hashlib.sha1(raw.encode("utf-8")).hexdigest()
+            cur = conn.execute("INSERT OR IGNORE INTO reb_row (svc, row_hash, first_seen, raw_json) VALUES (?,?,?,?)",
+                               (svc, h, today, raw))
+            new += cur.rowcount
+    return new
+
+
+def reb_rows(conn: sqlite3.Connection, svc: str) -> List[Dict]:
+    return [json.loads(r[0]) for r in conn.execute("SELECT raw_json FROM reb_row WHERE svc=? ORDER BY id", (svc,))]
 
 
 def log_failure(conn: sqlite3.Connection, lawd_cd: str, deal_ym: str, today: str, message: str) -> None:

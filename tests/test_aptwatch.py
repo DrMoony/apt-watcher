@@ -356,3 +356,56 @@ class ConfigTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RebTest(unittest.TestCase):
+    ROWS = [{"지역명": "서울", "기준일자": "2026-11-24", "매매수급지수": "88.4", "지역코드": "11"},
+            {"지역명": "동남권", "기준일자": "2026-11-24", "매매수급지수": "85.1", "지역코드": "1171"},
+            {"지역명": "서울", "기준일자": "2026-12-01", "매매수급지수": "87.9", "지역코드": "11"},
+            {"지역명": "동남권", "기준일자": "2026-12-01", "매매수급지수": "84.0", "지역코드": "1171"}]
+
+    def test_detect_and_series(self):
+        from aptwatch import reb
+        cols = reb.detect_columns(self.ROWS)
+        self.assertEqual(cols, {"date": "기준일자", "region": "지역명", "value": "매매수급지수"})
+        data, info = reb.series(self.ROWS, ["동남권", "경기"], "2026-01-01")
+        self.assertEqual(data["동남권"], [("2026-11-24", 85.1), ("2026-12-01", 84.0)])
+        self.assertNotIn("경기", data)
+        self.assertIn("서울", info["regionsAvailable"])
+
+    def test_fetch_pages(self):
+        import json as _json
+        from aptwatch import reb
+        calls = []
+
+        def transport(url, timeout):
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+            calls.append(q["page"][0])
+            page = int(q["page"][0])
+            data = self.ROWS[:2] if page == 1 else self.ROWS[2:]
+            return _json.dumps({"page": page, "data": data, "matchCount": 4, "totalCount": 4}).encode()
+
+        old = reb.PER_PAGE
+        reb.PER_PAGE = 2
+        try:
+            rows = reb.fetch_all("k%2Bey", transport=transport, sleep=0)
+        finally:
+            reb.PER_PAGE = old
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(calls, ["1", "2"])
+
+    def test_error_response_raises(self):
+        from aptwatch import reb
+        with self.assertRaises(molit.ApiError):
+            reb.fetch_all("k", transport=lambda u, t: b'{"code": -4, "msg": "unregistered key"}', sleep=0)
+
+    def test_dashboard_supply_and_status_split(self):
+        from aptwatch import reb, web
+        conn = mem()
+        db.save_reb_rows(conn, "supply", self.ROWS, "2026-12-14")
+        self.assertEqual(db.save_reb_rows(conn, "supply", self.ROWS, "2026-12-15"), 0)  # 중복 저장 안 함
+        db.log_failure(conn, "reb", "-", "2026-12-14", "수급지수: 테스트 실패")
+        cfg = {"complexes": [], "districts": [], "supply_regions": ["동남권"]}
+        d = web.build_dashboard(conn, cfg, dt.date(2026, 12, 14))
+        self.assertEqual(len(d["supply"]["series"]["동남권"]), 2)
+        self.assertIsNone(d["fetch"]["lastRun"])  # 수급지수 실패가 실거래 수집 상태를 덮지 않는다

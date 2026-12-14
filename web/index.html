@@ -800,6 +800,66 @@ function renderCompare(root, d, region, type) {
     items.map((_, i) => i + 1)));
 }
 
+/* ---------- 부동산원 매매수급지수 ---------- */
+function renderSupply(root, d) {
+  const sp = d.supply || {};
+  const panel = el("section", { class: "panel" });
+  panel.append(el("h2", {}, "매매수급지수 (한국부동산원, 주간)"));
+  panel.append(el("p", { class: "lead" }, "100이 균형입니다. 100보다 낮으면 팔려는 사람이 더 많다는 뜻이고, 호가가 내려가기 쉬운 국면입니다. 매주 목요일 발표."));
+  root.append(panel);
+  const names = (sp.regions || []).filter((r) => (sp.series || {})[r] && sp.series[r].length > 1);
+  if (!names.length) {
+    let msg = "아직 데이터가 없습니다.";
+    if (sp.status && sp.status.error) msg = "수집 실패: " + sp.status.error + " (data.go.kr에서 '한국부동산원_주간아파트동향' 활용신청이 필요할 수 있습니다)";
+    else if (sp.info && sp.info.rows && !(sp.info.detected || {}).value) msg = `받은 ${sp.info.rows}행에서 지수 열을 찾지 못했습니다. 열: ${sp.info.columns.join(", ")}`;
+    else if (sp.info && sp.info.rows) msg = `설정한 지역 이름이 데이터와 다릅니다. 데이터의 지역: ${(sp.info.regionsAvailable || []).slice(0, 30).join(", ")}`;
+    panel.append(el("p", { class: "lead" }, msg));
+    return;
+  }
+  const legend = el("div", { class: "legend" });
+  names.forEach((r, i) => legendItem(legend, [svgEl("line", { x1: 1, x2: 15, y1: 6, y2: 6, stroke: slotVar(i), "stroke-width": 2, "stroke-linecap": "round" })], r));
+  panel.append(legend);
+  const box = el("div", { class: "chart" }); panel.append(box);
+  const f = frame(box, 240, { t: 12, r: 16, b: 28, l: 40 });
+  f.svg.setAttribute("aria-label", "지역별 매매수급지수 추이");
+  const all = names.flatMap((r) => sp.series[r]);
+  const x0 = dateMs(all.reduce((a, p) => p[0] < a ? p[0] : a, all[0][0])), x1 = dateMs(d.today);
+  let lo = Math.min(100, ...all.map((p) => p[1])), hi = Math.max(100, ...all.map((p) => p[1]));
+  const step = niceStep(hi - lo || 10, 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const xOf = (iso) => f.m.l + ((dateMs(iso) - x0) / (x1 - x0)) * f.iw;
+  const yOf = (v) => f.m.t + f.ih - ((v - lo) / (hi - lo)) * f.ih;
+  yAxis(f, lo, hi, (v) => String(Math.round(v)));
+  const ax = svgEl("g", { class: "axis" });
+  const y0 = new Date(x0).getFullYear();
+  for (let y = y0 + 1; y <= new Date(x1).getFullYear(); y++) {
+    const t = svgEl("text", { x: xOf(`${y}-01-01`), y: f.m.t + f.ih + 18, "text-anchor": "middle" }); t.textContent = String(y); ax.append(t);
+  }
+  f.svg.append(ax);
+  f.svg.append(svgEl("line", { x1: f.m.l, x2: f.m.l + f.iw, y1: yOf(100), y2: yOf(100), stroke: "var(--text-secondary)", "stroke-width": 1.2, "stroke-dasharray": "4 3" }));
+  names.forEach((r, i) => {
+    const pts = sp.series[r];
+    f.svg.append(svgEl("path", { d: "M" + pts.map((p) => xOf(p[0]).toFixed(1) + "," + yOf(p[1]).toFixed(1)).join("L"),
+      fill: "none", stroke: slotVar(i), "stroke-width": 2, "stroke-linejoin": "round" }));
+  });
+  const hit = svgEl("rect", { x: f.m.l, y: f.m.t, width: f.iw, height: f.ih, fill: "transparent" });
+  const cross = svgEl("line", { y1: f.m.t, y2: f.m.t + f.ih, stroke: "var(--text-tertiary)", visibility: "hidden" });
+  f.svg.append(cross, hit);
+  hit.addEventListener("pointermove", (e) => {
+    const r = f.svg.getBoundingClientRect(), px = (e.clientX - r.left) * (f.width / r.width);
+    const ms = x0 + ((px - f.m.l) / f.iw) * (x1 - x0);
+    const rows = names.map((n, i) => {
+      const pts = sp.series[n]; let best = pts[0];
+      for (const p of pts) if (Math.abs(dateMs(p[0]) - ms) < Math.abs(dateMs(best[0]) - ms)) best = p;
+      return { color: slotVar(i), label: n, value: best[1].toFixed(1), at: best[0] };
+    });
+    cross.setAttribute("x1", xOf(rows[0].at)); cross.setAttribute("x2", xOf(rows[0].at)); cross.setAttribute("visibility", "visible");
+    showTip(e, rows[0].at, rows);
+  });
+  hit.addEventListener("pointerleave", () => { hideTip(); cross.setAttribute("visibility", "hidden"); });
+  const lastRows = names.map((n) => { const p = sp.series[n][sp.series[n].length - 1]; return { cells: [n, p[0], p[1].toFixed(1)] }; });
+  panel.append(tableView("최신값", ["지역", "기준일", "지수"], lastRows, [2]));
+}
+
 /* ---------- 구별 거래량 ---------- */
 function renderVolume(root, d) {
   const v = d.volume;
@@ -902,6 +962,7 @@ function render() {
     const regions = state.region === "전체" ? d.regions : [state.region];
     const types = state.type === "all" ? ["84"] : [state.type];
     const holder = el("div", { style: "margin-top: 12px" }); app.append(holder);
+    renderSupply(holder, d);
     regions.forEach((r) => types.forEach((t) => renderCompare(holder, d, r, t)));
     renderVolume(holder, d);
   }

@@ -61,6 +61,12 @@ jobs:
           fi
           echo "rc=$?" >> "$GITHUB_OUTPUT"
 
+      - name: 부동산원 매매수급지수 (주 1회)
+        continue-on-error: true
+        env:
+          MOLIT_SERVICE_KEY: ${{ secrets.MOLIT_SERVICE_KEY }}
+        run: python -m aptwatch collect-reb
+
       - name: 요약
         run: python -m aptwatch report | tee -a "$GITHUB_STEP_SUMMARY"
 
