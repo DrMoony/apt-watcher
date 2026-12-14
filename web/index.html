@@ -365,7 +365,7 @@ function nearestLine(w) {
 }
 function watchRow(w, c) {
   const b = el("button", { class: "wrow", type: "button", "aria-pressed": String(w.id === state.watch) });
-  b.append(el("span", { class: "ty" }, `${w.type}㎡`));
+  b.append(el("span", { class: "ty" }, w.areaLabel || `${w.type}㎡`));
   b.append(el("span", { class: "val" }, w.configured ? eok(w.median90) : "–"));
   const chg = el("span", { class: "chg" });
   if (w.configured && !w.thin && w.median90 != null && w.medianPrev90 != null && w.nPrev90 >= 3) {
@@ -377,7 +377,7 @@ function watchRow(w, c) {
   b.append(chg);
   const sub = el("span", { class: "sub" });
   if (!w.configured) {
-    sub.textContent = "단지명 미확정 · names 명령으로 찾아 config에 넣으세요";
+    sub.textContent = "단지명 미확정";
   } else {
     let t = `90일 ${w.n90}건`;
     const nl = nearestLine(w);
@@ -411,7 +411,7 @@ function complexCard(c) {
   card.append(head);
   if (!c.watches.some((w) => w.configured)) {
     card.append(el("p", { class: "lead", style: "margin: 4px 0 6px; font-size: 12px" },
-      "단지명 미확정 · Mac mini에서 names 명령으로 실거래 데이터의 단지명을 찾아 config.json에 넣으세요."));
+      "단지명 미확정: 실거래 데이터에서 어느 단지인지 아직 정하지 않았습니다."));
     return card;
   }
   visibleTypes(c).forEach((w) => card.append(watchRow(w, c)));
@@ -505,7 +505,7 @@ function renderDetail(root, d) {
   const good = trades.filter((t) => !t.cancelled && !t.direct && !t.suspect);
   const nSus = trades.filter((t) => t.suspect && !t.cancelled).length;
   let lead;
-  if (!w.configured) lead = "단지명이 아직 정해지지 않았습니다. names 명령으로 실거래 데이터의 단지명을 찾아 config.json에 넣으세요.";
+  if (!w.configured) lead = "단지명이 아직 정해지지 않아 거래를 연결하지 못했습니다.";
   else if (good.length) lead = `기간 내 유효 거래 ${good.length}건, 최저 ${eok(Math.min(...good.map((t) => t.price)))} · 최고 ${eok(Math.max(...good.map((t) => t.price)))}.` +
     (nSus ? ` 중복 의심 ${nSus}건은 계산에서 뺐습니다.` : "") + " 최근 30일은 신고가 아직 다 들어오지 않았습니다.";
   else lead = "선택한 기간에 이 평형의 유효 거래가 없습니다.";

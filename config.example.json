@@ -11,20 +11,17 @@
   "complexes": [
     {"id": "gracium", "label": "고덕그라시움", "region": "고덕", "lawd_cd": "11740", "apt_names": ["고덕그라시움"]},
     {"id": "arteon", "label": "고덕아르테온", "region": "고덕", "lawd_cd": "11740", "apt_names": ["고덕아르테온"]},
-    {"id": "gd-raemian-ipark", "label": "고덕래미안아이파크", "region": "고덕", "lawd_cd": "11740", "apt_names": [],
-     "_note": "단지 확인 필요: 고덕래미안힐스테이트 또는 고덕센트럴아이파크일 수 있음. names --lawd 11740 --like 래미안 / --like 아이파크"},
-    {"id": "gd-shindonga", "label": "신동아(고덕역)", "region": "고덕", "lawd_cd": "11740", "apt_names": [],
-     "_note": "단지 확인 필요: names --lawd 11740 --like 신동아"},
+    {"id": "gd-raemian-ipark", "label": "고덕래미안아이파크", "region": "고덕", "lawd_cd": "11740", "apt_names": [], "_note": "같은 이름 단지 없음. 후보: 래미안힐스테이트고덕(고덕동 688), 고덕 아이파크(고덕동 499), 고덕센트럴IPARK(상일동)"},
+    {"id": "gd-shindonga", "label": "신동아(고덕역)", "region": "고덕", "lawd_cd": "11740", "apt_names": ["신동아"], "_note": "명일동 44 신동아(1986). 전용 81·113·127㎡만 있어 81㎡를 주력 평형으로 봄", "types": ["84"], "areas": {"84": {"min": 80.5, "max": 82.0, "label": "81㎡"}}},
     {"id": "foreon", "label": "올림픽파크포레온", "region": "올림픽공원", "lawd_cd": "11740", "apt_names": ["올림픽파크포레온"]},
-    {"id": "athletes", "label": "올림픽선수촌", "region": "올림픽공원", "lawd_cd": "11710", "apt_names": ["올림픽선수기자촌"]},
+    {"id": "athletes", "label": "올림픽선수촌", "region": "올림픽공원", "lawd_cd": "11710", "apt_names": ["올림픽선수기자촌1단지", "올림픽선수기자촌2단지", "올림픽선수기자촌3단지"], "areas": {"84": {"min": 82.5, "max": 85.5, "label": "83㎡"}, "59": {"min": 61.5, "max": 63.0, "label": "62㎡"}}, "_note": "실거래에는 1·2·3단지로 나뉘어 올라옴. 84·59 대신 83·62㎡"},
     {"id": "helio", "label": "헬리오시티", "region": "잠실", "lawd_cd": "11710", "apt_names": ["헬리오시티"]},
     {"id": "parkrio", "label": "파크리오", "region": "잠실", "lawd_cd": "11710", "apt_names": ["파크리오"]},
     {"id": "els", "label": "잠실엘스", "region": "잠실", "lawd_cd": "11710", "apt_names": ["잠실엘스"]},
     {"id": "ricenz", "label": "리센츠", "region": "잠실", "lawd_cd": "11710", "apt_names": ["리센츠"]},
     {"id": "trizium", "label": "트리지움", "region": "잠실", "lawd_cd": "11710", "apt_names": ["트리지움"]},
     {"id": "jamsil-raemian-ipark", "label": "잠실래미안아이파크", "region": "잠실", "lawd_cd": "11710", "apt_names": ["잠실래미안아이파크"]},
-    {"id": "misa-paragon", "label": "미사역파라곤", "region": "미사", "lawd_cd": "41450", "apt_names": ["미사역파라곤"]},
-    {"id": "misa-hoban", "label": "미사역호반써밋", "region": "미사", "lawd_cd": "41450", "apt_names": [],
-     "_note": "단지 확인 필요: names --lawd 41450 --like 호반"}
+    {"id": "misa-paragon", "label": "미사역파라곤", "region": "미사", "lawd_cd": "41450", "apt_names": ["미사역파라곤"], "types": ["84"], "areas": {"84": {"min": 102.0, "max": 104.0, "label": "103㎡"}}, "_note": "전용 103·108·117㎡만 있음. 거래가 가장 많은 103㎡를 주력 평형으로 봄"},
+    {"id": "misa-hoban", "label": "미사역호반써밋", "region": "미사", "lawd_cd": "41450", "apt_names": ["미사역호반써밋"], "_note": "망월동 1127. 전용 99~100㎡가 대부분", "types": ["84"], "areas": {"84": {"min": 99.0, "max": 100.5, "label": "100㎡"}}}
   ]
 }

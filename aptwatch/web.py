@@ -57,7 +57,7 @@ def watch_block(conn: sqlite3.Connection, w: report.Watch, today: dt.date,
         "firstSeen": r["first_seen"], "backfill": bool(r["first_seen_is_backfill"]),
     } for r in rows]
     return {
-        "id": w.id, "label": w.label, "type": w.area_type, "areaMin": w.area_min, "areaMax": w.area_max,
+        "id": w.id, "label": w.label, "type": w.area_type, "areaLabel": w.area_label or f"{w.area_type}㎡", "areaMin": w.area_min, "areaMax": w.area_max,
         "lines": sorted(w.lines_manwon, reverse=True),
         "configured": bool(w.apt_names or w.apt_seqs),
         "median90": _median(last90), "n90": len(last90),

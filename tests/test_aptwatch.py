@@ -337,9 +337,18 @@ class ConfigTest(unittest.TestCase):
         import json as _json
         cfg = _json.loads((Path(__file__).parent.parent / "config.example.json").read_text(encoding="utf-8"))
         ws = report.load_watches(cfg)
-        self.assertEqual(len(ws), 2 * len(cfg["complexes"]))
+        self.assertEqual(len(ws), sum(len(c.get("types", list(c.get("areas", {})) or ["84", "59"]))
+                                      for c in cfg["complexes"]))
         lawds = {d["lawd_cd"] for d in cfg["districts"]}
         self.assertTrue(all(w.lawd_cd in lawds for w in ws))
+
+    def test_custom_area_band(self):
+        cfg = {"complexes": [{"id": "x", "label": "선수촌", "lawd_cd": "11710", "apt_names": ["a"],
+                              "areas": {"84": {"min": 82.5, "max": 85.5, "label": "83㎡"}}}]}
+        ws = report.load_watches(cfg)
+        self.assertEqual(len(ws), 1)
+        self.assertEqual((ws[0].area_min, ws[0].area_max, ws[0].area_type), (82.5, 85.5, "84"))
+        self.assertEqual(ws[0].label, "선수촌 83㎡")
 
     def test_norm_name(self):
         self.assertEqual(report.norm_name("미사역 파라곤"), report.norm_name("미사역파라곤"))

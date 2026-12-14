@@ -31,6 +31,7 @@ class Watch:
     complex_label: str = ""
     region: str = ""
     area_type: str = ""
+    area_label: str = ""
 
     @classmethod
     def from_dict(cls, d: Dict, default_lines: List[int]) -> "Watch":
@@ -49,13 +50,23 @@ def load_watches(cfg: Dict) -> List[Watch]:
     default_lines = cfg.get("lines_manwon", [])
     out: List[Watch] = []
     for c in cfg.get("complexes", []):
-        for t in c.get("types", ["84", "59"]):
-            lo, hi = AREA_TYPES[str(t)]
+        # areas: 84·59㎡가 없는 단지(구축·대형 평형)는 평형 구간과 표시 이름을 단지별로 정한다.
+        # 키 "84"는 주력(중형) 평형, "59"는 소형 평형 자리로 쓴다.
+        areas = c.get("areas", {})
+        for t in c.get("types", list(areas) or ["84", "59"]):
+            band = areas.get(str(t))
+            if band:
+                lo, hi = float(band["min"]), float(band["max"])
+                alabel = band.get("label", f"{t}㎡")
+            else:
+                lo, hi = AREA_TYPES[str(t)]
+                alabel = f"{t}㎡"
             out.append(Watch(
-                id=f"{c['id']}-{t}", label=f"{c['label']} {t}㎡", lawd_cd=str(c["lawd_cd"]),
+                id=f"{c['id']}-{t}", label=f"{c['label']} {alabel}", lawd_cd=str(c["lawd_cd"]),
                 apt_names=list(c.get("apt_names", [])), apt_seqs=list(c.get("apt_seqs", [])),
                 area_min=lo, area_max=hi, lines_manwon=list(c.get("lines_manwon", default_lines)),
                 complex_id=c["id"], complex_label=c["label"], region=c.get("region", ""), area_type=str(t),
+                area_label=alabel,
             ))
     out += [Watch.from_dict(w, default_lines) for w in cfg.get("watch", [])]
     return out
