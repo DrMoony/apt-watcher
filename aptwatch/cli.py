@@ -49,9 +49,12 @@ def db_path(cfg: Dict) -> str:
 
 
 def cmd_collect(args, cfg) -> int:
-    key = service_key()
     conn = db.connect(db_path(cfg))
     today = dt.date.today()
+    if not os.environ.get("MOLIT_SERVICE_KEY", "").strip():
+        # 대시보드 상태줄에 실패가 보이도록 기록을 남긴다
+        db.log_failure(conn, "-", "-", today.isoformat(), "인증키(MOLIT_SERVICE_KEY)가 설정되지 않았습니다")
+    key = service_key()
     months = args.ym or report.recent_months(today, args.months or cfg.get("refresh_months", 3))
     failures = 0
     for d in cfg["districts"]:

@@ -734,13 +734,22 @@ function renderAlerts(root, d) {
 }
 
 /* ---------- 조립 ---------- */
-function renderEmpty(root, msg) {
+function renderEmpty(root, msg, withHint) {
   const box = el("div", { class: "empty" });
   box.append(el("p", {}, msg));
-  const p = el("p");
-  p.append(document.createTextNode("Mac mini에서 "), el("code", {}, "python3 -m aptwatch collect --months 24"),
-    document.createTextNode(" 를 먼저 실행하세요."));
-  box.append(p);
+  const err = state.data && state.data.fetch && state.data.fetch.lastError;
+  if (err) box.append(el("p", {}, "마지막 수집 오류: " + err));
+  if (withHint) {
+    const p = el("p");
+    if (EMBEDDED) {
+      p.append(document.createTextNode("GitHub 저장소의 Actions → daily-pages가 성공(초록 체크)한 뒤 다시 열어 보세요. 인증키는 Settings → Secrets and variables → Actions의 "),
+        el("code", {}, "MOLIT_SERVICE_KEY"), document.createTextNode(" 입니다."));
+    } else {
+      p.append(document.createTextNode("Mac mini에서 "), el("code", {}, "python3 -m aptwatch collect --months 24"),
+        document.createTextNode(" 를 먼저 실행하세요."));
+    }
+    box.append(p);
+  }
   root.append(box);
 }
 function pickWatch() {
@@ -756,7 +765,7 @@ function render() {
   hideTip();
   app.replaceChildren();
   renderHeader(d);
-  if (!d.totalTrades) { renderEmpty(app, "아직 수집된 거래가 없습니다."); return; }
+  if (!d.totalTrades) { renderEmpty(app, "아직 수집된 거래가 없습니다.", true); return; }
   if (!d.complexes.length) { renderEmpty(app, "config.json에 관심 단지(complexes)가 없습니다."); return; }
   if (!d.regions.includes(state.region)) state.region = "전체";
   pickWatch();
