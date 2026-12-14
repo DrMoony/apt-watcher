@@ -104,7 +104,7 @@ jobs:
           path: site
 
       - name: 수집 결과 확인
-        if: github.event_name != 'push' && steps.collect.outputs.rc != '0'
+        if: github.event_name != 'push' && (steps.collect.outcome != 'success' || steps.collect.outputs.rc != '0')
         run: |
           echo "::error::수집 실패 (rc=${{ steps.collect.outputs.rc || '시간 초과' }}). 2면 인증키 거부, 1이면 인증키 미설정 또는 일부 월 실패, 시간 초과면 data.go.kr 무응답. 로그를 확인하세요"
           exit 1
