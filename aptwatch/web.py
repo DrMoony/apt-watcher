@@ -17,8 +17,29 @@ from typing import Dict, List, Optional
 from . import asks, db, reb, report
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
-HISTORY_MONTHS = 24
+HISTORY_MONTHS = 24          # 구별 거래량 막대 개수
+HISTORY_FROM = "201801"      # 단지 차트를 그릴 수 있는 가장 이른 달 (config history_from)
 DATA_PLACEHOLDER = "/*__APTWATCH_DATA__*/null"
+
+
+def _iso_day(s: Optional[str]) -> Optional[str]:
+    """API 날짜 '26.11.25'·'2026.11.25'·'20261125' → '2026-11-25'. 모르는 모양은 그대로 둔다."""
+    if not s:
+        return None
+    digits = "".join(ch for ch in s if ch.isdigit())
+    if len(digits) == 6:
+        digits = "20" + digits
+    if len(digits) == 8:
+        return f"{digits[:4]}-{digits[4:6]}-{digits[6:]}"
+    return s
+
+
+def _month_span(start: str, end: str) -> List[str]:
+    out, ym = [], start
+    while ym <= end:
+        out.append(ym)
+        ym = _ym_add(ym, 1)
+    return out
 
 
 def _median(values: List[int]) -> Optional[float]:
@@ -55,6 +76,7 @@ def watch_block(conn: sqlite3.Connection, w: report.Watch, today: dt.date,
         "area": r["excl_area"], "dong": r["apt_dong"], "cancelled": bool(r["is_cancelled"]),
         "direct": bool(r["is_direct"]), "suspect": suspects.get(r["id"]),
         "firstSeen": r["first_seen"], "backfill": bool(r["first_seen_is_backfill"]),
+        "rgst": _iso_day(r["rgst_date"]), "cancelDay": _iso_day(r["cdeal_day"]),
     } for r in rows]
     return {
         "id": w.id, "label": w.label, "type": w.area_type, "areaLabel": w.area_label or f"{w.area_type}㎡", "areaMin": w.area_min, "areaMax": w.area_max,
@@ -68,7 +90,11 @@ def watch_block(conn: sqlite3.Connection, w: report.Watch, today: dt.date,
 
 
 def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict:
-    months = list(reversed(report.recent_months(today, HISTORY_MONTHS)))
+    # 차트 기간: history_from과 DB에 있는 가장 이른 달 중 늦은 쪽부터 이번 달까지
+    first = conn.execute("SELECT MIN(deal_ym) FROM trade").fetchone()[0] or today.strftime("%Y%m")
+    start = max(str(cfg.get("history_from", HISTORY_FROM)), first)
+    months = _month_span(min(start, _ym_add(today.strftime("%Y%m"), -(HISTORY_MONTHS - 1))), today.strftime("%Y%m"))
+    vol_months = months[-HISTORY_MONTHS:]
     min_trades = cfg.get("min_trades", 3)
     favs = db.favorites(conn)
 
@@ -115,15 +141,16 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
 
     districts = [{"lawd": str(d["lawd_cd"]), "name": d.get("name", str(d["lawd_cd"]))}
                  for d in cfg.get("districts", [])]
-    volume = {d["lawd"]: [report.district_volume(conn, d["lawd"], [ym])[ym] for ym in months]
+    volume = {d["lawd"]: [report.district_volume(conn, d["lawd"], [ym])[ym] for ym in vol_months]
               for d in districts}
 
     return {
         "today": today.isoformat(), "generatedAt": dt.datetime.now().isoformat(timespec="minutes"),
         "totalTrades": total, "fetch": fetch, "alerts": alerts,
         "regions": regions, "complexes": complexes,
-        "volume": {"months": months, "districts": districts, "counts": volume,
-                   "incompleteFrom": months[-2]},
+        "months": months,
+        "volume": {"months": vol_months, "districts": districts, "counts": volume,
+                   "incompleteFrom": vol_months[-2]},
         "supply": supply_block(conn, cfg, today),
         "asksUnmatched": asks.unmatched(snaps, cfg.get("complexes", []))[-10:],
     }

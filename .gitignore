@@ -2,3 +2,6 @@
 config.json
 data/
 __pycache__/
+
+# 호가 기록은 비공개 저장소(apt-watcher-asks)에 둔다
+asks/

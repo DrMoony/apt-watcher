@@ -16,9 +16,13 @@ button { margin-top: 16px; border: 0; background: #191919; color: #fff; border-r
 <h1>호가 기록 설정</h1>
 <label for="token">GitHub 토큰</label>
 <input id="token" type="password" autocomplete="off" placeholder="github_pat_...">
-<p class="help">Fine-grained token, 저장소는 apt-watcher 하나만, 권한은 Contents: Read and write 하나만 주세요. 이 브라우저에만 저장됩니다.</p>
-<label for="repo">저장소</label>
+<p class="help">Fine-grained token. 저장소는 apt-watcher-asks와 apt-watcher 두 개, 권한은 Contents: Read and write와 Actions: Read and write. 이 브라우저에만 저장됩니다.</p>
+<label for="repo">호가 기록 저장소 (비공개)</label>
 <input id="repo" type="text">
+<p class="help">호가 기록 파일이 여기에 쌓입니다. 공개 저장소와 같으면 저장하지 않습니다.</p>
+<label for="dash">대시보드 저장소</label>
+<input id="dash" type="text">
+<p class="help">저장 뒤 이 저장소의 대시보드를 다시 만들도록 요청합니다.</p>
 <label for="branch">브랜치</label>
 <input id="branch" type="text">
 <button id="save" type="button">저장</button><span id="msg"></span>

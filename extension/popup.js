@@ -4,7 +4,22 @@ const eok = (m) => (m / 10000).toFixed(2) + "억";
 const pad = (n) => String(n).padStart(2, "0");
 const localDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const localTime = (d) => `${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-const settings = () => new Promise((r) => chrome.storage.local.get({ token: "", repo: "DrMoony/apt-watcher", branch: "main", debug: true }, r));
+// 호가 기록은 비공개 저장소(asks)에 쓰고, 공개 저장소(dash)에는 대시보드 다시 만들기만 요청한다.
+const ASKS_DEFAULT = "DrMoony/apt-watcher-asks", DASH_DEFAULT = "DrMoony/apt-watcher";
+const settings = () => new Promise((r) => chrome.storage.local.get({ token: "", repo: ASKS_DEFAULT, dash: DASH_DEFAULT, branch: "main", debug: true }, (v) => {
+  if (v.repo === DASH_DEFAULT) v.repo = ASKS_DEFAULT; // 예전 설정(공개 저장소에 저장)을 비공개 저장소로 옮김
+  r(v);
+}));
+async function requestRebuild(cfg) {
+  try {
+    const res = await fetch(`https://api.github.com/repos/${cfg.dash}/actions/workflows/pages.yml/dispatches`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      body: JSON.stringify({ ref: "main", inputs: { asks_only: true } }),
+    });
+    return res.status === 204;
+  } catch (e) { return false; }
+}
 
 function dedupe(articles) {
   const seen = new Map();
@@ -28,6 +43,7 @@ async function save(snap, cfg, statusEl, btn) {
   if (cfg.debug) payload.samples = snap.samples;
   const path = `asks/${payload.localDate}/${snap.complexNo || "unknown"}-${localTime(now)}.json`;
   try {
+    if (cfg.repo === cfg.dash) throw new Error("호가 기록은 공개 저장소에 저장하지 않습니다. 옵션에서 비공개 저장소를 지정하세요");
     const res = await fetch(`https://api.github.com/repos/${cfg.repo}/contents/${path}`, {
       method: "PUT",
       headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
@@ -35,9 +51,11 @@ async function save(snap, cfg, statusEl, btn) {
     });
     if (!res.ok) {
       const t = await res.text();
-      throw new Error(res.status === 401 ? "토큰이 틀렸거나 만료됐습니다" : res.status === 403 || res.status === 404 ? "토큰에 이 저장소 쓰기 권한이 없습니다 (Contents: Read and write)" : `HTTP ${res.status} ${t.slice(0, 120)}`);
+      throw new Error(res.status === 401 ? "토큰이 틀렸거나 만료됐습니다" : res.status === 403 || res.status === 404 ? `토큰에 ${cfg.repo} 쓰기 권한이 없습니다 (Contents: Read and write)` : `HTTP ${res.status} ${t.slice(0, 120)}`);
     }
-    statusEl.className = "ok"; statusEl.textContent = `저장했습니다 (${payload.articles.length}건). 몇 분 뒤 대시보드에 반영됩니다.`;
+    const rebuilt = await requestRebuild(cfg);
+    statusEl.className = "ok";
+    statusEl.textContent = `저장했습니다 (${payload.articles.length}건). ` + (rebuilt ? "대시보드를 다시 만드는 중입니다 (1~2분)." : "대시보드 갱신 요청은 실패해서 내일 아침 수집 때 반영됩니다 (토큰에 apt-watcher의 Actions 권한 필요).");
   } catch (e) {
     statusEl.className = "err"; statusEl.textContent = "저장 실패: " + e.message; btn.disabled = false;
   }

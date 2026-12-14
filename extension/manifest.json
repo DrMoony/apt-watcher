@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "실거래 감시 · 호가 기록",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "네이버 부동산 단지 페이지가 이미 받은 매물 목록을 읽어, 버튼을 누를 때 내 GitHub 저장소에 호가 스냅샷으로 저장합니다.",
   "permissions": ["storage"],
   "host_permissions": ["https://api.github.com/*"],

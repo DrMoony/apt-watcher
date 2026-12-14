@@ -379,6 +379,24 @@ class CollectBreakerTest(unittest.TestCase):
             self.assertEqual(n, 4)
 
 
+class HistoryTest(unittest.TestCase):
+    def test_month_range_and_iso_day(self):
+        from aptwatch import cli, web
+        self.assertEqual(cli.month_range("201711", "201802"), ["201711", "201712", "201801", "201802"])
+        self.assertEqual(web._iso_day("26.11.25"), "2026-11-25")
+        self.assertEqual(web._iso_day("20190305"), "2019-03-05")
+        self.assertIsNone(web._iso_day(""))
+
+    def test_lean_sync_drops_raw_json(self):
+        conn = db.connect(":memory:")
+        item = {"aptNm": "헬리오시티", "aptSeq": "1", "umdNm": "가락동", "jibun": "913", "excluUseAr": "84.9",
+                "floor": "10", "dealYear": "2018", "dealMonth": "3", "dealDay": "5", "dealAmount": "150,000",
+                "buildYear": "2018", "sggCd": "11710"}
+        db.sync_month(conn, "11710", "201803", [item], 1, "2026-12-14", lean=True)
+        self.assertEqual(conn.execute("SELECT raw_json FROM trade").fetchone()[0], "")
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM raw_payload").fetchone()[0], 0)
+
+
 class RebTest(unittest.TestCase):
     ROWS = [{"지역명": "서울", "기준일자": "2026-11-24", "매매수급지수": "88.4", "지역코드": "11"},
             {"지역명": "동남권", "기준일자": "2026-11-24", "매매수급지수": "85.1", "지역코드": "1171"},

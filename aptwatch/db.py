@@ -190,7 +190,7 @@ UPDATABLE = ("apt_dong", "is_cancelled", "cdeal_day", "rgst_date", "dealing_gbn"
 
 def sync_month(conn: sqlite3.Connection, lawd_cd: str, deal_ym: str,
                items: List[Dict[str, str]], total_count: int, today: str,
-               raw_pages: Optional[List[bytes]] = None) -> Dict[str, int]:
+               raw_pages: Optional[List[bytes]] = None, lean: bool = False) -> Dict[str, int]:
     """한 달치 응답을 DB에 반영한다. 반환값은 집계."""
     complete = len(items) == total_count
     stats = {"received": len(items), "new": 0, "cancelled": 0, "removed": 0,
@@ -207,6 +207,8 @@ def sync_month(conn: sqlite3.Connection, lawd_cd: str, deal_ym: str,
         }
         seen_keys = set()
         for key, occ, row in keyed_rows(items):
+            if lean:
+                row["raw_json"] = ""  # 과거 일괄 수집: 거래별 원문을 빼서 DB 크기를 줄인다
             seen_keys.add((key, occ))
             old = existing.get((key, occ))
             if old is None:

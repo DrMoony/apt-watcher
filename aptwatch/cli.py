@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Dict, List
 
@@ -48,6 +49,18 @@ def db_path(cfg: Dict) -> str:
     return str(p)
 
 
+def month_range(start: str, end: str) -> List[str]:
+    """YYYYMM부터 YYYYMM까지 (양 끝 포함)."""
+    y, m = int(start[:4]), int(start[4:])
+    out = []
+    while f"{y:04d}{m:02d}" <= end:
+        out.append(f"{y:04d}{m:02d}")
+        m += 1
+        if m == 13:
+            y, m = y + 1, 1
+    return out
+
+
 def cmd_collect(args, cfg) -> int:
     conn = db.connect(db_path(cfg))
     today = dt.date.today()
@@ -55,7 +68,11 @@ def cmd_collect(args, cfg) -> int:
         # 대시보드 상태줄에 실패가 보이도록 기록을 남긴다
         db.log_failure(conn, "-", "-", today.isoformat(), "인증키(MOLIT_SERVICE_KEY)가 설정되지 않았습니다")
     key = service_key()
-    months = args.ym or report.recent_months(today, args.months or cfg.get("refresh_months", 3))
+    if getattr(args, "from_ym", None):
+        months = month_range(args.from_ym, args.to_ym or today.strftime("%Y%m"))
+    else:
+        months = args.ym or report.recent_months(today, args.months or cfg.get("refresh_months", 3))
+    lean = bool(getattr(args, "lean", False))
     failures = 0
     down = 0  # 연속 연결 실패 수. data.go.kr이 멈춘 날 재시도로 수십 분을 쓰지 않도록 끊는다.
     for d in cfg["districts"]:
@@ -76,8 +93,10 @@ def cmd_collect(args, cfg) -> int:
                 down += 1
                 continue
             down = 0
+            if lean:
+                time.sleep(0.2)  # 과거 일괄 수집은 요청이 수백 번이라 천천히
             st = db.sync_month(conn, lawd, ym, res.items, res.total_count, today.isoformat(),
-                               raw_pages=res.raw_pages)
+                               raw_pages=None if lean else res.raw_pages, lean=lean)
             flag = "" if st["complete"] else f"  ⚠ 불완전 ({st['received']}/{res.total_count})"
             print(f"{d.get('name', lawd)} {ym}: {st['received']}건, 신규 {st['new']},"
                   f" 해제 {st['cancelled']}, 사라짐 {st['removed']}{flag}")
@@ -211,6 +230,9 @@ def main(argv=None) -> int:
     c.add_argument("--months", type=int, help="최근 몇 개월을 받을지 (기본 refresh_months)")
     c.add_argument("--ym", nargs="*", help="특정 연월 지정, 예: 202501 202502")
     c.add_argument("--raw-keep-days", type=int, help="이 일수보다 오래된 원본 응답 삭제 (최신본은 유지)")
+    c.add_argument("--from", dest="from_ym", help="이 연월부터 받기, 예: 201801 (과거 일괄 수집)")
+    c.add_argument("--to", dest="to_ym", help="이 연월까지 (기본: 이번 달)")
+    c.add_argument("--lean", action="store_true", help="원본 응답·거래별 원문을 저장하지 않음 (과거 일괄 수집용)")
     c.set_defaults(func=cmd_collect)
 
     r = sub.add_parser("report", help="관심 평형 요약과 알림")

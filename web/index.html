@@ -210,6 +210,20 @@ footer { color: var(--text-tertiary); font-size: 12px; margin-top: 24px; }
 .kb .kb-row { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .kb .kb-note { color: var(--text-tertiary); font-size: 11px; margin-top: 4px; }
 .kb button { font: inherit; font-size: 12px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 4px; }
+.filters .lbl { font-size: 12px; color: var(--text-tertiary); margin-right: 2px; }
+.filters .chip { font-size: 12px; padding: 3px 9px; }
+details.dongpick { margin: 2px 0 6px; }
+details.dongpick > summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); list-style: none; display: inline-flex; gap: 6px; align-items: center;
+  border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; }
+details.dongpick > summary::-webkit-details-marker { display: none; }
+details.dongpick[open] > summary { color: var(--text-primary); }
+.donggrid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; max-height: 220px; overflow-y: auto; }
+.donggrid .chip { font-size: 12px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
+.donggrid .chip small { color: inherit; opacity: .65; margin-left: 3px; }
+.fnote { font-size: 12px; color: var(--text-tertiary); margin: 2px 0 6px; }
+.tag.wait { background: transparent; border: 1px solid var(--border); }
+.tag.cancel { color: var(--down-text); }
 .open .head2 { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin-top: 10px; }
 .trades { width: 100%; }
 .trades td { padding: 7px 6px; }
@@ -315,7 +329,14 @@ function visibleComplexes() {
 function visibleTypes(c) {
   return c.watches.filter((w) => state.type === "all" || w.type === state.type);
 }
-function monthsWindow() { return state.data.volume.months.slice(-state.months); }
+function allMonths() { return state.data.months || state.data.volume.months; }
+function monthsWindow() { const m = allMonths(); return state.months === "all" ? m : m.slice(-state.months); }
+function periodOptions() {
+  const m = allMonths(), opts = [[6, "6개월"], [12, "1년"], [24, "2년"]];
+  if (m.length > 30) opts.push([36, "3년"]);
+  if (m.length > 40) opts.push(["all", m[0].slice(0, 4) + "~"]);
+  return opts;
+}
 function startDate() { return ymDate(monthsWindow()[0]); }
 
 /* ---------- 툴팁 ---------- */
@@ -663,7 +684,8 @@ function renderRecent(root, d) {
     it.append(el("div", { class: "p" }, eok(t.price)));
     const s1 = el("div", { class: "s" });
     s1.append(document.createTextNode(`${md(t.date)} 계약 · ${t.dong ? t.dong + "동 " : ""}${t.floor ?? "–"}층`));
-    if (bad) s1.append(document.createTextNode(" · "), el("span", { class: "tag", title: t.suspect || "" }, tradeKind(t)));
+    if (bad && !t.cancelled) s1.append(document.createTextNode(" · "), el("span", { class: "tag", title: t.suspect || "" }, tradeKind(t)));
+    s1.append(document.createTextNode(" · "), regTag(t));
     const fresh = !t.backfill && t.firstSeen && dateMs(t.firstSeen) >= today - 7 * 86400000;
     if (fresh) s1.append(document.createTextNode(" · "), el("span", { class: "new" }, `신규 신고 ${md(t.firstSeen)}`));
     it.append(s1);
@@ -703,8 +725,9 @@ function yAxis(f, yMin, yMax, fmt) {
 function xMonthAxis(f, months, xOf) {
   const a = svgEl("g", { class: "axis" });
   const every = months.length > 12 ? (f.iw < 500 ? 6 : 3) : (f.iw < 500 ? 3 : 2);
+  const yearly = months.length > 36, yStep = yearly && (f.iw < 500 ? months.length > 60 : months.length > 120) ? 2 : 1;
   months.forEach((ym, i) => {
-    if (i % every !== 0) return;
+    if (yearly ? !(ym.endsWith("01") && +ym.slice(0, 4) % yStep === 0) : i % every !== 0) return;
     const t = svgEl("text", { x: xOf(ym), y: f.m.t + f.ih + 18, "text-anchor": "middle" });
     t.textContent = ymLabel(ym); a.append(t);
   });
@@ -738,6 +761,89 @@ function tableView(summary, headers, rows, numCols = []) {
 }
 
 /* ---------- 상세: 거래 산점도 ---------- */
+// 등기 상태: 해제 / 등기 완료 / 등기 전(계약 후 9개월 안, 아직 등기일 없음) / 등기 정보 없음(오래됐는데 등기일 없음)
+function regState(t) {
+  if (t.cancelled) return "cancel";
+  if (t.rgst) return "done";
+  return dateMs(state.data.today) - dateMs(t.date) < 270 * 86400000 ? "wait" : "unknown";
+}
+function regText(t) {
+  const r = regState(t);
+  if (r === "cancel") return "해제" + (t.cancelDay ? ` (${t.cancelDay})` : "");
+  if (r === "done") return "등기 " + t.rgst;
+  if (r === "wait") return `등기 전 (계약 후 ${Math.round((dateMs(state.data.today) - dateMs(t.date)) / 86400000)}일)`;
+  return "등기 정보 없음";
+}
+function regTag(t) {
+  const r = regState(t);
+  if (r === "cancel") return el("span", { class: "tag cancel" }, "해제" + (t.cancelDay ? " " + md(t.cancelDay) : ""));
+  if (r === "done") return el("span", { class: "tag" }, "등기 " + md(t.rgst));
+  if (r === "wait") return el("span", { class: "tag wait" }, "등기 전");
+  return el("span", { class: "tag wait" }, "정보 없음");
+}
+// 동·층 선택 (단지마다 따로, 84·59 평형이 같이 쓴다)
+const floorBands = (maxF) => {
+  const a = Math.max(1, Math.ceil(maxF / 3)), b = Math.max(a + 1, Math.ceil((maxF * 2) / 3));
+  return [["low", "저층", 1, a], ["mid", "중층", a + 1, b], ["high", "고층", b + 1, maxF]];
+};
+function complexFloorMax(c) {
+  return Math.max(3, ...c.watches.flatMap((w) => w.trades.map((t) => t.floor || 0)));
+}
+function tradeFilter(c) {
+  const dongs = new Set((state.dongSel || {})[c.id] || []);
+  const fl = new Set((state.floorSel || {})[c.id] || []);
+  const bands = floorBands(complexFloorMax(c)).filter((b) => fl.has(b[0]));
+  return {
+    active: dongs.size > 0 || fl.size > 0, dongs, fl,
+    pass: (t) => (!dongs.size || (t.dong && dongs.has(t.dong))) &&
+      (!bands.length || bands.some((b) => t.floor != null && t.floor >= b[2] && t.floor <= b[3])),
+  };
+}
+function rollingMedian(good, months) {
+  const by = {};
+  for (const t of good) (by[t.date.slice(0, 7).replace("-", "")] ||= []).push(t.price);
+  const med = (a) => { const v = a.slice().sort((x, y) => x - y), n = v.length; return n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2; };
+  const idx = (ym) => +ym.slice(0, 4) * 12 + +ym.slice(4) - 1;
+  const ymOf = (i) => `${Math.floor(i / 12)}${String((i % 12) + 1).padStart(2, "0")}`;
+  return months.map((ym) => {
+    const i = idx(ym), win = [ymOf(i - 2), ymOf(i - 1), ym].flatMap((k) => by[k] || []);
+    return { ym, rolling3: win.length >= 2 ? med(win) : null };
+  }).filter((m) => m.rolling3 != null);
+}
+function renderFilters(panel, w, c) {
+  const rerender = () => { const p = panel; p.replaceChildren(); renderDetail(p, w, c); };
+  state.dongSel ||= {}; state.floorSel ||= {};
+  const box = el("div", { class: "filters" });
+  box.append(el("span", { class: "lbl" }, "층"));
+  const fsel = new Set(state.floorSel[c.id] || []);
+  box.append(chip("전체", !fsel.size, () => { state.floorSel[c.id] = []; rerender(); }));
+  for (const [k, name, lo, hi] of floorBands(complexFloorMax(c))) {
+    box.append(chip(`${name} ${lo}–${hi}층`, fsel.has(k), () => {
+      fsel.has(k) ? fsel.delete(k) : fsel.add(k);
+      state.floorSel[c.id] = fsel.size === 3 ? [] : [...fsel]; rerender();
+    }));
+  }
+  panel.append(box);
+  const counts = {};
+  c.watches.forEach((x) => x.trades.forEach((t) => { if (t.dong) counts[t.dong] = (counts[t.dong] || 0) + 1; }));
+  const list = Object.keys(counts).sort((a, b) => (parseInt(a) - parseInt(b)) || a.localeCompare(b));
+  if (!list.length) return;
+  const dsel = new Set(state.dongSel[c.id] || []);
+  const dp = el("details", { class: "dongpick" });
+  if (state.dongOpen === c.id) dp.open = true;
+  dp.addEventListener("toggle", () => { state.dongOpen = dp.open ? c.id : null; });
+  dp.append(el("summary", {}, dsel.size ? `동 ${dsel.size}개 선택: ${[...dsel].slice(0, 4).join("·")}${dsel.size > 4 ? "…" : ""}` : `동 선택 (전체 ${list.length}개 동)`));
+  const grid = el("div", { class: "donggrid" });
+  grid.append(chip("전체", !dsel.size, () => { state.dongSel[c.id] = []; rerender(); }));
+  for (const dg of list) {
+    const b = chip(dg + "동", dsel.has(dg), () => { dsel.has(dg) ? dsel.delete(dg) : dsel.add(dg); state.dongSel[c.id] = [...dsel]; rerender(); });
+    b.append(el("small", {}, String(counts[dg])));
+    grid.append(b);
+  }
+  dp.append(grid);
+  panel.append(dp);
+}
+
 function tradeKind(t) {
   return t.cancelled ? "해제" : t.suspect ? "중복 의심" : t.direct ? "직거래" : "중개거래";
 }
@@ -745,18 +851,28 @@ function renderDetail(panel, w, c) {
   const d = state.data;
   const color = slotVar(c.slot);
   const h = el("div", { class: "head2" });
-  h.append(segment("기간", [[6, "6개월"], [12, "1년"], [24, "2년"]], state.months,
+  h.append(segment("기간", periodOptions(), state.months,
     (v) => { state.months = v; remember("months", v); render(); }));
   panel.append(h);
+  if (w.configured) renderFilters(panel, w, c);
+  const flt = tradeFilter(c);
   const start = startDate();
-  const trades = w.trades.filter((t) => t.date >= start);
+  const inPeriod = w.trades.filter((t) => t.date >= start);
+  const trades = inPeriod.filter(flt.pass);
+  if (flt.active) {
+    const noDong = flt.dongs.size ? inPeriod.filter((t) => !t.dong).length : 0;
+    panel.append(el("p", { class: "fnote" }, `선택 조건에 맞는 거래 ${trades.length}건 / 기간 전체 ${inPeriod.length}건.` +
+      (noDong ? ` 동 정보가 없는 거래 ${noDong}건(대부분 등기 전)은 동을 고르면 빠집니다.` : "")));
+  }
   const good = trades.filter((t) => !t.cancelled && !t.direct && !t.suspect);
   const nSus = trades.filter((t) => t.suspect && !t.cancelled).length;
   let lead;
   if (!w.configured) lead = "단지명이 아직 정해지지 않아 거래를 연결하지 못했습니다.";
   else if (good.length) lead = `기간 내 유효 거래 ${good.length}건, 최저 ${eok(Math.min(...good.map((t) => t.price)))} · 최고 ${eok(Math.max(...good.map((t) => t.price)))}.` +
     (nSus ? ` 중복 의심 ${nSus}건은 계산에서 뺐습니다.` : "") + " 최근 30일은 신고가 아직 다 들어오지 않았습니다.";
-  else lead = "선택한 기간에 이 평형의 유효 거래가 없습니다.";
+  else lead = flt.active ? "선택한 동·층 조건에 맞는 유효 거래가 없습니다." : "선택한 기간에 이 평형의 유효 거래가 없습니다.";
+  const nWait = trades.filter((t) => regState(t) === "wait").length;
+  if (nWait) lead += ` 등기 전 거래 ${nWait}건은 속이 빈 점입니다.`;
   const ak = lastAsk(w);
   if (ak) {
     lead += ` 기록된 최저호가 ${eok(ak.min)} (${md(ak.date)}, 매물 ${ak.n}건)`;
@@ -768,10 +884,12 @@ function renderDetail(panel, w, c) {
   renderKb(panel, c, w);
 
   const legend = el("div", { class: "legend" });
-  legendItem(legend, [svgEl("circle", { cx: 8, cy: 6, r: 4, fill: color, "fill-opacity": 0.75 })], "중개거래");
-  legendItem(legend, [svgEl("path", { d: "M8 2l4 7H4z", fill: "none", stroke: "var(--muted-mark)", "stroke-width": 1.5 })], "직거래");
+  legendItem(legend, [svgEl("circle", { cx: 8, cy: 6, r: 4, fill: color, "fill-opacity": 0.85 })], "등기 완료");
+  legendItem(legend, [svgEl("circle", { cx: 8, cy: 6, r: 3.6, fill: "var(--surface-1)", stroke: color, "stroke-width": 1.8 })], "등기 전");
+  if (trades.some((t) => regState(t) === "unknown")) legendItem(legend, [svgEl("circle", { cx: 8, cy: 6, r: 4, fill: color, "fill-opacity": 0.35 })], "등기 정보 없음");
+  legendItem(legend, [svgEl("path", { d: "M4.5 2.5l7 7M11.5 2.5l-7 7", stroke: "var(--down-text)", "stroke-width": 1.8 })], "해제");
+  legendItem(legend, [svgEl("path", { d: "M8 2l4 7H4z", fill: "var(--muted-mark)", stroke: "var(--muted-mark)", "stroke-width": 1.2 })], "직거래");
   legendItem(legend, [svgEl("circle", { cx: 8, cy: 6, r: 3.5, fill: "none", stroke: "var(--muted-mark)", "stroke-width": 1.5, "stroke-dasharray": "2 1.5" })], "중복 의심");
-  legendItem(legend, [svgEl("path", { d: "M5 3l6 6M11 3l-6 6", stroke: "var(--muted-mark)", "stroke-width": 1.5 })], "해제");
   legendItem(legend, [svgEl("line", { x1: 1, x2: 15, y1: 6, y2: 6, stroke: color, "stroke-width": 2 })], "3개월 이동 중앙값");
   if (w.lines.length) legendItem(legend, [svgEl("line", { x1: 1, x2: 15, y1: 6, y2: 6, stroke: "var(--text-secondary)", "stroke-width": 1.5, "stroke-dasharray": "4 3" })], "가격선");
   const askPts = (w.asks || []).filter((a) => a.min != null && a.date >= start);
@@ -791,7 +909,7 @@ function renderDetail(panel, w, c) {
   const months = monthsWindow();
   const x0 = dateMs(start), x1 = dateMs(d.today) + 86400000 * 3;
   const xOf = (ms) => f.m.l + ((ms - x0) / (x1 - x0)) * f.iw;
-  const roll = w.monthly.filter((m) => months.includes(m.ym) && m.rolling3 != null);
+  const roll = rollingMedian(good, months);
   const prices = trades.map((t) => t.price).concat(roll.map((m) => m.rolling3)).concat(askPts.map((a) => a.min))
     .concat(kbPts.flatMap((x) => [x.lo || x.mid, x.hi || x.mid, x.ask].filter(Boolean)));
   let yMin = prices.length ? Math.min(...prices) : 100000, yMax = prices.length ? Math.max(...prices) : 300000;
@@ -868,12 +986,15 @@ function renderDetail(panel, w, c) {
     const cx = xOf(dateMs(t.date)), cy = yOf(t.price);
     const g = svgEl("g", { tabindex: 0 });
     g.style.outline = "none";
-    const solid = !t.cancelled && !t.direct && !t.suspect;
+    const solid = !t.cancelled && !t.direct && !t.suspect && regState(t) !== "wait";
     let mark;
-    if (t.cancelled) mark = svgEl("path", { d: `M${cx - 4},${cy - 4}l8,8M${cx + 4},${cy - 4}l-8,8`, stroke: "var(--muted-mark)", "stroke-width": 1.5 });
-    else if (t.suspect) mark = svgEl("circle", { cx, cy, r: 4.5, fill: "var(--surface-1)", stroke: "var(--muted-mark)", "stroke-width": 1.5, "stroke-dasharray": "2 1.5" });
-    else if (t.direct) mark = svgEl("path", { d: `M${cx},${cy - 5}l5,8.5h-10z`, fill: "var(--surface-1)", stroke: "var(--muted-mark)", "stroke-width": 1.5 });
-    else mark = svgEl("circle", { cx, cy, r: 4.5, fill: color, "fill-opacity": 0.75, stroke: "var(--surface-1)", "stroke-width": 1.5 });
+    const rs = regState(t);
+    const rr = trades.length > 400 ? 3.2 : 4.5;
+    if (t.cancelled) mark = svgEl("path", { d: `M${cx - 4},${cy - 4}l8,8M${cx + 4},${cy - 4}l-8,8`, stroke: "var(--down-text)", "stroke-width": 1.8 });
+    else if (t.suspect) mark = svgEl("circle", { cx, cy, r: rr, fill: "var(--surface-1)", stroke: "var(--muted-mark)", "stroke-width": 1.5, "stroke-dasharray": "2 1.5" });
+    else if (t.direct) mark = svgEl("path", { d: `M${cx},${cy - 5}l5,8.5h-10z`, fill: rs === "wait" ? "var(--surface-1)" : "var(--muted-mark)", stroke: "var(--muted-mark)", "stroke-width": 1.3 });
+    else if (rs === "wait") mark = svgEl("circle", { cx, cy, r: rr - 0.4, fill: "var(--surface-1)", stroke: color, "stroke-width": 1.8 });
+    else mark = svgEl("circle", { cx, cy, r: rr, fill: color, "fill-opacity": rs === "unknown" ? 0.35 : 0.85, stroke: "var(--surface-1)", "stroke-width": 1 });
     const hit = svgEl("circle", { cx, cy, r: 12, fill: "transparent" });
     g.append(mark, hit);
     const rows = [
@@ -881,23 +1002,25 @@ function renderDetail(panel, w, c) {
       { label: "동 · 층", value: `${t.dong ? t.dong + "동" : "동 미공개"} · ${t.floor ?? "–"}층` },
       { label: "전용", value: `${t.area}㎡` },
       { label: "구분", value: tradeKind(t) },
+      { label: "등기", value: regText(t) },
       { label: "신고 확인", value: t.backfill ? "첫 수집 이전" : t.firstSeen },
     ];
     if (t.suspect) rows.push({ label: "사유", value: t.suspect });
+    const op = mark.getAttribute("fill-opacity");
     const on = (e) => { showTip(e, `계약 ${t.date}`, rows); if (solid) mark.setAttribute("fill-opacity", 1); };
-    const off = () => { hideTip(); if (solid) mark.setAttribute("fill-opacity", 0.75); };
+    const off = () => { hideTip(); if (solid && op) mark.setAttribute("fill-opacity", op); };
     g.addEventListener("pointermove", on); g.addEventListener("pointerleave", off);
     g.addEventListener("focus", () => { const r = hit.getBoundingClientRect(); on({ clientX: r.right, clientY: r.top }); });
     g.addEventListener("blur", off);
     f.svg.append(g);
   }
 
-  const tv = tableView(`거래 목록 (${trades.length}건)`, ["계약일", "동", "층", "전용㎡", "거래가", "구분", "신고 확인"],
+  const tv = tableView(`거래 목록 (${trades.length}건)`, ["계약일", "동", "층", "전용㎡", "거래가", "구분", "등기", "신고 확인"],
     trades.map((t) => ({
       dim: !(!t.cancelled && !t.direct && !t.suspect),
       cells: [t.date, t.dong || "–", String(t.floor ?? "–"), String(t.area), eok(t.price),
-        tradeKind(t) === "중개거래" ? "중개" : el("span", { class: "tag", title: t.suspect || "" }, tradeKind(t)),
-        t.backfill ? "–" : t.firstSeen],
+        t.cancelled ? (t.direct ? "직거래" : "중개") : tradeKind(t) === "중개거래" ? "중개" : el("span", { class: "tag", title: t.suspect || "" }, tradeKind(t)),
+        regTag(t), t.backfill ? "–" : t.firstSeen],
     })), [4]);
   tv.open = true;
   panel.append(tv);
@@ -1162,7 +1285,7 @@ function render() {
 (async function main() {
   try {
     const get = (k) => JSON.parse(localStorage.getItem("aw." + k));
-    const m = get("months"); if ([6, 12, 24].includes(m)) state.months = m;
+    const m = get("months"); if ([6, 12, 24, 36, "all"].includes(m)) state.months = m;
     const r = get("region"); if (typeof r === "string") state.region = r;
     const t = get("type"); if (["all", "84", "59"].includes(t)) state.type = t;
     state.favOnly = get("favOnly") === true;

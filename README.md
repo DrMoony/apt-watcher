@@ -121,10 +121,15 @@ launchctl load ~/Library/LaunchAgents/com.aptwatch.web.plist
 - 설정은 저장소에 `config.json`이 있으면 그것을, 없으면 `config.example.json`을 씁니다.
 - **주의**: Pages 주소는 로그인 없이 누구나 열 수 있습니다. 검색엔진 수집은 막아 뒀지만(noindex, robots.txt) 주소를 아는 사람은 관심 단지와 가격선을 볼 수 있습니다. 비공개 저장소에서 Pages를 쓰려면 GitHub 유료 플랜(Pro)이 필요합니다.
 - 이 페이지에서 찍은 즐겨찾기는 그 기기 브라우저에만 저장됩니다.
+- 코드만 바꿔 올린 경우(push)는 수집 없이 화면만 다시 만듭니다. 수집은 매일 아침과 수동 실행 때만 합니다.
+
+**2018년부터 과거 거래 받기 (한 번만)**
+
+**Actions → daily-pages → Run workflow**를 누르면 나오는 칸 중 `backfill_from`에 `201801`을 적고 실행합니다. 최근 24개월 이전 구간을 거래별 원문 없이 가볍게 받습니다(10~40분). 끝나면 단지 차트의 기간에 `2018~`이 생깁니다. 2018~2021년 11월 거래는 직거래 구분과 등기일이 없어 "등기 정보 없음"으로 표시됩니다(국토부가 그 뒤에 추가한 항목).
 
 ### 호가 기록 (크롬 익스텐션, PC)
 
-네이버 부동산 단지 페이지를 열어 둔 상태에서 익스텐션 버튼을 누르면, **그 페이지가 이미 받은 매물 목록**을 읽어 이 저장소의 `asks/` 폴더에 저장합니다. 네이버에 따로 요청을 보내거나 페이지를 자동으로 넘기지 않습니다. 중개사 이름·연락처는 저장하지 않습니다. 저장하면 Actions가 돌아 몇 분 뒤 대시보드에 최저호가가 나옵니다.
+네이버 부동산 단지 페이지를 열어 둔 상태에서 익스텐션 버튼을 누르면, **그 페이지가 이미 받은 매물 목록**을 읽어 **비공개 저장소 `apt-watcher-asks`** 의 `asks/` 폴더에 저장합니다. 이 공개 저장소에는 매물 데이터를 올리지 않습니다. 네이버에 따로 요청을 보내거나 페이지를 자동으로 넘기지 않고, 중개사 이름·연락처는 저장하지 않습니다. 저장하면 익스텐션이 이 저장소의 Actions에 화면 다시 만들기를 요청해, 1~2분 뒤 대시보드에 최저호가가 나옵니다. 대시보드(공개)에는 날짜별 최저·중앙 호가와 매물 수만 나옵니다.
 
 **설치 (한 번만)**
 
@@ -136,10 +141,13 @@ launchctl load ~/Library/LaunchAgents/com.aptwatch.web.plist
 
 1. GitHub 오른쪽 위 프로필 → **Settings** → 왼쪽 맨 아래 **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
 2. Token name: `apt-watcher 호가`, Expiration: 1년.
-3. Repository access: **Only select repositories** → `apt-watcher` 하나만.
-4. Permissions → Repository permissions → **Contents: Read and write** 하나만.
+3. Repository access: **Only select repositories** → `apt-watcher-asks`와 `apt-watcher` 두 개.
+4. Permissions → Repository permissions → **Contents: Read and write**, **Actions: Read and write** 두 개.
 5. **Generate token** → 나온 `github_pat_...`를 복사 (다시 볼 수 없음).
-6. 익스텐션 아이콘 오른쪽 클릭 → **옵션** → 토큰 붙여넣기 → 저장.
+6. 익스텐션 아이콘 오른쪽 클릭 → **옵션** → 토큰 붙여넣기 → 저장. 호가 기록 저장소는 `DrMoony/apt-watcher-asks`, 대시보드 저장소는 `DrMoony/apt-watcher`로 기본 입력돼 있습니다.
+7. 같은 토큰을 `apt-watcher` 저장소 **Settings → Secrets and variables → Actions → New repository secret**에 이름 `ASKS_TOKEN`으로 넣습니다. Actions가 이 토큰으로 비공개 호가 기록을 읽습니다. 없으면 대시보드에 호가가 나오지 않습니다.
+
+예전 버전(0.1) 익스텐션을 쓰셨다면, `chrome://extensions`에서 **새로고침**(↻)을 눌러 0.2로 바꾸세요. 0.2는 공개 저장소에 저장하려 하면 거부합니다.
 
 **쓰는 법**
 
