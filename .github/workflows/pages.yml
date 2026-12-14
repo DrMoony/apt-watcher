@@ -46,8 +46,13 @@ jobs:
       - name: 설정 준비
         run: test -f config.json || cp config.example.json config.json
 
+      # data.go.kr이 응답하지 않으면 요청마다 재시도가 쌓여 30분을 넘길 수 있다.
+      # 그때 작업 전체가 취소되면 화면 변경도 배포되지 않으므로, 수집만 10분에서 끊고
+      # 이전 DB로 대시보드를 만들어 배포한다 (실행 결과는 빨간불로 남는다).
       - name: 실거래가 수집
         id: collect
+        timeout-minutes: 10
+        continue-on-error: true
         env:
           MOLIT_SERVICE_KEY: ${{ secrets.MOLIT_SERVICE_KEY }}
         run: |
@@ -62,6 +67,7 @@ jobs:
           echo "rc=$?" >> "$GITHUB_OUTPUT"
 
       - name: 부동산원 매매수급지수 (주 1회)
+        timeout-minutes: 5
         continue-on-error: true
         env:
           MOLIT_SERVICE_KEY: ${{ secrets.MOLIT_SERVICE_KEY }}
@@ -97,7 +103,7 @@ jobs:
       - name: 수집 결과 확인
         if: steps.collect.outputs.rc != '0'
         run: |
-          echo "::error::수집 실패 (rc=${{ steps.collect.outputs.rc }}). 2면 인증키 거부, 1이면 인증키 미설정 또는 일부 월 실패. 로그를 확인하세요"
+          echo "::error::수집 실패 (rc=${{ steps.collect.outputs.rc || '시간 초과' }}). 2면 인증키 거부, 1이면 인증키 미설정 또는 일부 월 실패, 시간 초과면 data.go.kr 무응답. 로그를 확인하세요"
           exit 1
 
   deploy:
