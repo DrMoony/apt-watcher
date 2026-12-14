@@ -9,6 +9,9 @@
   const DONG = ["buildingName", "bildNm", "dongName", "buildingNo", "dong"];
   const CONFIRM = ["articleConfirmYmd", "atclCfmYmd", "confirmYmd", "verificationDate", "confirmDate", "exposureStartDate"];
   const SAME = ["sameAddrCnt", "sameAddressCount", "realtorCount"];
+  const DESC = ["articleFeatureDesc", "atclFetrDesc", "featureDesc", "articleDesc", "description"];
+  const TAGS = ["tagList", "tags"];
+  const DIR = ["direction", "directionName"];
   const REDACT = /realtor|cpPc|cp_|phone|tel|agent|broker|representative|cellPhone|email/i;
 
   // "24억 5,000" → 245000 (만원), "9,500" → 9500, 2450000000(원) → 245000
@@ -40,7 +43,12 @@
     if (id == null || price == null || !isSale(o)) return null;
     const area = parseFloat(pick(o, AREA));
     const f = floorOf(pick(o, FLOOR));
+    const desc = pick(o, DESC), tags = pick(o, TAGS);
     return {
+      // 설명·태그는 세 낀 매물(세안고)을 가려내는 데만 쓴다
+      desc: typeof desc === "string" ? desc.slice(0, 120) : null,
+      tags: Array.isArray(tags) ? tags.filter((t) => typeof t === "string").slice(0, 8) : null,
+      dir: pick(o, DIR),
       id: String(id), price, area: isFinite(area) ? area : null,
       floor: f.floor, floors: f.total, dong: pick(o, DONG),
       confirmed: pick(o, CONFIRM), same: pick(o, SAME),

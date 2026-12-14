@@ -20,10 +20,16 @@ button { flex: 1; border: 1px solid #d0d0d0; background: #fff; border-radius: 8p
 button.primary { background: #191919; color: #fff; border-color: #191919; font-weight: 600; }
 button:disabled { opacity: .5; cursor: default; }
 a { color: #1b64be; }
+.auto { border-top: 1px solid #eee; margin-top: 12px; padding-top: 10px; display: grid; gap: 6px; }
+.auto h2 { font-size: 13px; margin: 0; }
+.auto button { flex: none; }
+.auto p { margin: 0; }
 </style>
 </head>
 <body>
 <main id="app"><p class="sub">읽는 중…</p></main>
+<script src="parse.js"></script>
+<script src="store.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>
