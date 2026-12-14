@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>호가 기록 설정</title>
+<style>
+body { font: 14px/1.5 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; color: #191919; max-width: 560px; margin: 32px auto; padding: 0 16px; }
+label { display: block; margin: 14px 0 4px; font-weight: 600; }
+input[type=text], input[type=password] { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #ccc; border-radius: 8px; font: inherit; }
+p.help { color: #666; font-size: 13px; margin: 4px 0; }
+button { margin-top: 16px; border: 0; background: #191919; color: #fff; border-radius: 8px; padding: 9px 16px; font: inherit; cursor: pointer; }
+#msg { margin-left: 10px; color: #0a7a1e; }
+</style>
+</head>
+<body>
+<h1>호가 기록 설정</h1>
+<label for="token">GitHub 토큰</label>
+<input id="token" type="password" autocomplete="off" placeholder="github_pat_...">
+<p class="help">Fine-grained token, 저장소는 apt-watcher 하나만, 권한은 Contents: Read and write 하나만 주세요. 이 브라우저에만 저장됩니다.</p>
+<label for="repo">저장소</label>
+<input id="repo" type="text">
+<label for="branch">브랜치</label>
+<input id="branch" type="text">
+<button id="save" type="button">저장</button><span id="msg"></span>
+<script src="options.js"></script>
+</body>
+</html>

@@ -409,3 +409,50 @@ class RebTest(unittest.TestCase):
         d = web.build_dashboard(conn, cfg, dt.date(2026, 12, 14))
         self.assertEqual(len(d["supply"]["series"]["동남권"]), 2)
         self.assertIsNone(d["fetch"]["lastRun"])  # 수급지수 실패가 실거래 수집 상태를 덮지 않는다
+
+
+class AsksTest(unittest.TestCase):
+    def _write(self, root, date, no, name, arts, t="09:00:00"):
+        import json as _json
+        d = Path(root) / date
+        d.mkdir(parents=True, exist_ok=True)
+        (d / f"{no}-{t.replace(':', '')}.json").write_text(_json.dumps(
+            {"version": 1, "capturedAt": f"{date}T{t}Z", "localDate": date, "complexNo": no,
+             "complexName": name, "articles": arts}, ensure_ascii=False), encoding="utf-8")
+
+    def test_series_by_name_and_dedupe(self):
+        import tempfile
+        from aptwatch import asks
+        with tempfile.TemporaryDirectory() as tmp:
+            a = {"id": "1", "price": 245000, "area": 84, "floor": "12", "dong": "101동"}
+            self._write(tmp, "2026-12-01", "123", "고덕그라시움", [a, dict(a, id="2"), {"id": "3", "price": 230000, "area": 84, "floor": "3"}])
+            self._write(tmp, "2026-12-01", "123", "고덕그라시움", [a], t="10:00:00")  # 같은 날 나중 것이 이김
+            self._write(tmp, "2026-12-08", "123", "고덕 그라시움", [a, {"id": "9", "price": 198000, "area": 59, "floor": "7"}])
+            self._write(tmp, "2026-12-08", "999", "모르는단지", [a])
+            snaps = asks.load_snapshots(Path(tmp))
+            cfg = {"id": "gr", "label": "고덕그라시움", "apt_names": ["고덕그라시움"]}
+            w84 = report.load_watches({"complexes": [dict(cfg, lawd_cd="11740")]})[0]
+            s = asks.watch_series(snaps, cfg, w84)
+            self.assertEqual([(x["date"], x["min"], x["n"]) for x in s], [("2026-12-01", 245000, 1), ("2026-12-08", 245000, 1)])
+            un = asks.unmatched(snaps, [cfg])
+            self.assertEqual([u["complexNo"] for u in un], ["999"])
+            self.assertTrue(asks.matches(snaps[-1], {"naver_ids": ["999"]}))
+
+    def test_dashboard_includes_asks(self):
+        import tempfile
+        from aptwatch import web
+        with tempfile.TemporaryDirectory() as tmp:
+            self._write(tmp, "2026-12-08", "123", "고덕그라시움", [{"id": "1", "price": 240000, "area": 84.9, "floor": "5"}])
+            cfg = {"asks_dir": tmp, "districts": [],
+                   "complexes": [{"id": "gr", "label": "고덕그라시움", "region": "고덕", "lawd_cd": "11740", "apt_names": ["고덕그라시움"]}]}
+            d = web.build_dashboard(mem(), cfg, dt.date(2026, 12, 14))
+            w84 = d["complexes"][0]["watches"][0]
+            self.assertEqual(w84["asks"][0]["min"], 240000)
+            self.assertEqual(d["asksUnmatched"], [])
+
+    def test_extension_parser(self):
+        import shutil, subprocess
+        if not shutil.which("node"):
+            self.skipTest("node 없음")
+        r = subprocess.run(["node", str(Path(__file__).parent / "extension_parse.test.js")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)

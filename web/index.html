@@ -442,6 +442,10 @@ function changePct(w) {
   if (!w.configured || w.thin || w.median90 == null || w.medianPrev90 == null || w.nPrev90 < 3) return null;
   return (w.median90 / w.medianPrev90 - 1) * 100;
 }
+function lastAsk(w) {
+  const a = (w.asks || []).filter((x) => x.min != null);
+  return a.length ? a[a.length - 1] : null;
+}
 function lastTrade(w) {
   return w.trades.find((t) => !t.cancelled && !t.suspect) || null;
 }
@@ -474,6 +478,8 @@ function watchRow(w, c, wrap) {
   nm.append(el("b", { title: c.label }, c.label));
   const sm = el("small", {}, `${w.areaLabel || w.type + "㎡"} · 90일 ${w.n90}건`);
   if (w.thin) sm.textContent += " · 표본 적음";
+  const ak = lastAsk(w);
+  if (ak) sm.textContent += ` · 호가 ${eok(ak.min)}`;
   nm.append(sm);
   const sp = el("div", { class: "sp" }); sp.append(sparkline(w, slotVar(c.slot)));
   const px = el("div", { class: "px" });
@@ -644,6 +650,11 @@ function renderDetail(panel, w, c) {
   else if (good.length) lead = `기간 내 유효 거래 ${good.length}건, 최저 ${eok(Math.min(...good.map((t) => t.price)))} · 최고 ${eok(Math.max(...good.map((t) => t.price)))}.` +
     (nSus ? ` 중복 의심 ${nSus}건은 계산에서 뺐습니다.` : "") + " 최근 30일은 신고가 아직 다 들어오지 않았습니다.";
   else lead = "선택한 기간에 이 평형의 유효 거래가 없습니다.";
+  const ak = lastAsk(w);
+  if (ak) {
+    lead += ` 기록된 최저호가 ${eok(ak.min)} (${md(ak.date)}, 매물 ${ak.n}건)`;
+    lead += w.median90 ? `, 실거래 90일 중앙값보다 ${Math.abs((ak.min / w.median90 - 1) * 100).toFixed(1)}% ${ak.min >= w.median90 ? "높습니다" : "낮습니다"}.` : ".";
+  }
   const nl = nearestLine(w);
   if (nl && w.configured) lead += nl.gap < 0 ? ` 가격선 ${eokShort(nl.line)}까지 ${eok(-nl.gap)} 남았습니다.` : ` 90일 중앙값이 가격선 ${eokShort(nl.line)} 아래입니다.`;
   panel.append(el("p", { class: "lead" }, lead));
@@ -655,6 +666,8 @@ function renderDetail(panel, w, c) {
   legendItem(legend, [svgEl("path", { d: "M5 3l6 6M11 3l-6 6", stroke: "var(--muted-mark)", "stroke-width": 1.5 })], "해제");
   legendItem(legend, [svgEl("line", { x1: 1, x2: 15, y1: 6, y2: 6, stroke: color, "stroke-width": 2 })], "3개월 이동 중앙값");
   if (w.lines.length) legendItem(legend, [svgEl("line", { x1: 1, x2: 15, y1: 6, y2: 6, stroke: "var(--text-secondary)", "stroke-width": 1.5, "stroke-dasharray": "4 3" })], "가격선");
+  const askPts = (w.asks || []).filter((a) => a.min != null && a.date >= start);
+  if (askPts.length) legendItem(legend, [svgEl("path", { d: "M8 2l4 4-4 4-4-4z", fill: "var(--surface-1)", stroke: "var(--text-primary)", "stroke-width": 1.5 })], "최저호가 (기록)");
   panel.append(legend);
   const box = el("div", { class: "chart" });
   panel.append(box);
@@ -665,7 +678,7 @@ function renderDetail(panel, w, c) {
   const x0 = dateMs(start), x1 = dateMs(d.today) + 86400000 * 3;
   const xOf = (ms) => f.m.l + ((ms - x0) / (x1 - x0)) * f.iw;
   const roll = w.monthly.filter((m) => months.includes(m.ym) && m.rolling3 != null);
-  const prices = trades.map((t) => t.price).concat(roll.map((m) => m.rolling3));
+  const prices = trades.map((t) => t.price).concat(roll.map((m) => m.rolling3)).concat(askPts.map((a) => a.min));
   let yMin = prices.length ? Math.min(...prices) : 100000, yMax = prices.length ? Math.max(...prices) : 300000;
   // 가격선은 데이터 근처(위아래 30%)에 있을 때만 축에 포함한다
   w.lines.forEach((l) => { if (l > yMin * 0.7 && l < yMax * 1.3) { yMin = Math.min(yMin, l); yMax = Math.max(yMax, l); } });
@@ -694,6 +707,20 @@ function renderDetail(panel, w, c) {
   const pts = roll.map((m) => [xOf(dateMs(ymDate(m.ym, "15"))), yOf(m.rolling3)]);
   if (pts.length > 1) f.svg.append(svgEl("path", { d: "M" + pts.map((p) => p.join(",")).join("L"), fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
 
+  if (askPts.length) {
+    let dpath = "";
+    askPts.forEach((a, i) => { const x = xOf(dateMs(a.date)), y = yOf(a.min); dpath += i ? `H${x}V${y}` : `M${x},${y}`; });
+    if (askPts.length > 1) f.svg.append(svgEl("path", { d: dpath, fill: "none", stroke: "var(--text-primary)", "stroke-width": 1.5, "stroke-dasharray": "5 3" }));
+    for (const a of askPts) {
+      const x = xOf(dateMs(a.date)), y = yOf(a.min);
+      const g = svgEl("g");
+      g.append(svgEl("path", { d: `M${x},${y - 6}l6,6-6,6-6-6z`, fill: "var(--surface-1)", stroke: "var(--text-primary)", "stroke-width": 1.5 }),
+               svgEl("circle", { cx: x, cy: y, r: 12, fill: "transparent" }));
+      g.addEventListener("pointermove", (e) => showTip(e, `호가 기록 ${a.date}`, [{ label: "최저", value: eok(a.min) }, { label: "중앙", value: eok(a.median) }, { label: "매물", value: `${a.n}건` }]));
+      g.addEventListener("pointerleave", hideTip);
+      f.svg.append(g);
+    }
+  }
   for (const t of trades) {
     const cx = xOf(dateMs(t.date)), cy = yOf(t.price);
     const g = svgEl("g", { tabindex: 0 });
@@ -962,6 +989,14 @@ function render() {
     const regions = state.region === "전체" ? d.regions : [state.region];
     const types = state.type === "all" ? ["84"] : [state.type];
     const holder = el("div", { style: "margin-top: 12px" }); app.append(holder);
+    if ((d.asksUnmatched || []).length) {
+      const n = el("section", { class: "panel" });
+      n.append(el("h2", {}, "연결되지 않은 호가 기록"));
+      n.append(el("p", { class: "lead" }, "익스텐션으로 저장했지만 관심 단지와 이름이 맞지 않은 기록입니다. 설정의 naver_ids에 단지번호를 넣으면 연결됩니다."));
+      n.append(tableView("목록", ["날짜", "단지번호", "네이버 단지명", "매물"], d.asksUnmatched.map((u) => ({ cells: [u.date, u.complexNo || "–", u.complexName || "–", String(u.articles)] })), [3]));
+      n.lastChild.open = true;
+      holder.append(n);
+    }
     renderSupply(holder, d);
     regions.forEach((r) => types.forEach((t) => renderCompare(holder, d, r, t)));
     renderVolume(holder, d);

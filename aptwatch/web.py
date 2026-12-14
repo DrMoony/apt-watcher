@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from . import db, reb, report
+from . import asks, db, reb, report
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 HISTORY_MONTHS = 24
@@ -32,7 +32,7 @@ def _ym_add(ym: str, delta: int) -> str:
 
 
 def watch_block(conn: sqlite3.Connection, w: report.Watch, today: dt.date,
-                min_trades: int, months: List[str]) -> Dict:
+                min_trades: int, months: List[str], ask_series: Optional[List[Dict]] = None) -> Dict:
     since = f"{months[0][:4]}-{months[0][4:]}-01"
     rows = report.watch_trades(conn, w, since)
     suspects = report.duplicate_suspects(rows)
@@ -63,7 +63,7 @@ def watch_block(conn: sqlite3.Connection, w: report.Watch, today: dt.date,
         "median90": _median(last90), "n90": len(last90),
         "medianPrev90": _median(prev90), "nPrev90": len(prev90),
         "thin": len(last90) < min_trades,
-        "trades": trades, "monthly": monthly,
+        "trades": trades, "monthly": monthly, "asks": ask_series or [],
     }
 
 
@@ -71,6 +71,10 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
     months = list(reversed(report.recent_months(today, HISTORY_MONTHS)))
     min_trades = cfg.get("min_trades", 3)
     favs = db.favorites(conn)
+
+    asks_root = Path(cfg.get("asks_dir") or (Path(__file__).resolve().parent.parent / "asks"))
+    snaps = asks.load_snapshots(asks_root)
+    cfg_by_id = {c["id"]: c for c in cfg.get("complexes", [])}
 
     complexes: List[Dict] = []
     by_id: Dict[str, Dict] = {}
@@ -81,7 +85,8 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
                  "favorite": w.complex_id in favs, "watches": []}
             by_id[w.complex_id] = c
             complexes.append(c)
-        c["watches"].append(watch_block(conn, w, today, min_trades, months))
+        series = asks.watch_series(snaps, cfg_by_id.get(w.complex_id), w)
+        c["watches"].append(watch_block(conn, w, today, min_trades, months, series))
     regions: List[str] = []
     for c in complexes:
         if c["region"] not in regions:
@@ -118,6 +123,7 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
         "volume": {"months": months, "districts": districts, "counts": volume,
                    "incompleteFrom": months[-2]},
         "supply": supply_block(conn, cfg, today),
+        "asksUnmatched": asks.unmatched(snaps, cfg.get("complexes", []))[-10:],
     }
 
 

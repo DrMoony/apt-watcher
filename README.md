@@ -122,6 +122,33 @@ launchctl load ~/Library/LaunchAgents/com.aptwatch.web.plist
 - **주의**: Pages 주소는 로그인 없이 누구나 열 수 있습니다. 검색엔진 수집은 막아 뒀지만(noindex, robots.txt) 주소를 아는 사람은 관심 단지와 가격선을 볼 수 있습니다. 비공개 저장소에서 Pages를 쓰려면 GitHub 유료 플랜(Pro)이 필요합니다.
 - 이 페이지에서 찍은 즐겨찾기는 그 기기 브라우저에만 저장됩니다.
 
+### 호가 기록 (크롬 익스텐션, PC)
+
+네이버 부동산 단지 페이지를 열어 둔 상태에서 익스텐션 버튼을 누르면, **그 페이지가 이미 받은 매물 목록**을 읽어 이 저장소의 `asks/` 폴더에 저장합니다. 네이버에 따로 요청을 보내거나 페이지를 자동으로 넘기지 않습니다. 중개사 이름·연락처는 저장하지 않습니다. 저장하면 Actions가 돌아 몇 분 뒤 대시보드에 최저호가가 나옵니다.
+
+**설치 (한 번만)**
+
+1. 이 저장소 첫 화면에서 초록 **Code → Download ZIP**, 압축을 풉니다.
+2. 크롬 주소창에 `chrome://extensions` → 오른쪽 위 **개발자 모드** 켜기 → **압축해제된 확장 프로그램을 로드** → 압축 푼 폴더 안의 `extension` 폴더 선택.
+3. 주소창 오른쪽 퍼즐 아이콘에서 **실거래 감시 · 호가 기록** 옆 핀을 눌러 고정합니다.
+
+**GitHub 토큰 만들기 (한 번만)**
+
+1. GitHub 오른쪽 위 프로필 → **Settings** → 왼쪽 맨 아래 **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
+2. Token name: `apt-watcher 호가`, Expiration: 1년.
+3. Repository access: **Only select repositories** → `apt-watcher` 하나만.
+4. Permissions → Repository permissions → **Contents: Read and write** 하나만.
+5. **Generate token** → 나온 `github_pat_...`를 복사 (다시 볼 수 없음).
+6. 익스텐션 아이콘 오른쪽 클릭 → **옵션** → 토큰 붙여넣기 → 저장.
+
+**쓰는 법**
+
+1. new.land.naver.com에서 단지를 열고, 매물 목록에서 **매매**만 보이게 한 뒤 목록을 끝까지 내립니다.
+2. 익스텐션 버튼 → 평형별 최저호가와 매물 수 확인 → **저장**.
+3. 즐겨찾기 단지마다, 주 1~2회.
+
+처음 몇 번은 "응답 표본도 저장"을 켜 두세요. 네이버 응답 형식이 예상과 다르면 그 표본을 보고 해석기를 고칩니다. 네이버 단지 이름이 관심 단지 이름과 다르면 비교 탭의 "연결되지 않은 호가 기록"에 나오고, `config.example.json`의 해당 단지에 `"naver_ids": ["단지번호"]`를 넣으면 연결됩니다.
+
 ### 즐겨찾기
 
 카드의 별을 누르면 Mac mini DB에 저장되어 어느 기기에서 보든 같게 보입니다. 즐겨찾기한 단지는 지역 안에서 맨 앞에 오고, '즐겨찾기만' 버튼으로 걸러 볼 수 있으며, 가격선 알림도 즐겨찾기 단지만 띄웁니다. `export`로 만든 HTML 파일과 GitHub Pages에서는 즐겨찾기가 그 기기 브라우저에만 저장됩니다.
