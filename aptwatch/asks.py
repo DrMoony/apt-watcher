@@ -54,8 +54,23 @@ def _dedupe(arts: List[Dict]) -> List[Dict]:
     return list(seen.values())
 
 
-def watch_series(snaps: List[Dict], complex_cfg: Optional[Dict], w: report.Watch) -> List[Dict]:
-    """평형 하나의 날짜별 최저·중앙 호가와 매물 수."""
+MIN_FOR_P25 = 4  # 매물이 이보다 적으면 하위 25%를 내지 않는다
+
+
+def p25(prices: List[float]) -> Optional[float]:
+    """하위 25% 가격 (선형 보간). 최저호가는 미끼·1층·세안고 매물에 끌려가므로 이 값을 기준으로 본다."""
+    if len(prices) < MIN_FOR_P25:
+        return None
+    return statistics.quantiles(sorted(prices), n=4, method="inclusive")[0]
+
+
+def watch_series(snaps: List[Dict], complex_cfg: Optional[Dict], w: report.Watch,
+                 keep_prices: int = 2) -> List[Dict]:
+    """평형 하나의 날짜별 최저·하위25%·중앙 호가와 매물 수.
+
+    분포 그래프용 개별 가격(prices)은 최근 기록 하나와 그보다 4주 이상 앞선 기록 하나에만 넣는다
+    (공개 페이지에 매물 가격 목록을 모두 싣지 않으려고).
+    """
     if not complex_cfg:
         return []
     out = []
@@ -67,10 +82,26 @@ def watch_series(snaps: List[Dict], complex_cfg: Optional[Dict], w: report.Watch
                 and w.area_min <= float(a["area"]) <= w.area_max]
         arts = _dedupe(arts)
         if not arts:
-            out.append({"date": s["_date"], "min": None, "median": None, "n": 0})
+            out.append({"date": s["_date"], "min": None, "p25": None, "median": None, "n": 0})
             continue
         prices = sorted(a["price"] for a in arts)
-        out.append({"date": s["_date"], "min": prices[0], "median": statistics.median(prices), "n": len(prices)})
+        out.append({"date": s["_date"], "min": prices[0], "p25": p25(prices),
+                    "median": statistics.median(prices), "n": len(prices), "_prices": prices})
+    with_prices = [x for x in out if x["n"]]
+    keep = set()
+    if with_prices and keep_prices:
+        last = with_prices[-1]
+        keep.add(id(last))
+        if keep_prices > 1:
+            import datetime as _dt
+            cut = (_dt.date.fromisoformat(last["date"]) - _dt.timedelta(days=28)).isoformat()
+            older = [x for x in with_prices if x["date"] <= cut]
+            if older:
+                keep.add(id(older[-1]))
+    for x in out:
+        prices = x.pop("_prices", None)
+        if id(x) in keep and prices:
+            x["prices"] = prices
     return out
 
 

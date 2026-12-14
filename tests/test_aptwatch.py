@@ -397,6 +397,23 @@ class HistoryTest(unittest.TestCase):
         self.assertEqual(conn.execute("SELECT COUNT(*) FROM raw_payload").fetchone()[0], 0)
 
 
+class AskPercentileTest(unittest.TestCase):
+    def test_p25_and_price_lists(self):
+        from aptwatch import asks
+        self.assertIsNone(asks.p25([1, 2, 3]))
+        self.assertEqual(asks.p25([200000, 210000, 220000, 230000, 240000]), 210000)
+        w = report.Watch(id="x-84", label="x", lawd_cd="1", apt_names=["x"], area_min=83.5, area_max=86)
+        def snap(day, prices):
+            return {"_date": day, "complexName": "x", "articles": [
+                {"price": p, "area": 84.9, "floor": str(i), "dong": "1"} for i, p in enumerate(prices)]}
+        snaps = [snap("2026-10-01", [250000] * 1 + [251000, 252000, 253000]), snap("2026-11-20", [240000, 241000]),
+                 snap("2026-12-10", [230000, 235000, 238000, 239000, 260000])]
+        s = asks.watch_series(snaps, {"label": "x"}, w)
+        self.assertEqual([x.get("p25") for x in s], [250750, None, 235000])
+        # 개별 가격은 최근 기록과 4주 이상 앞선 기록 하나에만 (11-20은 4주 안이라 10-01이 비교 대상)
+        self.assertEqual([("prices" in x) for x in s], [True, False, True])
+
+
 class RebTest(unittest.TestCase):
     ROWS = [{"지역명": "서울", "기준일자": "2026-11-24", "매매수급지수": "88.4", "지역코드": "11"},
             {"지역명": "동남권", "기준일자": "2026-11-24", "매매수급지수": "85.1", "지역코드": "1171"},

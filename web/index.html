@@ -222,6 +222,8 @@ details.dongpick[open] > summary { color: var(--text-primary); }
 .donggrid .chip { font-size: 12px; padding: 2px 8px; font-variant-numeric: tabular-nums; }
 .donggrid .chip small { color: inherit; opacity: .65; margin-left: 3px; }
 .fnote { font-size: 12px; color: var(--text-tertiary); margin: 2px 0 6px; }
+.distbox { margin: 14px 0 6px; }
+.distbox h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
 .tag.wait { background: transparent; border: 1px solid var(--border); }
 .tag.cancel { color: var(--down-text); }
 .open .head2 { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin-top: 10px; }
@@ -574,6 +576,9 @@ function lastAsk(w) {
   const a = (w.asks || []).filter((x) => x.min != null);
   return a.length ? a[a.length - 1] : null;
 }
+// 호가 대표값: 하위 25%(매물 4건 이상), 없으면 최저
+const askVal = (a) => a.p25 ?? a.min;
+const askName = (a) => a.p25 != null ? "호가 하위25%" : "최저호가";
 function lastTrade(w) {
   return w.trades.find((t) => !t.cancelled && !t.suspect) || null;
 }
@@ -607,7 +612,7 @@ function watchRow(w, c, wrap) {
   const sm = el("small", {}, `${w.areaLabel || w.type + "㎡"} · 90일 ${w.n90}건`);
   if (w.thin) sm.textContent += " · 표본 적음";
   const ak = lastAsk(w);
-  if (ak) sm.textContent += ` · 호가 ${eok(ak.min)}`;
+  if (ak) sm.textContent += ` · ${askName(ak)} ${eok(askVal(ak))}`;
   nm.append(sm);
   const sp = el("div", { class: "sp" }); sp.append(sparkline(w, slotVar(c.slot)));
   const px = el("div", { class: "px" });
@@ -844,6 +849,75 @@ function renderFilters(panel, w, c) {
   panel.append(dp);
 }
 
+/* ---------- 호가 분포 (종 모양 곡선 + 막대) ---------- */
+function kde(prices, bw) {
+  const k = 1 / (Math.sqrt(2 * Math.PI) * bw * prices.length);
+  return (x) => prices.reduce((s, p) => s + Math.exp(-0.5 * ((x - p) / bw) ** 2), 0) * k;
+}
+function renderAskDist(panel, w, color) {
+  const withP = (w.asks || []).filter((a) => a.prices && a.prices.length);
+  if (!withP.length) return;
+  const cur = withP[withP.length - 1], prev = withP.length > 1 ? withP[withP.length - 2] : null;
+  const sec = el("div", { class: "distbox" });
+  sec.append(el("h4", {}, `호가 분포 · ${md(cur.date)} 기록 ${cur.n}건` + (prev ? ` (점선: ${md(prev.date)} ${prev.n}건)` : "")));
+  const kb = kbDone.get(w.id);
+  const marks = [
+    cur.p25 != null && { v: cur.p25, label: "하위25%", stroke: "var(--text-primary)", dash: "", width: 2 },
+    { v: cur.median, label: "호가 중앙", stroke: "var(--text-secondary)", dash: "2 3", width: 1.5 },
+    w.median90 && { v: w.median90, label: "실거래 90일 중앙", stroke: color, dash: "6 3", width: 2 },
+    kb && !kb.none && kb.askAvg && { v: kb.askAvg, label: "KB 매물 평균", stroke: "var(--text-tertiary)", dash: "1 2", width: 2 },
+    kb && !kb.none && kb.mid && { v: kb.mid, label: "KB 일반가", stroke: "var(--text-tertiary)", dash: "4 2", width: 1.2 },
+  ].filter(Boolean);
+  const legend = el("div", { class: "legend" });
+  legendItem(legend, [svgEl("rect", { x: 3, y: 2, width: 10, height: 9, fill: "var(--text-tertiary)", "fill-opacity": 0.35 })], "매물 수");
+  for (const m of marks) legendItem(legend, [svgEl("line", { x1: 8, x2: 8, y1: 0, y2: 12, stroke: m.stroke, "stroke-width": m.width, "stroke-dasharray": m.dash })], `${m.label} ${eok(m.v)}`);
+  sec.append(legend);
+  if (cur.n < 4) sec.append(el("p", { class: "fnote" }, "매물이 4건 미만이라 하위 25%를 계산하지 않았습니다."));
+  const box = el("div", { class: "chart" });
+  sec.append(box);
+  panel.append(sec);
+
+  const all = cur.prices.concat(prev ? prev.prices : []).concat(marks.map((m) => m.v));
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const bin = Math.max(2500, niceStep((hi - lo) || 10000, 16));
+  lo = Math.floor(lo / bin) * bin - bin; hi = Math.ceil(hi / bin) * bin + bin;
+  const f = frame(box, box.clientWidth < 500 ? 170 : 200, { t: 10, r: 14, b: 28, l: 30 });
+  f.svg.setAttribute("aria-label", `${w.label} 호가 분포`);
+  const xOf = (v) => f.m.l + ((v - lo) / (hi - lo)) * f.iw;
+  const counts = {};
+  cur.prices.forEach((p) => { const b = Math.floor(p / bin) * bin; counts[b] = (counts[b] || 0) + 1; });
+  const sd = (a) => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length); };
+  const bwOf = (a) => Math.max(bin * 0.6, 1.06 * (sd(a) || bin) * a.length ** -0.2);
+  const curve = (a) => { const fn = kde(a, bwOf(a)); return (x) => fn(x) * a.length * bin; }; // 막대(건수)와 같은 눈금
+  const cCur = curve(cur.prices), cPrev = prev ? curve(prev.prices) : null;
+  const xs = Array.from({ length: 121 }, (_, i) => lo + ((hi - lo) * i) / 120);
+  const yMax = Math.max(1, ...Object.values(counts), ...xs.map(cCur), ...(cPrev ? xs.map(cPrev) : []));
+  const yOf = (v) => f.m.t + f.ih - (v / yMax) * f.ih;
+  // y 눈금 (건수)
+  const ystep = Math.max(1, Math.ceil(yMax / 4));
+  const ga = svgEl("g", { class: "axis" }), gg = svgEl("g", { class: "grid" });
+  for (let v = 0; v <= yMax + 1e-9; v += ystep) {
+    gg.append(svgEl("line", { x1: f.m.l, x2: f.m.l + f.iw, y1: yOf(v), y2: yOf(v) }));
+    const t = svgEl("text", { x: f.m.l - 6, y: yOf(v) + 4, "text-anchor": "end" }); t.textContent = String(v); ga.append(t);
+  }
+  const xstep = niceStep(hi - lo, box.clientWidth < 500 ? 4 : 7);
+  for (let v = Math.ceil(lo / xstep) * xstep; v <= hi; v += xstep) {
+    const t = svgEl("text", { x: xOf(v), y: f.m.t + f.ih + 18, "text-anchor": "middle" }); t.textContent = eokShort(v); ga.append(t);
+  }
+  f.svg.append(gg, ga);
+  for (const [b, n] of Object.entries(counts)) {
+    const x0 = xOf(+b), x1 = xOf(+b + bin);
+    const r = svgEl("rect", { x: x0 + 1, y: yOf(n), width: Math.max(1, x1 - x0 - 2), height: f.m.t + f.ih - yOf(n), fill: "var(--text-tertiary)", "fill-opacity": 0.35, rx: 2 });
+    r.addEventListener("pointermove", (e) => showTip(e, `${eokShort(+b)}~${eokShort(+b + bin)}`, [{ label: "매물", value: `${n}건` }]));
+    r.addEventListener("pointerleave", hideTip);
+    f.svg.append(r);
+  }
+  const path = (fn) => "M" + xs.map((x) => `${xOf(x).toFixed(1)},${yOf(fn(x)).toFixed(1)}`).join("L");
+  if (cPrev) f.svg.append(svgEl("path", { d: path(cPrev), fill: "none", stroke: "var(--text-tertiary)", "stroke-width": 1.5, "stroke-dasharray": "4 3" }));
+  f.svg.append(svgEl("path", { d: path(cCur), fill: "none", stroke: "var(--text-primary)", "stroke-width": 1.8 }));
+  for (const m of marks) f.svg.append(svgEl("line", { x1: xOf(m.v), x2: xOf(m.v), y1: f.m.t, y2: f.m.t + f.ih, stroke: m.stroke, "stroke-width": m.width, "stroke-dasharray": m.dash }));
+}
+
 function tradeKind(t) {
   return t.cancelled ? "해제" : t.suspect ? "중복 의심" : t.direct ? "직거래" : "중개거래";
 }
@@ -875,8 +949,9 @@ function renderDetail(panel, w, c) {
   if (nWait) lead += ` 등기 전 거래 ${nWait}건은 속이 빈 점입니다.`;
   const ak = lastAsk(w);
   if (ak) {
-    lead += ` 기록된 최저호가 ${eok(ak.min)} (${md(ak.date)}, 매물 ${ak.n}건)`;
-    lead += w.median90 ? `, 실거래 90일 중앙값보다 ${Math.abs((ak.min / w.median90 - 1) * 100).toFixed(1)}% ${ak.min >= w.median90 ? "높습니다" : "낮습니다"}.` : ".";
+    const v = askVal(ak);
+    lead += ` 호가 기록(${md(ak.date)}, 매물 ${ak.n}건): 최저 ${eok(ak.min)}` + (ak.p25 != null ? ` · 하위25% ${eok(ak.p25)}` : "") + ` · 중앙 ${eok(ak.median)}`;
+    lead += w.median90 ? `. ${askName(ak)}가 실거래 90일 중앙값보다 ${Math.abs((v / w.median90 - 1) * 100).toFixed(1)}% ${v >= w.median90 ? "높습니다" : "낮습니다"}.` : ".";
   }
   const nl = nearestLine(w);
   if (nl && w.configured) lead += nl.gap < 0 ? ` 가격선 ${eokShort(nl.line)}까지 ${eok(-nl.gap)} 남았습니다.` : ` 90일 중앙값이 가격선 ${eokShort(nl.line)} 아래입니다.`;
@@ -899,7 +974,8 @@ function renderDetail(panel, w, c) {
   if (kbNow && !kbNow.none && kbNow.mid) kbPts = kbPts.concat([{ d: d.today, mid: kbNow.mid, lo: kbNow.lo, hi: kbNow.hi, ask: kbNow.askAvg, n: kbNow.askN, now: true }]);
   if (kbPts.length) legendItem(legend, [svgEl("rect", { x: 5, y: 1, width: 6, height: 10, fill: "var(--text-tertiary)", "fill-opacity": 0.25 }), svgEl("line", { x1: 2, x2: 14, y1: 6, y2: 6, stroke: "var(--text-secondary)", "stroke-width": 1.5, "stroke-dasharray": "1 2" })], "KB 일반가 (하한~상한)");
   if (kbPts.some((x) => x.ask)) legendItem(legend, [svgEl("rect", { x: 4, y: 2, width: 8, height: 8, fill: "var(--surface-1)", stroke: "var(--text-secondary)", "stroke-width": 1.5 })], "KB 매물 호가 평균");
-  if (askPts.length) legendItem(legend, [svgEl("path", { d: "M8 2l4 4-4 4-4-4z", fill: "var(--surface-1)", stroke: "var(--text-primary)", "stroke-width": 1.5 })], "최저호가 (기록)");
+  if (askPts.length) legendItem(legend, [svgEl("path", { d: "M8 2l4 4-4 4-4-4z", fill: "var(--surface-1)", stroke: "var(--text-primary)", "stroke-width": 1.5 })], "호가 하위25% (기록)");
+  if (askPts.some((a) => a.p25 != null && a.min < a.p25)) legendItem(legend, [svgEl("line", { x1: 4, x2: 12, y1: 6, y2: 6, stroke: "var(--text-primary)", "stroke-width": 2 })], "최저호가");
   panel.append(legend);
   const box = el("div", { class: "chart" });
   panel.append(box);
@@ -910,7 +986,7 @@ function renderDetail(panel, w, c) {
   const x0 = dateMs(start), x1 = dateMs(d.today) + 86400000 * 3;
   const xOf = (ms) => f.m.l + ((ms - x0) / (x1 - x0)) * f.iw;
   const roll = rollingMedian(good, months);
-  const prices = trades.map((t) => t.price).concat(roll.map((m) => m.rolling3)).concat(askPts.map((a) => a.min))
+  const prices = trades.map((t) => t.price).concat(roll.map((m) => m.rolling3)).concat(askPts.flatMap((a) => [a.min, askVal(a)]))
     .concat(kbPts.flatMap((x) => [x.lo || x.mid, x.hi || x.mid, x.ask].filter(Boolean)));
   let yMin = prices.length ? Math.min(...prices) : 100000, yMax = prices.length ? Math.max(...prices) : 300000;
   // 가격선은 데이터 근처(위아래 30%)에 있을 때만 축에 포함한다
@@ -970,14 +1046,16 @@ function renderDetail(panel, w, c) {
 
   if (askPts.length) {
     let dpath = "";
-    askPts.forEach((a, i) => { const x = xOf(dateMs(a.date)), y = yOf(a.min); dpath += i ? `H${x}V${y}` : `M${x},${y}`; });
+    askPts.forEach((a, i) => { const x = xOf(dateMs(a.date)), y = yOf(askVal(a)); dpath += i ? `H${x}V${y}` : `M${x},${y}`; });
     if (askPts.length > 1) f.svg.append(svgEl("path", { d: dpath, fill: "none", stroke: "var(--text-primary)", "stroke-width": 1.5, "stroke-dasharray": "5 3" }));
     for (const a of askPts) {
-      const x = xOf(dateMs(a.date)), y = yOf(a.min);
+      const x = xOf(dateMs(a.date)), y = yOf(askVal(a));
       const g = svgEl("g");
+      if (a.p25 != null && a.min < a.p25) g.append(svgEl("line", { x1: x - 5, x2: x + 5, y1: yOf(a.min), y2: yOf(a.min), stroke: "var(--text-primary)", "stroke-width": 2 }),
+        svgEl("line", { x1: x, x2: x, y1: yOf(a.min), y2: y + 6, stroke: "var(--text-primary)", "stroke-width": 1, "stroke-opacity": 0.5 }));
       g.append(svgEl("path", { d: `M${x},${y - 6}l6,6-6,6-6-6z`, fill: "var(--surface-1)", stroke: "var(--text-primary)", "stroke-width": 1.5 }),
                svgEl("circle", { cx: x, cy: y, r: 12, fill: "transparent" }));
-      g.addEventListener("pointermove", (e) => showTip(e, `호가 기록 ${a.date}`, [{ label: "최저", value: eok(a.min) }, { label: "중앙", value: eok(a.median) }, { label: "매물", value: `${a.n}건` }]));
+      g.addEventListener("pointermove", (e) => showTip(e, `호가 기록 ${a.date}`, [{ label: "최저", value: eok(a.min) }, { label: "하위25%", value: a.p25 != null ? eok(a.p25) : "매물 부족" }, { label: "중앙", value: eok(a.median) }, { label: "매물", value: `${a.n}건` }]));
       g.addEventListener("pointerleave", hideTip);
       f.svg.append(g);
     }
@@ -1015,6 +1093,7 @@ function renderDetail(panel, w, c) {
     f.svg.append(g);
   }
 
+  renderAskDist(panel, w, color);
   const tv = tableView(`거래 목록 (${trades.length}건)`, ["계약일", "동", "층", "전용㎡", "거래가", "구분", "등기", "신고 확인"],
     trades.map((t) => ({
       dim: !(!t.cancelled && !t.direct && !t.suspect),
