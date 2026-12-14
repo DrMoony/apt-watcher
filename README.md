@@ -148,14 +148,13 @@ launchctl load ~/Library/LaunchAgents/com.aptwatch.web.plist
 - `lines_manwon`: 가격선(만원). 25억 = 250000.
 - `min_trades`: 90일 유효 거래가 이보다 적으면 표본 부족으로 표시합니다.
 
-예시 설정에서 **단지명 확인이 필요한 곳**: 고덕래미안아이파크, 신동아(고덕역), 미사역호반써밋은 `apt_names`가 비어 있습니다. 올림픽선수촌은 실거래 데이터의 이름을 '올림픽선수기자촌'으로 추정해 넣었습니다. 2년치를 받은 뒤 아래처럼 찾아서 채워 주세요.
+예시 설정의 단지명은 실거래 데이터로 확인해 넣었습니다. 실거래 데이터의 이름은 흔히 부르는 이름과 다를 수 있습니다(예: 고덕래미안힐스테이트 → `래미안힐스테이트고덕`, 올림픽선수촌 → `올림픽선수기자촌1단지`·`2단지`·`3단지`). 단지를 추가할 때는 아래처럼 찾아서 `apt_names`에 넣으세요.
 
 ```bash
-python3 -m aptwatch names --lawd 11740 --like 신동아
 python3 -m aptwatch names --lawd 11740 --like 래미안
-python3 -m aptwatch names --lawd 41450 --like 호반
-python3 -m aptwatch names --lawd 11710 --like 선수
 ```
+
+84·59㎡가 없는 단지는 `areas`로 평형 구간을 따로 정합니다. 예: `"areas": {"84": {"min": 102, "max": 104, "label": "103㎡"}}`. 키 `84`는 주력 평형, `59`는 소형 평형 자리입니다.
 
 ## 한계
 

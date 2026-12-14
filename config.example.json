@@ -11,7 +11,7 @@
   "complexes": [
     {"id": "gracium", "label": "고덕그라시움", "region": "고덕", "lawd_cd": "11740", "apt_names": ["고덕그라시움"]},
     {"id": "arteon", "label": "고덕아르테온", "region": "고덕", "lawd_cd": "11740", "apt_names": ["고덕아르테온"]},
-    {"id": "gd-raemian-ipark", "label": "고덕래미안아이파크", "region": "고덕", "lawd_cd": "11740", "apt_names": [], "_note": "같은 이름 단지 없음. 후보: 래미안힐스테이트고덕(고덕동 688), 고덕 아이파크(고덕동 499), 고덕센트럴IPARK(상일동)"},
+    {"id": "gd-raemian-hillstate", "label": "고덕래미안힐스테이트", "region": "고덕", "lawd_cd": "11740", "apt_names": ["래미안힐스테이트고덕"], "_note": "고덕동 688, 2016년 입주. 실거래 데이터에는 래미안힐스테이트고덕"},
     {"id": "gd-shindonga", "label": "신동아(고덕역)", "region": "고덕", "lawd_cd": "11740", "apt_names": ["신동아"], "_note": "명일동 44 신동아(1986). 전용 81·113·127㎡만 있어 81㎡를 주력 평형으로 봄", "types": ["84"], "areas": {"84": {"min": 80.5, "max": 82.0, "label": "81㎡"}}},
     {"id": "foreon", "label": "올림픽파크포레온", "region": "올림픽공원", "lawd_cd": "11740", "apt_names": ["올림픽파크포레온"]},
     {"id": "athletes", "label": "올림픽선수촌", "region": "올림픽공원", "lawd_cd": "11710", "apt_names": ["올림픽선수기자촌1단지", "올림픽선수기자촌2단지", "올림픽선수기자촌3단지"], "areas": {"84": {"min": 82.5, "max": 85.5, "label": "83㎡"}, "59": {"min": 61.5, "max": 63.0, "label": "62㎡"}}, "_note": "실거래에는 1·2·3단지로 나뉘어 올라옴. 84·59 대신 83·62㎡"},
