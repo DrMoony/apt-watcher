@@ -138,6 +138,18 @@ class SyncTest(unittest.TestCase):
         self.assertEqual(conn.execute("SELECT COUNT(*) FROM raw_payload").fetchone()[0], 1)
 
 
+    def test_raw_payload_deduplicated_and_pruned(self):
+        conn = mem()
+        db.sync_month(conn, "11740", "202611", [item()], 1, "2026-09-01", raw_pages=[b"<a/>"])
+        db.sync_month(conn, "11740", "202611", [item()], 1, "2026-09-02", raw_pages=[b"<a/>"])
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM raw_payload").fetchone()[0], 1)
+        db.sync_month(conn, "11740", "202611", [item()], 1, "2026-09-03", raw_pages=[b"<b/>"])
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM raw_payload").fetchone()[0], 2)
+        # 오래된 것은 지우되 최신본은 남긴다
+        self.assertEqual(db.prune_raw(conn, 30, "2026-12-14"), 1)
+        left = conn.execute("SELECT fetched_at FROM raw_payload").fetchall()
+        self.assertEqual([r[0] for r in left], ["2026-09-03"])
+
 class ReportTest(unittest.TestCase):
     def setUp(self):
         self.conn = mem()

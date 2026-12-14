@@ -71,6 +71,10 @@ def cmd_collect(args, cfg) -> int:
             flag = "" if st["complete"] else f"  ⚠ 불완전 ({st['received']}/{res.total_count})"
             print(f"{d.get('name', lawd)} {ym}: {st['received']}건, 신규 {st['new']},"
                   f" 해제 {st['cancelled']}, 사라짐 {st['removed']}{flag}")
+    if getattr(args, "raw_keep_days", None):
+        n = db.prune_raw(conn, args.raw_keep_days, today.isoformat())
+        if n:
+            print(f"오래된 원본 응답 {n}개 정리")
     return 1 if failures else 0
 
 
@@ -173,6 +177,7 @@ def main(argv=None) -> int:
     c = sub.add_parser("collect", help="실거래가 수집 (기본: 최근 N개월 재수집)")
     c.add_argument("--months", type=int, help="최근 몇 개월을 받을지 (기본 refresh_months)")
     c.add_argument("--ym", nargs="*", help="특정 연월 지정, 예: 202501 202502")
+    c.add_argument("--raw-keep-days", type=int, help="이 일수보다 오래된 원본 응답 삭제 (최신본은 유지)")
     c.set_defaults(func=cmd_collect)
 
     r = sub.add_parser("report", help="관심 평형 요약과 알림")

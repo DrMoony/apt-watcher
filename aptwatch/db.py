@@ -10,6 +10,7 @@ API에는 거래 고유 ID가 없다. 그래서 바뀌지 않는 필드로 자�
 from __future__ import annotations
 
 import json
+import datetime as dt
 import sqlite3
 import zlib
 from collections import Counter
@@ -230,6 +231,12 @@ def sync_month(conn: sqlite3.Connection, lawd_cd: str, deal_ym: str,
                     stats["removed"] += 1
 
         for page_no, raw in enumerate(raw_pages or [], start=1):
+            # 직전에 저장한 같은 페이지와 내용이 같으면 다시 저장하지 않는다 (매일 3개월 재수집으로 DB가 불어나는 것 방지)
+            prev = conn.execute(
+                "SELECT body_zlib FROM raw_payload WHERE lawd_cd=? AND deal_ym=? AND page_no=?"
+                " ORDER BY id DESC LIMIT 1", (lawd_cd, deal_ym, page_no)).fetchone()
+            if prev is not None and zlib.decompress(prev[0]) == raw:
+                continue
             conn.execute(
                 "INSERT INTO raw_payload (lawd_cd, deal_ym, page_no, fetched_at, body_zlib)"
                 " VALUES (?,?,?,?,?)", (lawd_cd, deal_ym, page_no, today, zlib.compress(raw)))
@@ -240,6 +247,16 @@ def sync_month(conn: sqlite3.Connection, lawd_cd: str, deal_ym: str,
             (lawd_cd, deal_ym, today, "ok" if complete else "incomplete", total_count,
              len(items), stats["new"], stats["cancelled"], stats["removed"], None))
     return stats
+
+
+def prune_raw(conn: sqlite3.Connection, keep_days: int, today: str) -> int:
+    """keep_days보다 오래된 원본 응답을 지운다. 각 (구, 연월, 페이지)의 가장 최근 것은 남긴다."""
+    cutoff = (dt.date.fromisoformat(today) - dt.timedelta(days=keep_days)).isoformat()
+    with conn:
+        cur = conn.execute(
+            "DELETE FROM raw_payload WHERE fetched_at < ? AND id NOT IN"
+            " (SELECT MAX(id) FROM raw_payload GROUP BY lawd_cd, deal_ym, page_no)", (cutoff,))
+    return cur.rowcount
 
 
 def log_failure(conn: sqlite3.Connection, lawd_cd: str, deal_ym: str, today: str, message: str) -> None:

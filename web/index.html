@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>실거래 감시</title>
+<meta name="robots" content="noindex, nofollow">
 <style>
 :root {
   color-scheme: light;
@@ -279,8 +280,21 @@ async function load() {
   if (!res.ok) throw new Error("HTTP " + res.status);
   return res.json();
 }
+/* 정적 페이지(GitHub Pages·파일)에서는 즐겨찾기를 이 기기 브라우저에 저장한다 */
+function localFavs() {
+  try { const v = JSON.parse(localStorage.getItem("aw.favs")); return Array.isArray(v) ? v : null; } catch (e) { return null; }
+}
+function applyLocalFavs(d) {
+  const favs = localFavs();
+  if (favs) { const set = new Set(favs); d.complexes.forEach((x) => { x.favorite = set.has(x.id); }); }
+}
 async function toggleFavorite(c, btn) {
-  if (EMBEDDED) return;
+  if (EMBEDDED) {
+    c.favorite = !c.favorite;
+    try { localStorage.setItem("aw.favs", JSON.stringify(state.data.complexes.filter((x) => x.favorite).map((x) => x.id))); } catch (e) {}
+    render();
+    return;
+  }
   btn.disabled = true;
   try {
     const res = await fetch("/api/favorites", {
@@ -311,7 +325,7 @@ function renderHeader(d) {
   if (f.lastError) st.title = f.lastError;
   document.getElementById("foot").textContent =
     `자료: 국토교통부 아파트 매매 실거래가 · 계약일 기준 · 해제·직거래·중복 의심은 중앙값에서 제외 · 생성 ${d.generatedAt}` +
-    (EMBEDDED ? " · 파일 보기에서는 즐겨찾기를 바꿀 수 없습니다" : "");
+    (EMBEDDED ? " · 즐겨찾기는 이 기기에만 저장됩니다" : "");
 }
 
 /* ---------- 필터 ---------- */
@@ -392,7 +406,6 @@ function complexCard(c) {
   const star = el("button", { class: "star", type: "button", "aria-pressed": String(c.favorite),
     "aria-label": c.favorite ? `${c.label} 즐겨찾기 해제` : `${c.label} 즐겨찾기` });
   star.append(starIcon(c.favorite));
-  if (EMBEDDED) { star.disabled = true; star.title = "서버로 열었을 때만 바꿀 수 있습니다"; }
   star.addEventListener("click", () => toggleFavorite(c, star));
   head.append(star);
   card.append(head);
@@ -775,6 +788,7 @@ function render() {
   } catch (e) {}
   try {
     state.data = await load();
+    if (EMBEDDED) applyLocalFavs(state.data);
   } catch (e) {
     renderEmpty(document.getElementById("app"), "데이터를 불러오지 못했습니다: " + e.message);
     return;

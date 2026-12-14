@@ -107,9 +107,24 @@ launchctl load ~/Library/LaunchAgents/com.aptwatch.web.plist
 
 주의: `tailscale funnel`은 인터넷 전체에 공개하는 명령입니다. 이 대시보드에는 로그인이 없으므로 쓰지 마세요.
 
+### Mac mini 없이 웹 주소로 보기 (GitHub Actions + Pages)
+
+`.github/workflows/pages.yml`이 매일 07:40(한국시간)에 GitHub 서버에서 수집하고, 대시보드를 `https://drmoony.github.io/apt-watcher/`에 올립니다.
+
+처음 한 번만 저장소 Settings에서:
+
+1. **Secrets and variables → Actions → New repository secret**: 이름 `MOLIT_SERVICE_KEY`, 값은 data.go.kr 인증키
+2. **Pages → Build and deployment → Source**: `GitHub Actions`
+3. **Actions → daily-pages → Run workflow**로 첫 실행 (24개월 수집, 몇 분 걸림)
+
+- DB는 `data` 브랜치에 gzip 한 파일로 최신본만 보관합니다. 원본 응답은 60일만 남깁니다.
+- 설정은 저장소에 `config.json`이 있으면 그것을, 없으면 `config.example.json`을 씁니다.
+- **주의**: Pages 주소는 로그인 없이 누구나 열 수 있습니다. 검색엔진 수집은 막아 뒀지만(noindex, robots.txt) 주소를 아는 사람은 관심 단지와 가격선을 볼 수 있습니다. 비공개 저장소에서 Pages를 쓰려면 GitHub 유료 플랜(Pro)이 필요합니다.
+- 이 페이지에서 찍은 즐겨찾기는 그 기기 브라우저에만 저장됩니다.
+
 ### 즐겨찾기
 
-카드의 별을 누르면 Mac mini DB에 저장되어 어느 기기에서 보든 같게 보입니다. 즐겨찾기한 단지는 지역 안에서 맨 앞에 오고, '즐겨찾기만' 버튼으로 걸러 볼 수 있으며, 가격선 알림도 즐겨찾기 단지만 띄웁니다. `export`로 만든 HTML 파일에서는 즐겨찾기를 보기만 하고 바꿀 수는 없습니다.
+카드의 별을 누르면 Mac mini DB에 저장되어 어느 기기에서 보든 같게 보입니다. 즐겨찾기한 단지는 지역 안에서 맨 앞에 오고, '즐겨찾기만' 버튼으로 걸러 볼 수 있으며, 가격선 알림도 즐겨찾기 단지만 띄웁니다. `export`로 만든 HTML 파일과 GitHub Pages에서는 즐겨찾기가 그 기기 브라우저에만 저장됩니다.
 
 ## 명령
 
