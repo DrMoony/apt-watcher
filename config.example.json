@@ -1,0 +1,82 @@
+{
+  "db_path": "data/aptwatch.db",
+  "refresh_months": 3,
+  "min_trades": 3,
+  "districts": [
+    {
+      "lawd_cd": "11710",
+      "name": "송파구"
+    },
+    {
+      "lawd_cd": "11740",
+      "name": "강동구"
+    }
+  ],
+  "watch": [
+    {
+      "id": "foreon-84",
+      "label": "올림픽파크포레온 84㎡",
+      "lawd_cd": "11740",
+      "apt_names": [
+        "올림픽파크포레온"
+      ],
+      "area_min": 83.5,
+      "area_max": 86.0,
+      "lines_manwon": [
+        250000
+      ]
+    },
+    {
+      "id": "foreon-59",
+      "label": "올림픽파크포레온 59㎡",
+      "lawd_cd": "11740",
+      "apt_names": [
+        "올림픽파크포레온"
+      ],
+      "area_min": 58.5,
+      "area_max": 61.0,
+      "lines_manwon": [
+        150000
+      ]
+    },
+    {
+      "id": "parkrio-84",
+      "label": "파크리오 84㎡",
+      "lawd_cd": "11710",
+      "apt_names": [
+        "파크리오"
+      ],
+      "area_min": 83.5,
+      "area_max": 86.0,
+      "lines_manwon": [
+        250000
+      ]
+    },
+    {
+      "id": "jamsil-ipark-84",
+      "label": "잠실올림픽공원아이파크 84㎡",
+      "lawd_cd": "11710",
+      "apt_names": [
+        "잠실올림픽공원아이파크"
+      ],
+      "area_min": 83.5,
+      "area_max": 86.0,
+      "lines_manwon": [
+        250000
+      ]
+    },
+    {
+      "id": "arteon-84",
+      "label": "고덕아르테온 84㎡",
+      "lawd_cd": "11740",
+      "apt_names": [
+        "고덕아르테온"
+      ],
+      "area_min": 83.5,
+      "area_max": 86.0,
+      "lines_manwon": [
+        150000
+      ]
+    }
+  ]
+}

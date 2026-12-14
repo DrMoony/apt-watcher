@@ -1,0 +1,184 @@
+"""명령줄 진입점: python -m aptwatch <command>"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import Dict, List
+
+from . import db, molit, report
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load_env(path: Path) -> None:
+    """.env 파일의 KEY=VALUE를 환경변수로 (이미 있으면 덮어쓰지 않음)."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+def load_config(path: Path) -> Dict:
+    if not path.exists():
+        sys.exit(f"설정 파일이 없습니다: {path}\n config.example.json을 config.json으로 복사해 수정하세요.")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def service_key() -> str:
+    key = os.environ.get("MOLIT_SERVICE_KEY", "").strip()
+    if not key:
+        sys.exit("MOLIT_SERVICE_KEY가 없습니다. .env 파일에 MOLIT_SERVICE_KEY=발급받은키 를 넣으세요.")
+    return key
+
+
+def db_path(cfg: Dict) -> str:
+    p = Path(cfg.get("db_path", "data/aptwatch.db"))
+    if not p.is_absolute():
+        p = ROOT / p
+    p.parent.mkdir(parents=True, exist_ok=True)
+    return str(p)
+
+
+def cmd_collect(args, cfg) -> int:
+    key = service_key()
+    conn = db.connect(db_path(cfg))
+    today = dt.date.today()
+    months = args.ym or report.recent_months(today, args.months or cfg.get("refresh_months", 3))
+    failures = 0
+    for d in cfg["districts"]:
+        lawd = str(d["lawd_cd"])
+        for ym in months:
+            try:
+                res = molit.fetch_month(key, lawd, ym)
+            except (molit.ApiError, ConnectionError) as exc:
+                db.log_failure(conn, lawd, ym, today.isoformat(), str(exc))
+                print(f"[실패] {d.get('name', lawd)} {ym}: {exc}", file=sys.stderr)
+                failures += 1
+                if isinstance(exc, molit.ApiError):
+                    return 2  # 인증키 문제면 나머지도 같은 결과
+                continue
+            st = db.sync_month(conn, lawd, ym, res.items, res.total_count, today.isoformat(),
+                               raw_pages=res.raw_pages)
+            flag = "" if st["complete"] else f"  ⚠ 불완전 ({st['received']}/{res.total_count})"
+            print(f"{d.get('name', lawd)} {ym}: {st['received']}건, 신규 {st['new']},"
+                  f" 해제 {st['cancelled']}, 사라짐 {st['removed']}{flag}")
+    return 1 if failures else 0
+
+
+def build_report(cfg, conn, today: dt.date):
+    default_lines = cfg.get("lines_manwon", [])
+    watches = [report.Watch.from_dict(w, default_lines) for w in cfg.get("watch", [])]
+    min_trades = cfg.get("min_trades", 3)
+    summaries = [report.summarize(conn, w, today, min_trades) for w in watches]
+    alerts: List[str] = []
+    for w in watches:
+        alerts += report.check_lines(conn, w, today)
+    months = report.recent_months(today, 6)
+    volumes = {str(d["lawd_cd"]): report.district_volume(conn, str(d["lawd_cd"]), months)
+               for d in cfg["districts"]}
+    names = {str(d["lawd_cd"]): d.get("name", str(d["lawd_cd"])) for d in cfg["districts"]}
+    return report.render(summaries, alerts, volumes, names, today), alerts
+
+
+def notify_mac(title: str, text: str) -> None:
+    script = f'display notification {json.dumps(text)} with title {json.dumps(title)}'
+    try:
+        subprocess.run(["osascript", "-e", script], check=False, timeout=10)
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        pass
+
+
+def cmd_report(args, cfg) -> int:
+    conn = db.connect(db_path(cfg))
+    today = dt.date.today()
+    text, alerts = build_report(cfg, conn, today)
+    out_dir = Path(db_path(cfg)).parent / "reports"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / f"{today.isoformat()}.md").write_text(text, encoding="utf-8")
+    print(text)
+    if args.notify and alerts:
+        notify_mac("실거래 알림", alerts[0] + (f" 외 {len(alerts) - 1}건" if len(alerts) > 1 else ""))
+    return 0
+
+
+def cmd_daily(args, cfg) -> int:
+    rc = cmd_collect(argparse.Namespace(ym=None, months=None), cfg)
+    cmd_report(args, cfg)
+    return rc
+
+
+def cmd_names(args, cfg) -> int:
+    conn = db.connect(db_path(cfg))
+    sql = ("SELECT apt_nm, apt_seq, umd_nm, jibun, COUNT(*) n, MIN(excl_area) amin, MAX(excl_area) amax"
+           " FROM trade WHERE lawd_cd=?")
+    params = [args.lawd]
+    if args.like:
+        sql += " AND apt_nm LIKE ?"
+        params.append(f"%{args.like}%")
+    sql += " GROUP BY apt_nm, apt_seq ORDER BY n DESC LIMIT ?"
+    params.append(args.limit)
+    rows = conn.execute(sql, params).fetchall()
+    if not rows:
+        print("결과 없음. 먼저 collect를 실행했는지 확인하세요.")
+    for r in rows:
+        print(f"{r['apt_nm']}\tseq={r['apt_seq']}\t{r['umd_nm']} {r['jibun']}\t{r['n']}건"
+              f"\t{r['amin']}–{r['amax']}㎡")
+    return 0
+
+
+def cmd_probe(args, cfg) -> int:
+    """API 한 페이지를 받아 첫 거래의 필드를 그대로 보여준다. 명세 확인용."""
+    page = molit.fetch_page(service_key(), args.lawd, args.ym, 1)
+    print(f"totalCount={page.total_count}, 이번 페이지 {len(page.items)}건")
+    if page.items:
+        for k, v in page.items[0].items():
+            print(f"  {k} = {v!r}")
+    return 0
+
+
+def main(argv=None) -> int:
+    load_env(ROOT / ".env")
+    p = argparse.ArgumentParser(prog="aptwatch", description="아파트 실거래가 수집기")
+    p.add_argument("--config", default=str(ROOT / "config.json"))
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    c = sub.add_parser("collect", help="실거래가 수집 (기본: 최근 N개월 재수집)")
+    c.add_argument("--months", type=int, help="최근 몇 개월을 받을지 (기본 refresh_months)")
+    c.add_argument("--ym", nargs="*", help="특정 연월 지정, 예: 202501 202502")
+    c.set_defaults(func=cmd_collect)
+
+    r = sub.add_parser("report", help="관심 평형 요약과 알림")
+    r.add_argument("--notify", action="store_true", help="알림이 있으면 macOS 알림 표시")
+    r.set_defaults(func=cmd_report)
+
+    d = sub.add_parser("daily", help="collect + report (launchd용)")
+    d.add_argument("--notify", action="store_true")
+    d.set_defaults(func=cmd_daily)
+
+    n = sub.add_parser("names", help="DB에 있는 단지명 찾기")
+    n.add_argument("--lawd", required=True)
+    n.add_argument("--like")
+    n.add_argument("--limit", type=int, default=30)
+    n.set_defaults(func=cmd_names)
+
+    pr = sub.add_parser("probe", help="API 응답 필드 확인")
+    pr.add_argument("--lawd", required=True)
+    pr.add_argument("--ym", required=True)
+    pr.set_defaults(func=cmd_probe)
+
+    args = p.parse_args(argv)
+    cfg = load_config(Path(args.config)) if args.cmd != "probe" else {}
+    return args.func(args, cfg)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
