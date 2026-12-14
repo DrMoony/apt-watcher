@@ -1,4 +1,5 @@
 import datetime as dt
+import os
 import sqlite3
 import unittest
 import urllib.error
@@ -357,6 +358,25 @@ class ConfigTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CollectBreakerTest(unittest.TestCase):
+    def test_stops_after_two_connection_failures(self):
+        import argparse, tempfile
+        from unittest import mock
+        from aptwatch import cli, molit
+        calls = []
+        def boom(key, lawd, ym, **kw):
+            calls.append((lawd, ym))
+            raise ConnectionError("timeout")
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"MOLIT_SERVICE_KEY": "k"}), \
+                mock.patch.object(molit, "fetch_month", boom):
+            cfg = {"db_path": tmp + "/t.db", "districts": [{"lawd_cd": "11710"}, {"lawd_cd": "11740"}]}
+            args = argparse.Namespace(ym=["202611", "202612"], months=None, raw_keep_days=None)
+            self.assertEqual(cli.cmd_collect(args, cfg), 1)
+            self.assertEqual(len(calls), 2)  # 4개월치 중 2번 실패 후 나머지는 요청하지 않는다
+            n = sqlite3.connect(tmp + "/t.db").execute("SELECT COUNT(*) FROM fetch_log WHERE status != 'ok'").fetchone()[0]
+            self.assertEqual(n, 4)
 
 
 class RebTest(unittest.TestCase):

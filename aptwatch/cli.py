@@ -57,9 +57,14 @@ def cmd_collect(args, cfg) -> int:
     key = service_key()
     months = args.ym or report.recent_months(today, args.months or cfg.get("refresh_months", 3))
     failures = 0
+    down = 0  # 연속 연결 실패 수. data.go.kr이 멈춘 날 재시도로 수십 분을 쓰지 않도록 끊는다.
     for d in cfg["districts"]:
         lawd = str(d["lawd_cd"])
         for ym in months:
+            if down >= 2:
+                db.log_failure(conn, lawd, ym, today.isoformat(), "data.go.kr 응답 없음: 연속 실패로 건너뜀")
+                failures += 1
+                continue
             try:
                 res = molit.fetch_month(key, lawd, ym)
             except (molit.ApiError, ConnectionError) as exc:
@@ -68,7 +73,9 @@ def cmd_collect(args, cfg) -> int:
                 failures += 1
                 if isinstance(exc, molit.ApiError):
                     return 2  # 인증키 문제면 나머지도 같은 결과
+                down += 1
                 continue
+            down = 0
             st = db.sync_month(conn, lawd, ym, res.items, res.total_count, today.isoformat(),
                                raw_pages=res.raw_pages)
             flag = "" if st["complete"] else f"  ⚠ 불완전 ({st['received']}/{res.total_count})"

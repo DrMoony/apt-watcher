@@ -49,8 +49,10 @@ jobs:
       # data.go.kr이 응답하지 않으면 요청마다 재시도가 쌓여 30분을 넘길 수 있다.
       # 그때 작업 전체가 취소되면 화면 변경도 배포되지 않으므로, 수집만 10분에서 끊고
       # 이전 DB로 대시보드를 만들어 배포한다 (실행 결과는 빨간불로 남는다).
+      # 코드만 바꾼 push는 수집 없이 이전 DB로 화면만 다시 만든다 (수집은 매일 아침·수동 실행 때).
       - name: 실거래가 수집
         id: collect
+        if: github.event_name != 'push'
         timeout-minutes: 10
         continue-on-error: true
         env:
@@ -67,6 +69,7 @@ jobs:
           echo "rc=$?" >> "$GITHUB_OUTPUT"
 
       - name: 부동산원 매매수급지수 (주 1회)
+        if: github.event_name != 'push'
         timeout-minutes: 5
         continue-on-error: true
         env:
@@ -101,7 +104,7 @@ jobs:
           path: site
 
       - name: 수집 결과 확인
-        if: steps.collect.outputs.rc != '0'
+        if: github.event_name != 'push' && steps.collect.outputs.rc != '0'
         run: |
           echo "::error::수집 실패 (rc=${{ steps.collect.outputs.rc || '시간 초과' }}). 2면 인증키 거부, 1이면 인증키 미설정 또는 일부 월 실패, 시간 초과면 data.go.kr 무응답. 로그를 확인하세요"
           exit 1
