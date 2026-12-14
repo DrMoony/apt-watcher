@@ -205,6 +205,11 @@ footer { color: var(--text-tertiary); font-size: 12px; margin-top: 24px; }
 .spark { display: block; width: 96px; height: 30px; }
 .open { padding: 4px 14px 14px; border-top: 1px solid var(--grid); background: var(--surface-1); }
 .open .lead { margin: 8px 0; }
+.kb { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; font-size: 13px; color: var(--text-secondary); }
+.kb b { color: var(--text-primary); font-weight: 600; }
+.kb .kb-row { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.kb .kb-note { color: var(--text-tertiary); font-size: 11px; margin-top: 4px; }
+.kb button { font: inherit; font-size: 12px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-1); color: var(--text-primary); cursor: pointer; }
 .open .head2 { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin-top: 10px; }
 .trades { width: 100%; }
 .trades td { padding: 7px 6px; }
@@ -442,6 +447,84 @@ function changePct(w) {
   if (!w.configured || w.thin || w.median90 == null || w.medianPrev90 == null || w.nPrev90 < 3) return null;
   return (w.median90 / w.medianPrev90 - 1) * 100;
 }
+/* ---------- KB 시세 (보는 사람의 브라우저가 펼칠 때만 KB에서 직접 받음, 저장하지 않음) ---------- */
+// api.kbland.kr은 KB부동산 웹이 쓰는 비공식 주소라 형식이 예고 없이 바뀔 수 있다.
+const KB_API = "https://api.kbland.kr";
+const kbMem = new Map(); // 이 탭을 닫으면 사라지는 메모리 캐시. 기간 전환·화면 크기 변경 때 다시 받지 않으려는 용도.
+async function kbGet(path, params) {
+  const key = path + "?" + new URLSearchParams(params);
+  if (!kbMem.has(key)) {
+    kbMem.set(key, (async () => {
+      const r = await fetch(KB_API + key);
+      if (!r.ok) throw new Error("KB 응답 " + r.status);
+      const body = (await r.json())?.dataBody;
+      if (!body || !("data" in body)) throw new Error("KB 응답 형식이 예상과 다릅니다");
+      return body.data;
+    })());
+    kbMem.get(key).catch(() => kbMem.delete(key));
+  }
+  return kbMem.get(key);
+}
+// mpriByType 목록에서 이 평형 구간에 드는 타입을 고른다. 시세가 있는 타입 중 세대수가 가장 많은 것.
+function kbPickType(rows, w) {
+  const inBand = (rows || []).filter((t) => {
+    const a = Number(t["전용면적"]);
+    return a >= w.areaMin && a <= w.areaMax && t["시세제공여부"] === "1" && Number(t["매매일반거래가"]) > 0;
+  });
+  inBand.sort((a, b) => (Number(b["세대수"]) || 0) - (Number(a["세대수"]) || 0));
+  return inBand.length ? { main: inBand[0], count: inBand.length } : null;
+}
+async function kbLoad(c, w) {
+  const types = await kbGet("/land-complex/complex/mpriByType", { "단지기본일련번호": c.kbId });
+  const pick = kbPickType(types, w);
+  if (!pick) return { none: true };
+  const t = pick.main;
+  let detail = null;
+  try { detail = await kbGet("/land-price/price/BasePrcInfoNew", { "단지기본일련번호": c.kbId, "면적일련번호": t["면적일련번호"] }); } catch (e) { /* 일반가만 보여 준다 */ }
+  const asOf = String(detail?.["시세"]?.[0]?.["시세기준년월일"] || "");
+  return {
+    area: Number(t["전용면적"]), types: pick.count,
+    mid: Number(t["매매일반거래가"]) || null, lo: Number(t["매매하한가"]) || null, hi: Number(t["매매상한가"]) || null,
+    askAvg: Number(detail?.["매물매매평균가"]) || null, askN: detail ? Number(detail["매매건수"]) || 0 : null,
+    asOf: asOf.length === 8 ? asOf.slice(4, 6) + "." + asOf.slice(6, 8) : "",
+  };
+}
+function renderKb(panel, c, w) {
+  if (!w.configured) return;
+  const box = el("div", { class: "kb" });
+  panel.append(box);
+  if (!c.kbId) { box.textContent = "KB 시세: 이 단지는 KB 단지 번호가 설정되지 않았습니다."; return; }
+  const show = () => {
+    box.replaceChildren(el("span", {}, "KB 시세 불러오는 중…"));
+    kbLoad(c, w).then((k) => {
+      box.replaceChildren();
+      if (k.none) { box.textContent = `KB 시세: 이 평형(${w.areaLabel})에 KB 시세가 제공되지 않습니다.`; return; }
+      const row = el("div", { class: "kb-row" });
+      const item = (label, val) => { const s = el("span", {}, label + " "); s.append(el("b", {}, val)); row.append(s); };
+      item("KB 일반가", eok(k.mid));
+      if (k.lo && k.hi) item("하한~상한", `${eokShort(k.lo)}~${eokShort(k.hi)}`);
+      if (k.askAvg) item("KB 매물 호가 평균", eok(k.askAvg) + (k.askN != null ? ` (${k.askN}건)` : ""));
+      else if (k.askN === 0) item("KB 매물", "0건");
+      box.append(row);
+      const notes = [];
+      if (w.median90 && k.mid) {
+        const g = (k.mid / w.median90 - 1) * 100;
+        notes.push(`KB 일반가가 실거래 90일 중앙값보다 ${Math.abs(g).toFixed(1)}% ${g >= 0 ? "높음" : "낮음"}`);
+      }
+      notes.push(`전용 ${k.area}㎡ 기준` + (k.types > 1 ? ` (같은 구간 타입 ${k.types}개 중 세대수 최다)` : ""));
+      if (k.asOf) notes.push(`${k.asOf} 기준`);
+      notes.push("KB부동산에서 지금 받아온 값, 저장하지 않음");
+      box.append(el("div", { class: "kb-note" }, notes.join(" · ")));
+    }).catch((e) => {
+      box.replaceChildren(el("span", {}, `KB 시세를 받지 못했습니다 (${e.message === "Failed to fetch" ? "KB가 이 주소에서의 요청을 막았거나 연결 실패" : e.message}). `));
+      const b = el("button", { type: "button" }, "다시 시도");
+      b.addEventListener("click", (ev) => { ev.stopPropagation(); show(); });
+      box.append(b);
+    });
+  };
+  show();
+}
+
 function lastAsk(w) {
   const a = (w.asks || []).filter((x) => x.min != null);
   return a.length ? a[a.length - 1] : null;
@@ -658,6 +741,7 @@ function renderDetail(panel, w, c) {
   const nl = nearestLine(w);
   if (nl && w.configured) lead += nl.gap < 0 ? ` 가격선 ${eokShort(nl.line)}까지 ${eok(-nl.gap)} 남았습니다.` : ` 90일 중앙값이 가격선 ${eokShort(nl.line)} 아래입니다.`;
   panel.append(el("p", { class: "lead" }, lead));
+  renderKb(panel, c, w);
 
   const legend = el("div", { class: "legend" });
   legendItem(legend, [svgEl("circle", { cx: 8, cy: 6, r: 4, fill: color, "fill-opacity": 0.75 })], "중개거래");

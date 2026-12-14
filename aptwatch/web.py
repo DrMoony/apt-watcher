@@ -82,7 +82,9 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
         c = by_id.get(w.complex_id)
         if c is None:
             c = {"id": w.complex_id, "label": w.complex_label, "region": w.region or "기타",
-                 "favorite": w.complex_id in favs, "watches": []}
+                 "favorite": w.complex_id in favs, "watches": [],
+                 # KB 단지 번호. 시세는 저장하지 않고, 보는 사람의 브라우저가 펼칠 때 KB에서 직접 받는다.
+                 "kbId": (cfg_by_id.get(w.complex_id) or {}).get("kb_id")}
             by_id[w.complex_id] = c
             complexes.append(c)
         series = asks.watch_series(snaps, cfg_by_id.get(w.complex_id), w)

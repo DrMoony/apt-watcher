@@ -217,7 +217,7 @@ class WebTest(unittest.TestCase):
         db.sync_month(self.conn, "11740", "202611", items, len(items), "2026-12-13")
         self.cfg = {"districts": [{"lawd_cd": "11740", "name": "강동구"}], "lines_manwon": [250000],
                     "complexes": [{"id": "foreon", "label": "포레온", "region": "둔촌", "lawd_cd": "11740",
-                                   "apt_names": ["올림픽 파크 포레온"]},
+                                   "apt_names": ["올림픽 파크 포레온"], "kb_id": 724555},
                                   {"id": "x", "label": "미확정", "region": "둔촌", "lawd_cd": "11740", "apt_names": []}]}
         self.today = dt.date(2026, 12, 13)
 
@@ -237,6 +237,7 @@ class WebTest(unittest.TestCase):
         self.assertEqual(len(d["volume"]["months"]), 24)
         self.assertEqual(d["volume"]["counts"]["11740"][-2], 2)
         self.assertEqual(d["fetch"]["ok"], 1)
+        self.assertEqual((c["kbId"], d["complexes"][1]["kbId"]), (724555, None))
 
     def test_render_html_embeds_data_safely(self):
         from aptwatch import web
