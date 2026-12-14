@@ -189,5 +189,62 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(report.recent_months(dt.date(2026, 2, 1), 3), ["202602", "202601", "202512"])
 
 
+class WebTest(unittest.TestCase):
+    def setUp(self):
+        self.conn = mem()
+        items = [item(dealDay="3", dealAmount="290,000"), item(dealDay="5", dealAmount="300,000", floor="20"),
+                 item(dealDay="12", dealAmount="240,000", floor="2", cdealType="O")]
+        db.sync_month(self.conn, "11740", "202611", items, len(items), "2026-12-13")
+        self.cfg = {"districts": [{"lawd_cd": "11740", "name": "강동구"}],
+                    "watch": [{"id": "f84", "label": "포레온 84", "lawd_cd": "11740",
+                               "apt_names": ["올림픽파크포레온"], "area_min": 83.5, "area_max": 86.0,
+                               "lines_manwon": [250000]}]}
+        self.today = dt.date(2026, 12, 13)
+
+    def test_build_dashboard(self):
+        from aptwatch import web
+        d = web.build_dashboard(self.conn, self.cfg, self.today)
+        w = d["watches"][0]
+        self.assertEqual((w["n90"], w["median90"], w["lines"]), (2, 295000, [250000]))
+        self.assertEqual(len(w["trades"]), 3)  # 해제 거래도 점으로는 보여준다
+        nov = next(m for m in w["monthly"] if m["ym"] == "202611")
+        self.assertEqual((nov["n"], nov["median"]), (2, 295000))
+        self.assertEqual(len(d["volume"]["months"]), 24)
+        self.assertEqual(d["volume"]["counts"]["11740"][-2], 2)
+        self.assertEqual(d["fetch"]["ok"], 1)
+
+    def test_render_html_embeds_data_safely(self):
+        from aptwatch import web
+        d = web.build_dashboard(self.conn, self.cfg, self.today)
+        d["watches"][0]["label"] = "</script><b>x"
+        html = web.render_html(d)
+        self.assertNotIn(web.DATA_PLACEHOLDER, html)
+        self.assertNotIn("</script><b>x", html)
+        self.assertIn('"today": "2026-12-13"', html)
+
+    def test_server_endpoints(self):
+        import json as _json
+        import threading
+        import urllib.request
+        from http.server import ThreadingHTTPServer
+        from aptwatch import web
+        import tempfile, os
+        tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False); tmp.close()
+        conn = db.connect(tmp.name)
+        db.sync_month(conn, "11740", "202611", [item()], 1, "2026-12-13"); conn.close()
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), web.make_handler(lambda: db.connect(tmp.name), self.cfg))
+        th = threading.Thread(target=srv.serve_forever, daemon=True); th.start()
+        base = f"http://127.0.0.1:{srv.server_address[1]}"
+        try:
+            api = _json.loads(urllib.request.urlopen(base + "/api/dashboard").read())
+            self.assertEqual(api["totalTrades"], 1)
+            page = urllib.request.urlopen(base + "/").read().decode()
+            self.assertIn("실거래 감시", page)
+            with self.assertRaises(urllib.error.HTTPError):
+                urllib.request.urlopen(base + "/../config.json")
+        finally:
+            srv.shutdown(); srv.server_close(); os.unlink(tmp.name)
+
+
 if __name__ == "__main__":
     unittest.main()

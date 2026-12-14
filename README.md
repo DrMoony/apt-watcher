@@ -1,6 +1,6 @@
 # apt-watcher: 아파트 실거래가 수집기
 
-국토교통부 실거래가 API로 송파구·강동구 아파트 매매를 매일 받아 SQLite에 쌓습니다. 받은 데이터로 관심 평형의 중앙값과 가격선 알림을 만듭니다. 파이썬 표준 라이브러리만 쓰므로 설치할 패키지가 없습니다 (Python 3.9 이상).
+국토교통부 실거래가 API로 송파구·강동구 아파트 매매를 매일 받아 SQLite에 쌓습니다. 받은 데이터로 관심 평형의 중앙값, 가격선 알림, 웹 대시보드를 만듭니다. 파이썬 표준 라이브러리만 쓰므로 설치할 패키지가 없습니다 (Python 3.9 이상).
 
 ## 하는 일
 
@@ -50,13 +50,43 @@
    ```
    LaunchAgent는 로그인한 사용자 세션에서 돌아갑니다. Mac mini가 자동 로그인 상태이고 잠자기가 꺼져 있어야 합니다.
 
+## 대시보드
+
+Mac mini가 직접 띄우는 웹 페이지입니다. GitHub Pages에 올리지 않는 이유는 데이터가 Mac mini의 SQLite에만 있고, 관심 단지·가격선 같은 개인 정보를 밖에 둘 필요가 없어서입니다.
+
+화면 구성:
+- 수집 상태와 가격선 알림
+- 관심 평형별 카드: 90일 중앙값, 직전 90일 대비 변화율, 가장 가까운 가격선까지 남은 금액, 표본 부족 표시
+- 선택한 평형의 거래 산점도: 중개·직거래·해제를 모양으로 구분하고, 3개월 이동 중앙값과 가격선을 함께 표시. 최근 30일은 신고 진행 중 구간으로 음영 처리
+- 평형별 3개월 이동 중앙값 비교
+- 구별 월간 거래량 (최근 두 달은 집계 중으로 연하게 표시)
+- 차트마다 표 보기, 6·12·24개월 기간 전환, 밝게·어둡게 테마
+
+띄우는 방법은 두 가지입니다.
+
+```bash
+python3 -m aptwatch serve              # http://localhost:8765
+python3 -m aptwatch export             # data/dashboard.html 한 파일 (서버 없이 열기)
+```
+
+`daily`도 실행할 때마다 `data/dashboard.html`을 새로 만듭니다.
+
+서버를 항상 켜 두려면:
+```bash
+sed "s#__APTWATCH_DIR__#$HOME/aptwatch#" launchd/com.aptwatch.web.plist > ~/Library/LaunchAgents/com.aptwatch.web.plist
+launchctl load ~/Library/LaunchAgents/com.aptwatch.web.plist
+```
+기본은 Mac mini 자신만 접속할 수 있습니다(127.0.0.1). 휴대폰이나 다른 기기에서 보려면 plist의 `127.0.0.1`을 `0.0.0.0`으로 바꾸세요. 그러면 같은 네트워크의 누구나 볼 수 있으므로, 집 밖에서 볼 때는 포트를 공유기에 열지 말고 Tailscale 같은 VPN으로 접속하는 것을 권합니다.
+
 ## 명령
 
 | 명령 | 하는 일 |
 | --- | --- |
 | `collect [--months N] [--ym 202501 ...]` | 실거래가 수집. 기본은 `refresh_months`(3개월) |
 | `report [--notify]` | 관심 평형 요약. `data/reports/날짜.md`에도 저장 |
-| `daily [--notify]` | collect와 report를 한 번에 (launchd용) |
+| `daily [--notify]` | collect, report, export를 한 번에 (launchd용) |
+| `serve [--host] [--port]` | 대시보드 웹 서버 (기본 127.0.0.1:8765) |
+| `export [--out 파일]` | 데이터를 담은 대시보드 HTML 한 파일 |
 | `names --lawd 11740 [--like 이름]` | DB에 있는 단지명·단지일련번호 찾기 |
 | `probe --lawd 11740 --ym 202611` | API 응답 필드를 그대로 출력 |
 

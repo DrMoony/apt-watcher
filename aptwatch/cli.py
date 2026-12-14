@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List
 
-from . import db, molit, report
+from . import db, molit, report, web
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -113,7 +113,22 @@ def cmd_report(args, cfg) -> int:
 def cmd_daily(args, cfg) -> int:
     rc = cmd_collect(argparse.Namespace(ym=None, months=None), cfg)
     cmd_report(args, cfg)
+    cmd_export(argparse.Namespace(out=None), cfg)
     return rc
+
+
+def cmd_serve(args, cfg) -> int:
+    path = db_path(cfg)
+    web.serve(lambda: db.connect(path), cfg, args.host, args.port)
+    return 0
+
+
+def cmd_export(args, cfg) -> int:
+    conn = db.connect(db_path(cfg))
+    out = Path(args.out) if args.out else Path(db_path(cfg)).parent / "dashboard.html"
+    out.write_text(web.render_html(web.build_dashboard(conn, cfg, dt.date.today())), encoding="utf-8")
+    print(f"대시보드 파일: {out}")
+    return 0
 
 
 def cmd_names(args, cfg) -> int:
@@ -163,6 +178,15 @@ def main(argv=None) -> int:
     d = sub.add_parser("daily", help="collect + report (launchd용)")
     d.add_argument("--notify", action="store_true")
     d.set_defaults(func=cmd_daily)
+
+    sv = sub.add_parser("serve", help="대시보드 웹 서버")
+    sv.add_argument("--host", default="127.0.0.1", help="같은 네트워크의 다른 기기에서 보려면 0.0.0.0")
+    sv.add_argument("--port", type=int, default=8765)
+    sv.set_defaults(func=cmd_serve)
+
+    ex = sub.add_parser("export", help="데이터를 담은 대시보드 HTML 한 파일 만들기")
+    ex.add_argument("--out", help="기본: data/dashboard.html")
+    ex.set_defaults(func=cmd_export)
 
     n = sub.add_parser("names", help="DB에 있는 단지명 찾기")
     n.add_argument("--lawd", required=True)
