@@ -474,6 +474,23 @@ function kbPickType(rows, w) {
   inBand.sort((a, b) => (Number(b["세대수"]) || 0) - (Number(a["세대수"]) || 0));
   return inBand.length ? { main: inBand[0], count: inBand.length } : null;
 }
+const kbDone = new Map(); // watchId → 받은 KB 값 (차트에 바로 그리기 위한 동기 캐시)
+// 이 기기에서 단지를 펼쳤던 날의 KB 값을 브라우저에만 남긴다. 서버·저장소로는 보내지 않는다.
+function kbHistory(watchId) {
+  try { const all = JSON.parse(localStorage.getItem("aw.kbhist")) || {}; return Array.isArray(all[watchId]) ? all[watchId] : []; } catch (e) { return []; }
+}
+function kbRemember(watchId, k) {
+  if (k.none || !k.mid) return;
+  try {
+    const all = JSON.parse(localStorage.getItem("aw.kbhist")) || {};
+    const day = state.data.today;
+    const list = (all[watchId] || []).filter((x) => x.d !== day);
+    list.push({ d: day, mid: k.mid, lo: k.lo, hi: k.hi, ask: k.askAvg, n: k.askN });
+    list.sort((a, b) => a.d < b.d ? -1 : 1);
+    all[watchId] = list.slice(-400);
+    localStorage.setItem("aw.kbhist", JSON.stringify(all));
+  } catch (e) {}
+}
 async function kbLoad(c, w) {
   const types = await kbGet("/land-complex/complex/mpriByType", { "단지기본일련번호": c.kbId });
   const pick = kbPickType(types, w);
@@ -497,6 +514,12 @@ function renderKb(panel, c, w) {
   const show = () => {
     box.replaceChildren(el("span", {}, "KB 시세 불러오는 중…"));
     kbLoad(c, w).then((k) => {
+      if (!kbDone.has(w.id)) {
+        kbDone.set(w.id, k);
+        kbRemember(w.id, k);
+        const panel2 = box.parentNode;
+        if (!k.none && panel2 && panel2.isConnected) { panel2.replaceChildren(); renderDetail(panel2, w, c); return; }
+      }
       box.replaceChildren();
       if (k.none) { box.textContent = `KB 시세: 이 평형(${w.areaLabel})에 KB 시세가 제공되지 않습니다.`; return; }
       const row = el("div", { class: "kb-row" });
@@ -513,7 +536,8 @@ function renderKb(panel, c, w) {
       }
       notes.push(`전용 ${k.area}㎡ 기준` + (k.types > 1 ? ` (같은 구간 타입 ${k.types}개 중 세대수 최다)` : ""));
       if (k.asOf) notes.push(`${k.asOf} 기준`);
-      notes.push("KB부동산에서 지금 받아온 값, 저장하지 않음");
+      const nHist = kbHistory(w.id).length;
+      notes.push(`KB부동산에서 지금 받아온 값. 이 기기 브라우저에만 날짜별로 남김 (${nHist}일 기록)`);
       box.append(el("div", { class: "kb-note" }, notes.join(" · ")));
     }).catch((e) => {
       box.replaceChildren(el("span", {}, `KB 시세를 받지 못했습니다 (${e.message === "Failed to fetch" ? "KB가 이 주소에서의 요청을 막았거나 연결 실패" : e.message}). `));
@@ -751,6 +775,12 @@ function renderDetail(panel, w, c) {
   legendItem(legend, [svgEl("line", { x1: 1, x2: 15, y1: 6, y2: 6, stroke: color, "stroke-width": 2 })], "3개월 이동 중앙값");
   if (w.lines.length) legendItem(legend, [svgEl("line", { x1: 1, x2: 15, y1: 6, y2: 6, stroke: "var(--text-secondary)", "stroke-width": 1.5, "stroke-dasharray": "4 3" })], "가격선");
   const askPts = (w.asks || []).filter((a) => a.min != null && a.date >= start);
+  // KB: 이 기기에 남은 날짜별 값 + 오늘 받은 값
+  const kbNow = kbDone.get(w.id);
+  let kbPts = kbHistory(w.id).filter((x) => x.d >= start && x.d !== d.today);
+  if (kbNow && !kbNow.none && kbNow.mid) kbPts = kbPts.concat([{ d: d.today, mid: kbNow.mid, lo: kbNow.lo, hi: kbNow.hi, ask: kbNow.askAvg, n: kbNow.askN, now: true }]);
+  if (kbPts.length) legendItem(legend, [svgEl("rect", { x: 5, y: 1, width: 6, height: 10, fill: "var(--text-tertiary)", "fill-opacity": 0.25 }), svgEl("line", { x1: 2, x2: 14, y1: 6, y2: 6, stroke: "var(--text-secondary)", "stroke-width": 1.5, "stroke-dasharray": "1 2" })], "KB 일반가 (하한~상한)");
+  if (kbPts.some((x) => x.ask)) legendItem(legend, [svgEl("rect", { x: 4, y: 2, width: 8, height: 8, fill: "var(--surface-1)", stroke: "var(--text-secondary)", "stroke-width": 1.5 })], "KB 매물 호가 평균");
   if (askPts.length) legendItem(legend, [svgEl("path", { d: "M8 2l4 4-4 4-4-4z", fill: "var(--surface-1)", stroke: "var(--text-primary)", "stroke-width": 1.5 })], "최저호가 (기록)");
   panel.append(legend);
   const box = el("div", { class: "chart" });
@@ -762,7 +792,8 @@ function renderDetail(panel, w, c) {
   const x0 = dateMs(start), x1 = dateMs(d.today) + 86400000 * 3;
   const xOf = (ms) => f.m.l + ((ms - x0) / (x1 - x0)) * f.iw;
   const roll = w.monthly.filter((m) => months.includes(m.ym) && m.rolling3 != null);
-  const prices = trades.map((t) => t.price).concat(roll.map((m) => m.rolling3)).concat(askPts.map((a) => a.min));
+  const prices = trades.map((t) => t.price).concat(roll.map((m) => m.rolling3)).concat(askPts.map((a) => a.min))
+    .concat(kbPts.flatMap((x) => [x.lo || x.mid, x.hi || x.mid, x.ask].filter(Boolean)));
   let yMin = prices.length ? Math.min(...prices) : 100000, yMax = prices.length ? Math.max(...prices) : 300000;
   // 가격선은 데이터 근처(위아래 30%)에 있을 때만 축에 포함한다
   w.lines.forEach((l) => { if (l > yMin * 0.7 && l < yMax * 1.3) { yMin = Math.min(yMin, l); yMax = Math.max(yMax, l); } });
@@ -788,6 +819,34 @@ function renderDetail(panel, w, c) {
     f.svg.append(t);
   }
 
+  if (kbPts.length) {
+    const xs = kbPts.map((x) => xOf(dateMs(x.d)));
+    const band = kbPts.filter((x) => x.lo && x.hi);
+    if (band.length > 1) {
+      const top = band.map((x) => `${xOf(dateMs(x.d))},${yOf(x.hi)}`).join("L");
+      const bot = band.slice().reverse().map((x) => `${xOf(dateMs(x.d))},${yOf(x.lo)}`).join("L");
+      f.svg.append(svgEl("path", { d: `M${top}L${bot}Z`, fill: "var(--text-tertiary)", "fill-opacity": 0.18 }));
+    }
+    for (const x of band) { // 하한~상한 막대 (기록이 하루뿐이어도 보이게)
+      const cx = xOf(dateMs(x.d));
+      f.svg.append(svgEl("rect", { x: cx - 3, y: yOf(x.hi), width: 6, height: Math.max(1, yOf(x.lo) - yOf(x.hi)), fill: "var(--text-tertiary)", "fill-opacity": 0.3, rx: 2 }));
+    }
+    if (kbPts.length > 1) f.svg.append(svgEl("path", { d: "M" + kbPts.map((x, i) => `${xs[i]},${yOf(x.mid)}`).join("L"), fill: "none", stroke: "var(--text-secondary)", "stroke-width": 1.5, "stroke-dasharray": "1 3", "stroke-linecap": "round" }));
+    const askK = kbPts.filter((x) => x.ask);
+    if (askK.length > 1) f.svg.append(svgEl("path", { d: "M" + askK.map((x) => `${xOf(dateMs(x.d))},${yOf(x.ask)}`).join("L"), fill: "none", stroke: "var(--text-secondary)", "stroke-width": 1.2 }));
+    kbPts.forEach((x, i) => {
+      const g = svgEl("g");
+      g.append(svgEl("line", { x1: xs[i] - 5, x2: xs[i] + 5, y1: yOf(x.mid), y2: yOf(x.mid), stroke: "var(--text-secondary)", "stroke-width": 2 }));
+      if (x.ask) g.append(svgEl("rect", { x: xs[i] - 4, y: yOf(x.ask) - 4, width: 8, height: 8, fill: "var(--surface-1)", stroke: "var(--text-secondary)", "stroke-width": 1.5 }));
+      g.append(svgEl("rect", { x: xs[i] - 10, y: yOf(Math.max(x.hi || x.mid, x.ask || 0)) - 10, width: 20, height: Math.abs(yOf(Math.min(x.lo || x.mid, x.ask || Infinity)) - yOf(Math.max(x.hi || x.mid, x.ask || 0))) + 20, fill: "transparent" }));
+      const rows = [{ label: "KB 일반가", value: eok(x.mid) }];
+      if (x.lo && x.hi) rows.push({ label: "하한~상한", value: `${eokShort(x.lo)}~${eokShort(x.hi)}` });
+      if (x.ask) rows.push({ label: "KB 매물 호가", value: eok(x.ask) + (x.n != null ? ` (${x.n}건)` : "") });
+      g.addEventListener("pointermove", (e) => showTip(e, `KB ${x.d}${x.now ? " (지금)" : " (이 기기 기록)"}`, rows));
+      g.addEventListener("pointerleave", hideTip);
+      f.svg.append(g);
+    });
+  }
   const pts = roll.map((m) => [xOf(dateMs(ymDate(m.ym, "15"))), yOf(m.rolling3)]);
   if (pts.length > 1) f.svg.append(svgEl("path", { d: "M" + pts.map((p) => p.join(",")).join("L"), fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
 
