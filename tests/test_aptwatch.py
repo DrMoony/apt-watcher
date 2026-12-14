@@ -174,9 +174,17 @@ class ReportTest(unittest.TestCase):
 
     def test_backfill_trades_do_not_alert(self):
         conn = mem()
-        db.sync_month(conn, "11740", "202611", [item(dealAmount="240,000")], 1, "2026-12-13")
+        db.sync_month(conn, "11740", "202611", [item(dealDay="1"), item(dealDay="9", floor="3", dealAmount="240,000")],
+                      2, "2026-12-13")
         self.assertEqual(report.check_lines(conn, self.w, self.today), [])
         self.assertEqual(conn.execute("SELECT COUNT(*) FROM alert_event").fetchone()[0], 1)
+
+    def test_no_alert_when_complex_already_below_line(self):
+        conn = mem()
+        db.sync_month(conn, "11740", "202611", [], 0, "2026-12-12")
+        db.sync_month(conn, "11740", "202611", [item(dealDay="1", dealAmount="175,000"),
+                                                item(dealDay="9", floor="3", dealAmount="172,000")], 2, "2026-12-13")
+        self.assertEqual(report.check_lines(conn, self.w, self.today), [])
 
     def test_render_and_volume(self):
         s = report.summarize(self.conn, self.w, self.today, 3)
@@ -195,16 +203,21 @@ class WebTest(unittest.TestCase):
         items = [item(dealDay="3", dealAmount="290,000"), item(dealDay="5", dealAmount="300,000", floor="20"),
                  item(dealDay="12", dealAmount="240,000", floor="2", cdealType="O")]
         db.sync_month(self.conn, "11740", "202611", items, len(items), "2026-12-13")
-        self.cfg = {"districts": [{"lawd_cd": "11740", "name": "강동구"}],
-                    "watch": [{"id": "f84", "label": "포레온 84", "lawd_cd": "11740",
-                               "apt_names": ["올림픽파크포레온"], "area_min": 83.5, "area_max": 86.0,
-                               "lines_manwon": [250000]}]}
+        self.cfg = {"districts": [{"lawd_cd": "11740", "name": "강동구"}], "lines_manwon": [250000],
+                    "complexes": [{"id": "foreon", "label": "포레온", "region": "둔촌", "lawd_cd": "11740",
+                                   "apt_names": ["올림픽 파크 포레온"]},
+                                  {"id": "x", "label": "미확정", "region": "둔촌", "lawd_cd": "11740", "apt_names": []}]}
         self.today = dt.date(2026, 12, 13)
 
     def test_build_dashboard(self):
         from aptwatch import web
         d = web.build_dashboard(self.conn, self.cfg, self.today)
-        w = d["watches"][0]
+        self.assertEqual(d["regions"], ["둔촌"])
+        c = d["complexes"][0]
+        self.assertEqual([w["id"] for w in c["watches"]], ["foreon-84", "foreon-59"])
+        self.assertEqual((c["slot"], d["complexes"][1]["slot"]), (0, 1))
+        self.assertFalse(d["complexes"][1]["watches"][0]["configured"])
+        w = c["watches"][0]  # 단지명 공백이 달라도 같은 단지로 잡힌다
         self.assertEqual((w["n90"], w["median90"], w["lines"]), (2, 295000, [250000]))
         self.assertEqual(len(w["trades"]), 3)  # 해제 거래도 점으로는 보여준다
         nov = next(m for m in w["monthly"] if m["ym"] == "202611")
@@ -216,7 +229,7 @@ class WebTest(unittest.TestCase):
     def test_render_html_embeds_data_safely(self):
         from aptwatch import web
         d = web.build_dashboard(self.conn, self.cfg, self.today)
-        d["watches"][0]["label"] = "</script><b>x"
+        d["complexes"][0]["label"] = "</script><b>x"
         html = web.render_html(d)
         self.assertNotIn(web.DATA_PLACEHOLDER, html)
         self.assertNotIn("</script><b>x", html)
@@ -242,8 +255,82 @@ class WebTest(unittest.TestCase):
             self.assertIn("실거래 감시", page)
             with self.assertRaises(urllib.error.HTTPError):
                 urllib.request.urlopen(base + "/../config.json")
+
+            def post(body, header=True):
+                req = urllib.request.Request(base + "/api/favorites", data=_json.dumps(body).encode(), method="POST",
+                                             headers={"Content-Type": "application/json", **({"X-Aptwatch": "1"} if header else {})})
+                return _json.loads(urllib.request.urlopen(req).read())
+            self.assertEqual(post({"complexId": "foreon", "on": True})["favorites"], ["foreon"])
+            api = _json.loads(urllib.request.urlopen(base + "/api/dashboard").read())
+            self.assertTrue(api["complexes"][0]["favorite"])
+            self.assertEqual(post({"complexId": "foreon", "on": False})["favorites"], [])
+            for body, header, code in (({"complexId": "foreon", "on": True}, False, 403),
+                                       ({"complexId": "nope", "on": True}, True, 404),
+                                       ({"bad": 1}, True, 400)):
+                with self.assertRaises(urllib.error.HTTPError) as cm:
+                    post(body, header)
+                self.assertEqual(cm.exception.code, code)
         finally:
             srv.shutdown(); srv.server_close(); os.unlink(tmp.name)
+
+
+
+class DuplicateTest(unittest.TestCase):
+    def rows(self, items):
+        conn = mem()
+        db.sync_month(conn, "11740", "202611", items, len(items), "2026-12-01")
+        return conn.execute("SELECT * FROM trade ORDER BY deal_date").fetchall()
+
+    def test_same_dong_same_floor_is_suspect(self):
+        rows = self.rows([item(dealDay="3", aptDong="301", dealAmount="290,000"),
+                          item(dealDay="20", aptDong="301", dealAmount="280,000")])
+        sus = report.duplicate_suspects(rows)
+        self.assertEqual(list(sus), [rows[0]["id"]])  # 먼저 계약된 쪽
+
+    def test_different_dong_same_floor_kept(self):
+        rows = self.rows([item(dealDay="3", aptDong="301"), item(dealDay="20", aptDong="302")])
+        self.assertEqual(report.duplicate_suspects(rows), {})
+
+    def test_no_dong_needs_same_floor_and_close_price(self):
+        rows = self.rows([item(dealDay="3", dealAmount="290,000"), item(dealDay="10", dealAmount="291,000"),
+                          item(dealDay="12", dealAmount="270,000")])
+        sus = report.duplicate_suspects(rows)
+        self.assertEqual(set(sus), {rows[0]["id"]})  # 27억은 금액이 달라 별개 거래로 둔다
+
+    def test_no_dong_far_apart_kept(self):
+        rows = self.rows([item(dealMonth="11", dealDay="1"), item(dealMonth="11", dealDay="28")])
+        self.assertEqual(len(report.duplicate_suspects(rows)), 1)
+        conn = mem()
+        db.sync_month(conn, "11740", "202609", [item(dealMonth="9", dealDay="1")], 1, "2026-12-01")
+        db.sync_month(conn, "11740", "202611", [item(dealMonth="11", dealDay="28")], 1, "2026-12-01")
+        rows = conn.execute("SELECT * FROM trade").fetchall()
+        self.assertEqual(report.duplicate_suspects(rows), {})
+
+    def test_suspect_excluded_from_median(self):
+        rows = self.rows([item(dealDay="3", aptDong="301", dealAmount="200,000"),
+                          item(dealDay="20", aptDong="301", dealAmount="300,000")])
+        self.assertEqual([r["price_manwon"] for r in report.usable(rows)], [300000])
+
+
+class ConfigTest(unittest.TestCase):
+    def test_load_watches_expands_types(self):
+        ws = report.load_watches({"lines_manwon": [1], "complexes": [
+            {"id": "a", "label": "에이", "region": "R", "lawd_cd": "1", "apt_names": ["에이"]},
+            {"id": "b", "label": "비", "lawd_cd": "1", "apt_names": [], "types": ["59"]}]})
+        self.assertEqual([(w.id, w.area_min, w.area_max, w.region) for w in ws],
+                         [("a-84", 83.5, 86.0, "R"), ("a-59", 58.5, 61.0, "R"), ("b-59", 58.5, 61.0, "")])
+        self.assertEqual(ws[0].lines_manwon, [1])
+
+    def test_example_config_is_valid(self):
+        import json as _json
+        cfg = _json.loads((Path(__file__).parent.parent / "config.example.json").read_text(encoding="utf-8"))
+        ws = report.load_watches(cfg)
+        self.assertEqual(len(ws), 2 * len(cfg["complexes"]))
+        lawds = {d["lawd_cd"] for d in cfg["districts"]}
+        self.assertTrue(all(w.lawd_cd in lawds for w in ws))
+
+    def test_norm_name(self):
+        self.assertEqual(report.norm_name("미사역 파라곤"), report.norm_name("미사역파라곤"))
 
 
 if __name__ == "__main__":

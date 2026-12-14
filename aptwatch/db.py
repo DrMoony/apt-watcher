@@ -74,6 +74,11 @@ CREATE TABLE IF NOT EXISTS raw_payload (
     body_zlib   BLOB NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS favorite (
+    complex_id  TEXT PRIMARY KEY,
+    added_at    TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS alert_event (
     id          INTEGER PRIMARY KEY,
     rule_id     TEXT NOT NULL,
@@ -242,3 +247,15 @@ def log_failure(conn: sqlite3.Connection, lawd_cd: str, deal_ym: str, today: str
         conn.execute(
             "INSERT INTO fetch_log (lawd_cd, deal_ym, fetched_at, status, message) VALUES (?,?,?,?,?)",
             (lawd_cd, deal_ym, today, "error", message[:500]))
+
+
+def favorites(conn: sqlite3.Connection) -> List[str]:
+    return [r[0] for r in conn.execute("SELECT complex_id FROM favorite ORDER BY added_at, complex_id")]
+
+
+def set_favorite(conn: sqlite3.Connection, complex_id: str, on: bool, now: str) -> None:
+    with conn:
+        if on:
+            conn.execute("INSERT OR IGNORE INTO favorite (complex_id, added_at) VALUES (?, ?)", (complex_id, now))
+        else:
+            conn.execute("DELETE FROM favorite WHERE complex_id=?", (complex_id,))

@@ -2,81 +2,29 @@
   "db_path": "data/aptwatch.db",
   "refresh_months": 3,
   "min_trades": 3,
+  "lines_manwon": [250000, 150000],
   "districts": [
-    {
-      "lawd_cd": "11710",
-      "name": "송파구"
-    },
-    {
-      "lawd_cd": "11740",
-      "name": "강동구"
-    }
+    {"lawd_cd": "11710", "name": "송파구"},
+    {"lawd_cd": "11740", "name": "강동구"},
+    {"lawd_cd": "41450", "name": "하남시"}
   ],
-  "watch": [
-    {
-      "id": "foreon-84",
-      "label": "올림픽파크포레온 84㎡",
-      "lawd_cd": "11740",
-      "apt_names": [
-        "올림픽파크포레온"
-      ],
-      "area_min": 83.5,
-      "area_max": 86.0,
-      "lines_manwon": [
-        250000
-      ]
-    },
-    {
-      "id": "foreon-59",
-      "label": "올림픽파크포레온 59㎡",
-      "lawd_cd": "11740",
-      "apt_names": [
-        "올림픽파크포레온"
-      ],
-      "area_min": 58.5,
-      "area_max": 61.0,
-      "lines_manwon": [
-        150000
-      ]
-    },
-    {
-      "id": "parkrio-84",
-      "label": "파크리오 84㎡",
-      "lawd_cd": "11710",
-      "apt_names": [
-        "파크리오"
-      ],
-      "area_min": 83.5,
-      "area_max": 86.0,
-      "lines_manwon": [
-        250000
-      ]
-    },
-    {
-      "id": "jamsil-ipark-84",
-      "label": "잠실올림픽공원아이파크 84㎡",
-      "lawd_cd": "11710",
-      "apt_names": [
-        "잠실올림픽공원아이파크"
-      ],
-      "area_min": 83.5,
-      "area_max": 86.0,
-      "lines_manwon": [
-        250000
-      ]
-    },
-    {
-      "id": "arteon-84",
-      "label": "고덕아르테온 84㎡",
-      "lawd_cd": "11740",
-      "apt_names": [
-        "고덕아르테온"
-      ],
-      "area_min": 83.5,
-      "area_max": 86.0,
-      "lines_manwon": [
-        150000
-      ]
-    }
+  "complexes": [
+    {"id": "gracium", "label": "고덕그라시움", "region": "고덕", "lawd_cd": "11740", "apt_names": ["고덕그라시움"]},
+    {"id": "arteon", "label": "고덕아르테온", "region": "고덕", "lawd_cd": "11740", "apt_names": ["고덕아르테온"]},
+    {"id": "gd-raemian-ipark", "label": "고덕래미안아이파크", "region": "고덕", "lawd_cd": "11740", "apt_names": [],
+     "_note": "단지 확인 필요: 고덕래미안힐스테이트 또는 고덕센트럴아이파크일 수 있음. names --lawd 11740 --like 래미안 / --like 아이파크"},
+    {"id": "gd-shindonga", "label": "신동아(고덕역)", "region": "고덕", "lawd_cd": "11740", "apt_names": [],
+     "_note": "단지 확인 필요: names --lawd 11740 --like 신동아"},
+    {"id": "foreon", "label": "올림픽파크포레온", "region": "올림픽공원", "lawd_cd": "11740", "apt_names": ["올림픽파크포레온"]},
+    {"id": "athletes", "label": "올림픽선수촌", "region": "올림픽공원", "lawd_cd": "11710", "apt_names": ["올림픽선수기자촌"]},
+    {"id": "helio", "label": "헬리오시티", "region": "잠실", "lawd_cd": "11710", "apt_names": ["헬리오시티"]},
+    {"id": "parkrio", "label": "파크리오", "region": "잠실", "lawd_cd": "11710", "apt_names": ["파크리오"]},
+    {"id": "els", "label": "잠실엘스", "region": "잠실", "lawd_cd": "11710", "apt_names": ["잠실엘스"]},
+    {"id": "ricenz", "label": "리센츠", "region": "잠실", "lawd_cd": "11710", "apt_names": ["리센츠"]},
+    {"id": "trizium", "label": "트리지움", "region": "잠실", "lawd_cd": "11710", "apt_names": ["트리지움"]},
+    {"id": "jamsil-raemian-ipark", "label": "잠실래미안아이파크", "region": "잠실", "lawd_cd": "11710", "apt_names": ["잠실래미안아이파크"]},
+    {"id": "misa-paragon", "label": "미사역파라곤", "region": "미사", "lawd_cd": "41450", "apt_names": ["미사역파라곤"]},
+    {"id": "misa-hoban", "label": "미사역호반써밋", "region": "미사", "lawd_cd": "41450", "apt_names": [],
+     "_note": "단지 확인 필요: names --lawd 41450 --like 호반"}
   ]
 }

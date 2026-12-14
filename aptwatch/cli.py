@@ -75,18 +75,22 @@ def cmd_collect(args, cfg) -> int:
 
 
 def build_report(cfg, conn, today: dt.date):
-    default_lines = cfg.get("lines_manwon", [])
-    watches = [report.Watch.from_dict(w, default_lines) for w in cfg.get("watch", [])]
+    watches = report.load_watches(cfg)
     min_trades = cfg.get("min_trades", 3)
     summaries = [report.summarize(conn, w, today, min_trades) for w in watches]
+    favs = set(db.favorites(conn))
     alerts: List[str] = []
+    fav_alerts: List[str] = []
     for w in watches:
-        alerts += report.check_lines(conn, w, today)
+        fired = report.check_lines(conn, w, today)
+        alerts += fired
+        if w.complex_id in favs:
+            fav_alerts += fired
     months = report.recent_months(today, 6)
     volumes = {str(d["lawd_cd"]): report.district_volume(conn, str(d["lawd_cd"]), months)
                for d in cfg["districts"]}
     names = {str(d["lawd_cd"]): d.get("name", str(d["lawd_cd"])) for d in cfg["districts"]}
-    return report.render(summaries, alerts, volumes, names, today), alerts
+    return report.render(summaries, alerts, volumes, names, today), fav_alerts
 
 
 def notify_mac(title: str, text: str) -> None:
@@ -100,7 +104,7 @@ def notify_mac(title: str, text: str) -> None:
 def cmd_report(args, cfg) -> int:
     conn = db.connect(db_path(cfg))
     today = dt.date.today()
-    text, alerts = build_report(cfg, conn, today)
+    text, alerts = build_report(cfg, conn, today)  # 알림 표시는 즐겨찾기 단지만
     out_dir = Path(db_path(cfg)).parent / "reports"
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / f"{today.isoformat()}.md").write_text(text, encoding="utf-8")

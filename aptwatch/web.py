@@ -1,8 +1,8 @@
 """대시보드: SQLite를 읽어 JSON을 만들고, web/index.html과 함께 내보낸다.
 
-- serve: 로컬 HTTP 서버 (기본 127.0.0.1). /api/dashboard 가 JSON을 준다.
-- export: 데이터를 박아 넣은 HTML 한 파일을 만든다. 서버 없이 더블클릭으로 연다.
-읽기 전용이며 DB를 바꾸지 않는다 (가격선 알림 판정은 report/daily가 한다).
+- serve: 로컬 HTTP 서버 (기본 127.0.0.1). GET /api/dashboard, POST /api/favorites
+- export: 데이터를 박아 넣은 HTML 한 파일. 서버 없이 열며, 즐겨찾기는 보기만 된다.
+즐겨찾기 저장 외에는 DB를 바꾸지 않는다 (가격선 알림 판정은 report/daily가 한다).
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from . import report
+from . import db, report
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 HISTORY_MONTHS = 24
@@ -35,13 +35,14 @@ def watch_block(conn: sqlite3.Connection, w: report.Watch, today: dt.date,
                 min_trades: int, months: List[str]) -> Dict:
     since = f"{months[0][:4]}-{months[0][4:]}-01"
     rows = report.watch_trades(conn, w, since)
+    suspects = report.duplicate_suspects(rows)
+    good = report.usable(rows, suspects)
     d90 = (today - dt.timedelta(days=90)).isoformat()
     d180 = (today - dt.timedelta(days=180)).isoformat()
-    valid = report.valid(rows)
-    last90 = [r["price_manwon"] for r in valid if r["deal_date"] >= d90]
-    prev90 = [r["price_manwon"] for r in valid if d180 <= r["deal_date"] < d90]
+    last90 = [r["price_manwon"] for r in good if r["deal_date"] >= d90]
+    prev90 = [r["price_manwon"] for r in good if d180 <= r["deal_date"] < d90]
     by_month: Dict[str, List[int]] = {}
-    for r in valid:
+    for r in good:
         by_month.setdefault(r["deal_date"][:7].replace("-", ""), []).append(r["price_manwon"])
     monthly = []
     for ym in months:
@@ -52,12 +53,13 @@ def watch_block(conn: sqlite3.Connection, w: report.Watch, today: dt.date,
     trades = [{
         "date": r["deal_date"], "price": r["price_manwon"], "floor": r["floor"],
         "area": r["excl_area"], "dong": r["apt_dong"], "cancelled": bool(r["is_cancelled"]),
-        "direct": bool(r["is_direct"]), "firstSeen": r["first_seen"],
-        "backfill": bool(r["first_seen_is_backfill"]),
+        "direct": bool(r["is_direct"]), "suspect": suspects.get(r["id"]),
+        "firstSeen": r["first_seen"], "backfill": bool(r["first_seen_is_backfill"]),
     } for r in rows]
     return {
-        "id": w.id, "label": w.label, "areaMin": w.area_min, "areaMax": w.area_max,
+        "id": w.id, "label": w.label, "type": w.area_type, "areaMin": w.area_min, "areaMax": w.area_max,
         "lines": sorted(w.lines_manwon, reverse=True),
+        "configured": bool(w.apt_names or w.apt_seqs),
         "median90": _median(last90), "n90": len(last90),
         "medianPrev90": _median(prev90), "nPrev90": len(prev90),
         "thin": len(last90) < min_trades,
@@ -68,8 +70,26 @@ def watch_block(conn: sqlite3.Connection, w: report.Watch, today: dt.date,
 def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict:
     months = list(reversed(report.recent_months(today, HISTORY_MONTHS)))
     min_trades = cfg.get("min_trades", 3)
-    default_lines = cfg.get("lines_manwon", [])
-    watches = [report.Watch.from_dict(w, default_lines) for w in cfg.get("watch", [])]
+    favs = db.favorites(conn)
+
+    complexes: List[Dict] = []
+    by_id: Dict[str, Dict] = {}
+    for w in report.load_watches(cfg):
+        c = by_id.get(w.complex_id)
+        if c is None:
+            c = {"id": w.complex_id, "label": w.complex_label, "region": w.region or "기타",
+                 "favorite": w.complex_id in favs, "watches": []}
+            by_id[w.complex_id] = c
+            complexes.append(c)
+        c["watches"].append(watch_block(conn, w, today, min_trades, months))
+    regions: List[str] = []
+    for c in complexes:
+        if c["region"] not in regions:
+            regions.append(c["region"])
+    # 지역 안에서의 순번 = 색 슬롯. 즐겨찾기나 필터가 바뀌어도 단지 색은 그대로다.
+    for r in regions:
+        for i, c in enumerate([c for c in complexes if c["region"] == r]):
+            c["slot"] = i
 
     last = conn.execute("SELECT MAX(fetched_at) FROM fetch_log").fetchone()[0]
     fetch = {"lastRun": last, "ok": 0, "incomplete": 0, "error": 0, "lastError": None}
@@ -84,7 +104,7 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
     alerts = [dict(r) for r in conn.execute(
         "SELECT a.fired_at firedAt, a.watch_id watchId, a.detail FROM alert_event a"
         " JOIN trade t ON t.id = a.trade_id WHERE t.first_seen_is_backfill = 0"
-        " ORDER BY a.fired_at DESC, a.id DESC LIMIT 20")]
+        " ORDER BY a.fired_at DESC, a.id DESC LIMIT 30")]
 
     districts = [{"lawd": str(d["lawd_cd"]), "name": d.get("name", str(d["lawd_cd"]))}
                  for d in cfg.get("districts", [])]
@@ -94,7 +114,7 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
     return {
         "today": today.isoformat(), "generatedAt": dt.datetime.now().isoformat(timespec="minutes"),
         "totalTrades": total, "fetch": fetch, "alerts": alerts,
-        "watches": [watch_block(conn, w, today, min_trades, months) for w in watches],
+        "regions": regions, "complexes": complexes,
         "volume": {"months": months, "districts": districts, "counts": volume,
                    "incompleteFrom": months[-2]},
     }
@@ -107,6 +127,8 @@ def render_html(data: Dict) -> str:
 
 
 def make_handler(open_conn, cfg: Dict):
+    known = {c["id"] for c in cfg.get("complexes", [])} | {w["id"] for w in cfg.get("watch", [])}
+
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code: int, body: bytes, ctype: str) -> None:
             self.send_response(code)
@@ -116,20 +138,46 @@ def make_handler(open_conn, cfg: Dict):
             self.end_headers()
             self.wfile.write(body)
 
+        def _json(self, code: int, obj) -> None:
+            self._send(code, json.dumps(obj, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+
         def do_GET(self):  # noqa: N802
             path = self.path.split("?", 1)[0]
             if path in ("/", "/index.html"):
-                body = (WEB_DIR / "index.html").read_bytes()
-                self._send(200, body, "text/html; charset=utf-8")
+                self._send(200, (WEB_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
             elif path == "/api/dashboard":
                 conn = open_conn()
                 try:
                     data = build_dashboard(conn, cfg, dt.date.today())
                 finally:
                     conn.close()
-                self._send(200, json.dumps(data, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+                self._json(200, data)
             else:
                 self._send(404, b"not found", "text/plain")
+
+        def do_POST(self):  # noqa: N802
+            if self.path.split("?", 1)[0] != "/api/favorites":
+                return self._send(404, b"not found", "text/plain")
+            # 다른 사이트가 브라우저를 통해 몰래 보내는 요청(CSRF)을 막는다. 사용자 정의 헤더는
+            # 다른 출처에서 보내려면 CORS 사전 요청이 필요한데, 이 서버는 그것을 허용하지 않는다.
+            # (Tailscale 같은 프록시가 Host를 바꿔도 동작하도록 Origin 비교 대신 이 방식을 쓴다)
+            if self.headers.get("X-Aptwatch") != "1":
+                return self._json(403, {"error": "missing header"})
+            try:
+                length = min(int(self.headers.get("Content-Length", "0")), 4096)
+                body = json.loads(self.rfile.read(length) or b"{}")
+                cid, on = str(body["complexId"]), bool(body["on"])
+            except (ValueError, KeyError, TypeError):
+                return self._json(400, {"error": "bad request"})
+            if cid not in known:
+                return self._json(404, {"error": "unknown complex"})
+            conn = open_conn()
+            try:
+                db.set_favorite(conn, cid, on, dt.datetime.now().isoformat(timespec="seconds"))
+                favs = db.favorites(conn)
+            finally:
+                conn.close()
+            self._json(200, {"favorites": favs})
 
         def log_message(self, fmt, *args):  # 접속 로그는 남기지 않는다
             pass
