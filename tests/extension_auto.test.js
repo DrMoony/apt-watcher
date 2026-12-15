@@ -3,8 +3,8 @@
 const assert = require("assert"), fs = require("fs"), path = require("path"), vm = require("vm");
 const ext = path.join(__dirname, "..", "extension");
 
-function boot({ watch, token = "t", failSave = false }) {
-  const store = { watch, token }, alarms = {}, log = { windows: 0, tabs: [], removedTabs: [], removedWindows: [], puts: [], dispatches: 0 };
+function boot({ watch, token = "t", failSave = false, local = null }) {
+  const store = { watch, token }, alarms = {}, log = { windows: 0, tabs: [], removedTabs: [], removedWindows: [], puts: [], dispatches: 0, local: [] };
   let onAlarm, onMessage, nextTab = 100;
   const chrome = {
     storage: { local: {
@@ -16,8 +16,15 @@ function boot({ watch, token = "t", failSave = false }) {
     tabs: { create: async ({ url }) => { const id = nextTab++; log.tabs.push({ id, url }); return { id }; }, remove: (id) => { log.removedTabs.push(id); return Promise.resolve(); } },
     runtime: { onMessage: { addListener: (f) => { onMessage = f; } } },
   };
-  const ctx = { chrome, console, setTimeout, TextEncoder, btoa: (s) => Buffer.from(s, "binary").toString("base64"), Promise, Date, Math, JSON, Object, Array, String, Error,
+  const ctx = { chrome, console, setTimeout, AbortController, TypeError, encodeURIComponent, TextEncoder, btoa: (s) => Buffer.from(s, "binary").toString("base64"), Promise, Date, Math, JSON, Object, Array, String, Error,
     fetch: async (url, opt) => {
+      if (url.startsWith("http://127.0.0.1:8766")) {
+        if (!local) throw new TypeError("연결 실패");
+        if (url.endsWith("/watch")) return { ok: true, json: async () => ({ watch: local }) };
+        assert.strictEqual(opt.headers["X-AW-Ext"], "1");
+        log.local.push({ path: url.slice(21), body: JSON.parse(opt.body) });
+        return { ok: true, json: async () => ({ ok: true, n: (JSON.parse(opt.body).articles || []).length }) };
+      }
       if (/dispatches$/.test(url)) { log.dispatches++; return { status: 204, ok: true }; }
       log.puts.push({ url, body: JSON.parse(opt.body) });
       return failSave ? { ok: false, status: 401, text: async () => "" } : { ok: true, status: 201, text: async () => "" };
@@ -87,5 +94,27 @@ const curTab = (b) => b.store.run.current.tabId;
   assert.ok(b.store.lastRun.error.includes("단지가 없습니다"));
   b = boot({ watch: [{ no: "1" }], token: "" });
   assert.ok((await b.send({ type: "aw:start" })).reason.includes("토큰"));
+
+  // 5) 토큰 없이: 맥미니 서버의 목록으로 돌고, 단지번호를 모르면 검색 주소로 열어 찾는다
+  b = boot({ watch: [], token: "", local: [{ id: "helio", name: "헬리오시티", no: null, query: "헬리오시티" }, { id: "els", name: "잠실엘스", no: "22627", query: "잠실엘스" }] });
+  assert.deepStrictEqual(await b.send({ type: "aw:start", source: "schedule" }), { ok: true, total: 2 });
+  assert.ok(b.log.tabs[0].url.startsWith("https://new.land.naver.com/search?sk=" + encodeURIComponent("헬리오시티")));
+  await b.send({ type: "aw:autoDone", snap: { url: "u", complexNo: "111515", complexName: "헬리오시티", articles: [art("1", 250000)], samples: [] }, complete: true }, curTab(b));
+  assert.strictEqual(b.log.local[0].path, "/snapshot");
+  assert.strictEqual(b.log.local[0].body.watchId, "helio"); assert.strictEqual(b.log.local[0].body.complexNo, "111515");
+  await b.fire("aw-next");
+  assert.ok(b.log.tabs[1].url.includes("/complexes/22627?"));
+  await b.send({ type: "aw:autoDone", snap: { url: "u", complexNo: null, articles: [] } }, curTab(b));
+  await b.fire("aw-next");
+  assert.strictEqual(b.store.run, null);
+  assert.strictEqual(b.log.puts.length, 0, "GitHub에는 직접 쓰지 않는다");
+  const done = b.log.local[b.log.local.length - 1];
+  assert.strictEqual(done.path, "/done");
+  assert.deepStrictEqual(done.body.results.map((r) => [r.no, r.ok]), [["111515", true], ["22627", false]]);
+  // 검색으로 단지 페이지에 못 갔으면 실패로 남긴다
+  b = boot({ watch: [], token: "", local: [{ id: "x", name: "없는단지", no: null, query: "없는단지" }] });
+  await b.send({ type: "aw:start" });
+  await b.send({ type: "aw:autoDone", snap: { url: "u", complexNo: null, articles: [] } }, curTab(b));
+  assert.ok(b.store.run.results[0].reason.includes("찾지 못했습니다"));
   console.log("auto tests ok");
 })().catch((e) => { console.error(e); process.exit(1); });

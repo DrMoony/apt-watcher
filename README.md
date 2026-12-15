@@ -161,17 +161,30 @@ launchctl load ~/Library/LaunchAgents/com.aptwatch.web.plist
 2. 익스텐션 버튼 → **목록 전체 기록**을 누르면 창이 하나 새로 뜨고, 단지를 하나씩 열어 매매 목록을 끝까지 내려 읽은 다음 저장합니다. 단지 사이에는 30초~1분을 쉬고, 다 끝나면 창을 닫고 대시보드 다시 만들기를 한 번 요청합니다. 14곳이면 15~25분쯤 걸립니다.
 3. 매물을 읽지 못하거나 3분 안에 끝나지 않는 일이 연속 두 번 나오면 그날은 멈춥니다. 네이버가 접속을 막았거나 화면 구조가 바뀐 경우라서, 계속 시도하지 않습니다. 결과는 익스텐션 버튼을 누르면 "지난 기록"에 나옵니다.
 
-맥미니에서 매일 아침 자동으로 돌리려면, 맥미니 크롬에 익스텐션과 토큰·단지 목록을 넣어 둔 뒤 예약을 등록합니다. 예약은 크롬으로 `https://new.land.naver.com/#aw-run` 주소를 열 뿐이고, 그 주소를 본 익스텐션이 위 2번과 같은 순서로 기록합니다.
+**맥미니에서 매일 자동으로 (토큰 없이)**
+
+맥미니에서는 GitHub 토큰도, 단지 목록 입력도 필요 없습니다. 익스텐션을 크롬에 한 번 올려 두기만 하면 됩니다.
+
+- 익스텐션에 토큰이 없으면 맥미니의 로컬 서버(`127.0.0.1:8766`)로 저장합니다. 이 서버가 호가 저장소 폴더에 파일로 쓰고, 한 바퀴가 끝나면 맥미니의 git·gh 로그인으로 올린 뒤 대시보드 다시 만들기를 요청합니다.
+- 기록할 단지는 서버가 설정 파일의 관심 단지에서 읽어 줍니다. 네이버 단지번호를 모르는 단지는 첫날 네이버 부동산 검색 주소로 열어서 찾고, 네이버 단지명이 관심 단지와 맞으면 번호를 기억해 둡니다(호가 저장소 `asks/_ids.json`). 이름이 맞지 않으면 기억하지 않으니, 그 단지는 설정에 `"naver_ids": ["단지번호"]`를 직접 넣거나 `"naver_query"`로 검색어를 바꿉니다.
+- 그날 결과는 호가 저장소 `asks/_last_run.json`에 남습니다.
 
 ```bash
+# 1) 호가 저장소를 받아 둘 폴더와 이 폴더 경로를 넣어 로컬 서버를 상시 실행으로 등록
+sed -e "s#__APTWATCH_DIR__#$PWD#g" -e "s#__ASKS_DIR__#$PWD/../apt-watcher-asks#g" -e "s#__HOME__#$HOME#g" \
+  launchd/com.aptwatch.asksrecv.plist > ~/Library/LaunchAgents/com.aptwatch.asksrecv.plist
+launchctl load ~/Library/LaunchAgents/com.aptwatch.asksrecv.plist
+curl -s http://127.0.0.1:8766/watch        # 단지 목록이 나오면 정상
+
+# 2) 매일 아침 시작 예약. 크롬으로 https://new.land.naver.com/#aw-run 을 열 뿐이고, 그 주소를 본 익스텐션이 기록을 시작합니다
 cp launchd/com.aptwatch.asks.plist ~/Library/LaunchAgents/
 launchctl load ~/Library/LaunchAgents/com.aptwatch.asks.plist
-launchctl start com.aptwatch.asks        # 바로 한 번 돌려서 확인
+launchctl start com.aptwatch.asks          # 바로 한 번 돌려서 확인
 ```
 
 - 매일 07:05에 시작합니다. 맥미니가 로그인된 상태여야 하고, 기록하는 동안 크롬 창이 화면 앞에 뜹니다(목록이 화면에 보여야 다음 매물을 불러오기 때문).
 - 네이버 이용약관은 자동화된 수집을 제한합니다. 이 기능은 본인이 보려고 하루 한 번, 단지 페이지를 사람이 보는 속도로 여는 용도로만 쓰세요. 기록은 비공개 저장소에만 남깁니다.
-- 끄려면 `launchctl unload ~/Library/LaunchAgents/com.aptwatch.asks.plist`.
+- 끄려면 `launchctl unload ~/Library/LaunchAgents/com.aptwatch.asks.plist`. 로컬 서버 로그는 `~/Library/Logs/aptwatch-asksrecv.log`에 있습니다.
 
 **대시보드가 보여 주는 값**
 
@@ -210,6 +223,7 @@ launchctl start com.aptwatch.asks        # 바로 한 번 돌려서 확인
 | `daily [--notify]` | collect, report, export를 한 번에 (launchd용) |
 | `serve [--host] [--port]` | 대시보드 웹 서버 (기본 127.0.0.1:8765) |
 | `export [--out 파일]` | 데이터를 담은 대시보드 HTML 한 파일 |
+| `asks-serve --repo 폴더` | 익스텐션의 호가 기록을 받는 로컬 서버 (맥미니용, 127.0.0.1:8766) |
 | `names --lawd 11740 [--like 이름]` | DB에 있는 단지명·단지일련번호 찾기 |
 | `probe --lawd 11740 --ym 202611` | API 응답 필드를 그대로 출력 |
 

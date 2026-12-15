@@ -100,7 +100,8 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
 
     asks_root = Path(cfg.get("asks_dir") or (Path(__file__).resolve().parent.parent / "asks"))
     snaps = asks.load_snapshots(asks_root)
-    cfg_by_id = {c["id"]: c for c in cfg.get("complexes", [])}
+    cfg_complexes = asks.with_ids(cfg.get("complexes", []), asks_root)
+    cfg_by_id = {c["id"]: c for c in cfg_complexes}
 
     complexes: List[Dict] = []
     by_id: Dict[str, Dict] = {}
@@ -152,7 +153,7 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
         "volume": {"months": vol_months, "districts": districts, "counts": volume,
                    "incompleteFrom": vol_months[-2]},
         "supply": supply_block(conn, cfg, today),
-        "asksUnmatched": asks.unmatched(snaps, cfg.get("complexes", []))[-10:],
+        "asksUnmatched": asks.unmatched(snaps, cfg_complexes)[-10:],
     }
 
 

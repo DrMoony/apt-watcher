@@ -220,6 +220,12 @@ def cmd_probe(args, cfg) -> int:
     return 0
 
 
+def cmd_asks_serve(args, cfg) -> int:
+    from . import asks_recv
+    asks_recv.serve(cfg, Path(args.repo).expanduser(), args.dash, args.port, push=not args.no_push)
+    return 0
+
+
 def main(argv=None) -> int:
     load_env(ROOT / ".env")
     p = argparse.ArgumentParser(prog="aptwatch", description="아파트 실거래가 수집기")
@@ -251,6 +257,13 @@ def main(argv=None) -> int:
     ex = sub.add_parser("export", help="데이터를 담은 대시보드 HTML 한 파일 만들기")
     ex.add_argument("--out", help="기본: data/dashboard.html")
     ex.set_defaults(func=cmd_export)
+
+    ar = sub.add_parser("asks-serve", help="익스텐션의 호가 기록을 받는 로컬 서버 (맥미니용)")
+    ar.add_argument("--repo", required=True, help="호가 저장소(apt-watcher-asks)를 받아 둔 폴더")
+    ar.add_argument("--dash", default="DrMoony/apt-watcher", help="대시보드 저장소")
+    ar.add_argument("--port", type=int, default=8766)
+    ar.add_argument("--no-push", action="store_true", help="파일만 쓰고 GitHub에 올리지 않음")
+    ar.set_defaults(func=cmd_asks_serve)
 
     rb = sub.add_parser("collect-reb", help="부동산원 주간 매매수급지수 수집")
     rb.add_argument("--force", action="store_true")

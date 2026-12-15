@@ -49,9 +49,10 @@
     }
   }
   async function runAuto() {
-    for (let i = 0; i < 40 && !state.articles.size; i++) await sleep(500); // 첫 목록을 기다린다 (최대 20초)
+    // 검색 주소로 열렸으면 단지 페이지로 넘어갈 때까지, 그다음 첫 목록이 올 때까지 기다린다 (합쳐서 최대 30초)
+    for (let i = 0; i < 60 && !(complexNoFromUrl() && state.articles.size); i++) await sleep(500);
     let last = -1, still = 0, rounds = 0;
-    while (state.articles.size && rounds < 120 && still < 4) {
+    while (complexNoFromUrl() && state.articles.size && rounds < 120 && still < 4) {
       scrollDown();
       await sleep(1200 + Math.random() * 900);
       const n = state.articles.size;
@@ -66,7 +67,7 @@
   if (/aw-run/.test(location.hash)) {
     // 맥미니의 예약 작업이 이 주소를 열어 자동 기록을 시작시킨다
     chrome.runtime.sendMessage({ type: "aw:start", source: "schedule", closeTab: true });
-  } else if (complexNoFromUrl()) {
+  } else {
     chrome.runtime.sendMessage({ type: "aw:role" }, (r) => { if (!chrome.runtime.lastError && r && r.auto) runAuto(); });
   }
 })();

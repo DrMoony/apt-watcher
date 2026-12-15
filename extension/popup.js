@@ -19,8 +19,9 @@ async function save(snap, cfg, statusEl, btn) {
 // 자동 기록: 목록에 넣은 단지를 차례로 열어 한 번에 기록한다
 function renderAuto(snap, cfg, watch, st) {
   const box = el("div", { class: "auto" });
-  box.append(el("h2", {}, `자동 기록 · 단지 ${watch.length}곳`));
-  if (snap && snap.complexNo) {
+  const local = !cfg.token; // 토큰이 없으면 맥미니 서버가 가진 관심 단지 목록으로 돈다
+  box.append(el("h2", {}, local ? "자동 기록 · 맥미니 목록" : `자동 기록 · 단지 ${watch.length}곳`));
+  if (!local && snap && snap.complexNo) {
     const on = watch.some((w) => String(w.no) === String(snap.complexNo));
     const t = el("button", { type: "button" }, on ? "이 단지를 목록에서 빼기" : "이 단지를 목록에 추가");
     t.addEventListener("click", async () => {
@@ -38,13 +39,13 @@ function renderAuto(snap, cfg, watch, st) {
     box.append(stop);
   } else {
     const go = el("button", { class: "primary", type: "button" }, "목록 전체 기록");
-    go.disabled = !watch.length || !cfg.token;
+    go.disabled = !!cfg.token && !watch.length; // 토큰이 없으면 맥미니 서버의 목록으로 돈다
     go.addEventListener("click", () => chrome.runtime.sendMessage({ type: "aw:start", source: "manual" }, (r) => {
       if (r && !r.ok) { box.append(el("p", { class: "err" }, r.reason)); return; }
       window.close();
     }));
     box.append(go);
-    if (!watch.length) box.append(el("p", { class: "sub" }, "네이버 부동산에서 단지를 열고 이 창의 '이 단지를 목록에 추가'를 누르면 들어갑니다."));
+    if (!local && !watch.length) box.append(el("p", { class: "sub" }, "네이버 부동산에서 단지를 열고 이 창의 '이 단지를 목록에 추가'를 누르면 들어갑니다."));
   }
   if (last) {
     const ok = last.results.filter((r) => r.ok), bad = last.results.filter((r) => !r.ok);
@@ -94,12 +95,7 @@ function render(snap, cfg, tabId, watch, st) {
   const row = el("div", { class: "row" });
   const saveBtn = el("button", { class: "primary", type: "button" }, "저장");
   const resetBtn = el("button", { type: "button" }, "비우기");
-  if (!cfg.token) {
-    saveBtn.disabled = true;
-    const a = el("a", { href: "#" }, "설정에서 GitHub 토큰을 넣어 주세요");
-    a.addEventListener("click", (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); });
-    status.append(a);
-  }
+  if (!cfg.token) status.textContent = "GitHub 토큰 없이 맥미니 서버로 저장합니다.";
   if (!snap.articles.length) saveBtn.disabled = true;
   saveBtn.addEventListener("click", () => save(snap, cfg, status, saveBtn));
   resetBtn.addEventListener("click", () => chrome.tabs.sendMessage(tabId, { type: "aw:reset" }, () => window.close()));

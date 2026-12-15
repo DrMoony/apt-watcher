@@ -16,6 +16,24 @@ from typing import Dict, List, Optional
 from . import report
 
 
+IDS_FILE = "_ids.json"  # 검색으로 찾은 네이버 단지번호를 기억해 두는 파일 (호가 저장소 asks/ 안)
+
+
+def load_ids(root: Path) -> Dict:
+    try:
+        d = json.loads((root / IDS_FILE).read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def with_ids(complexes: List[Dict], root: Path) -> List[Dict]:
+    """설정에 naver_ids가 없는 단지에 기억해 둔 단지번호를 붙인다."""
+    ids = load_ids(root)
+    return [dict(c, naver_ids=[ids[c["id"]]["no"]]) if not c.get("naver_ids") and c.get("id") in ids else c
+            for c in complexes]
+
+
 def load_snapshots(root: Path) -> List[Dict]:
     snaps = []
     if not root.exists():
