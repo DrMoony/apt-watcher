@@ -384,6 +384,7 @@ async function toggleFavorite(c, btn) {
     c.favorite = !c.favorite;
     try { localStorage.setItem("aw.favs", JSON.stringify(state.data.complexes.filter((x) => x.favorite).map((x) => x.id))); } catch (e) {}
     render();
+    if (c.favorite) kbListAuto();
     return;
   }
   btn.disabled = true;
@@ -396,6 +397,7 @@ async function toggleFavorite(c, btn) {
     const favs = new Set((await res.json()).favorites);
     state.data.complexes.forEach((x) => { x.favorite = favs.has(x.id); });
     render();
+    if (c.favorite) kbListAuto();
   } catch (e) {
     btn.disabled = false;
     btn.title = "저장 실패: " + e.message;
@@ -529,11 +531,53 @@ async function kbLoad(c, w) {
     asOf: asOf.length === 8 ? asOf.slice(4, 6) + "." + asOf.slice(6, 8) : "",
   };
 }
+function renderKbList(panel, c, w) {
+  const box = el("div", { class: "kb" });
+  panel.append(box);
+  const paint = () => {
+    box.replaceChildren();
+    const s = kbListDone.get(w.id) || kbListHistory(w.id).filter((x) => x.date === state.data.today).pop();
+    if (!s) return false;
+    const row = el("div", { class: "kb-row" });
+    const item = (label, val) => { const x = el("span", {}, label + " "); x.append(el("b", {}, val)); row.append(x); };
+    if (!s.n) { box.textContent = `KB 매물: 이 평형(${w.areaLabel}) 매매 매물이 없습니다.`; return true; }
+    item("KB 매물", `${s.n}건`);
+    item("최저", eok(s.min));
+    if (s.p25 != null) item("하위25%", eok(s.p25));
+    item("중앙", eok(s.median));
+    box.append(row);
+    const notes = [];
+    if (s.lowest && s.lowest.length) notes.push("낮은 순: " + s.lowest.map((x) => `${eokShort(x.price)}${x.dong ? " " + x.dong + (/동$/.test(x.dong) ? "" : "동") : ""}${x.floor !== "" ? " " + x.floor + (x.total ? "/" + x.total : "") + "층" : ""}`).join(", "));
+    if (w.median90 && s.min) { const g = (s.min / w.median90 - 1) * 100; notes.push(`최저 매물이 실거래 90일 중앙값보다 ${Math.abs(g).toFixed(1)}% ${g >= 0 ? "높음" : "낮음"}`); }
+    if (s.n < 4) notes.push("4건 미만이라 하위25% 없음");
+    notes.push(`KB 중복 매물 묶음 기준 · 이 기기에 ${kbListHistory(w.id).length}일 기록`);
+    box.append(el("div", { class: "kb-note" }, notes.join(" · ")));
+    return true;
+  };
+  if (paint()) return;
+  const err = kbListErr.get(c.id);
+  const load = () => {
+    box.replaceChildren(el("span", {}, "KB 매물 불러오는 중…"));
+    kbListLoad(c).then(() => {
+      kbListErr.delete(c.id);
+      const panel2 = box.parentNode;
+      if (panel2 && panel2.isConnected) { panel2.replaceChildren(); renderDetail(panel2, w, c); }
+    }).catch((e) => {
+      box.replaceChildren(el("span", {}, `KB 매물을 받지 못했습니다 (${e.message === "Failed to fetch" ? "KB가 이 주소에서의 요청을 막았거나 연결 실패" : e.message}). `));
+      const b = el("button", { type: "button" }, "다시 시도");
+      b.addEventListener("click", (ev) => { ev.stopPropagation(); kbListMem.delete(c.id); load(); });
+      box.append(b);
+    });
+  };
+  if (err) { box.append(el("span", {}, `KB 매물을 받지 못했습니다 (${err}). `)); const b = el("button", { type: "button" }, "다시 시도"); b.addEventListener("click", (ev) => { ev.stopPropagation(); kbListMem.delete(c.id); load(); }); box.append(b); return; }
+  load();
+}
 function renderKb(panel, c, w) {
   if (!w.configured) return;
   const box = el("div", { class: "kb" });
   panel.append(box);
   if (!c.kbId) { box.textContent = "KB 시세: 이 단지는 KB 단지 번호가 설정되지 않았습니다."; return; }
+  renderKbList(panel, c, w);
   const show = () => {
     box.replaceChildren(el("span", {}, "KB 시세 불러오는 중…"));
     kbLoad(c, w).then((k) => {
@@ -572,13 +616,103 @@ function renderKb(panel, c, w) {
   show();
 }
 
+/* ---------- KB 매물 목록 (매물별 호가) ----------
+   KB부동산 웹의 단지 매물 목록과 같은 요청. 보는 사람의 브라우저가 하루 한 번 받고, 결과는 그 기기에만 남긴다. */
+const KB_LIST_DAYS_WITH_PRICES = 60; // 분포 그래프용 매물별 가격은 최근 60일 기록에만 남긴다
+const kbListMem = new Map(); // complexId → Promise<매물 배열>
+function kbListGet(c) {
+  if (!kbListMem.has(c.id)) {
+    kbListMem.set(c.id, (async () => {
+      const out = [];
+      for (let page = 1; page <= 8; page++) {
+        const r = await fetch(KB_API + "/land-property/propList/main", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "WebService": "1" },
+          body: JSON.stringify({ "단지기본일련번호": Number(c.kbId), "매물종별구분": "01", "매물거래구분": "1",
+            "페이지번호": page, "페이지목록수": 30, "중복타입": "02", "정렬타입": "date" }),
+        });
+        if (!r.ok) throw new Error("KB 매물 응답 " + r.status);
+        const body = await r.json();
+        const data = body?.dataBody?.data;
+        if (!data || !Array.isArray(data.propertyList)) {
+          if (page === 1 && data && !data.propertyList) return out; // 매물 0건
+          throw new Error("KB 매물 응답 형식이 예상과 다릅니다");
+        }
+        out.push(...data.propertyList);
+        const pages = Number(data["페이지개수"]) || 1;
+        if (page >= pages || !data.propertyList.length) break;
+        await new Promise((res) => setTimeout(res, 300));
+      }
+      return out;
+    })());
+    kbListMem.get(c.id).catch(() => kbListMem.delete(c.id));
+  }
+  return kbListMem.get(c.id);
+}
+function quantile(sorted, q) { // statistics.quantiles(method="inclusive")와 같은 방식
+  const h = (sorted.length - 1) * q, i = Math.floor(h);
+  return i + 1 < sorted.length ? sorted[i] + (h - i) * (sorted[i + 1] - sorted[i]) : sorted[i];
+}
+function kbListSummary(items, w) {
+  const rows = items.map((x) => ({ price: Number(x["매매가"]) || 0, area: Number(x["전용면적"]) || 0,
+    dong: x["건물동명"] || x["동명"] || "", floor: x["해당층수"] ?? "", total: x["총층수"] ?? "" }))
+    .filter((x) => x.price > 0 && x.area >= w.areaMin && x.area <= w.areaMax);
+  if (!rows.length) return { date: state.data.today, n: 0, src: "kb" };
+  rows.sort((a, b) => a.price - b.price);
+  const prices = rows.map((x) => x.price);
+  return { date: state.data.today, src: "kb", n: rows.length, min: prices[0], median: quantile(prices, 0.5),
+    p25: rows.length >= 4 ? Math.round(quantile(prices, 0.25)) : null, prices, lowest: rows.slice(0, 3) };
+}
+function kbListHistory(watchId) {
+  try { const all = JSON.parse(localStorage.getItem("aw.kblist")) || {}; return Array.isArray(all[watchId]) ? all[watchId] : []; } catch (e) { return []; }
+}
+function kbListRemember(watchId, s) {
+  try {
+    const all = JSON.parse(localStorage.getItem("aw.kblist")) || {};
+    const keepFrom = new Date(dateMs(state.data.today) - KB_LIST_DAYS_WITH_PRICES * 86400000).toISOString().slice(0, 10);
+    const list = (all[watchId] || []).filter((x) => x.date !== s.date).map((x) => x.date < keepFrom ? (({ prices, ...r }) => r)(x) : x);
+    list.push({ date: s.date, src: "kb", n: s.n, min: s.min ?? null, p25: s.p25 ?? null, median: s.median ?? null, prices: s.prices || [] });
+    list.sort((a, b) => a.date < b.date ? -1 : 1);
+    all[watchId] = list.slice(-400);
+    localStorage.setItem("aw.kblist", JSON.stringify(all));
+  } catch (e) {}
+}
+const kbListDone = new Map(); // watchId → 오늘 받은 요약 (최저 매물의 동·층 포함)
+const kbListErr = new Map();  // complexId → 오류 메시지
+const kbListFresh = (w) => kbListHistory(w.id).some((x) => x.date === state.data.today);
+async function kbListLoad(c) {
+  const items = await kbListGet(c);
+  for (const w of c.watches.filter((x) => x.configured)) {
+    const s = kbListSummary(items, w);
+    kbListDone.set(w.id, s);
+    kbListRemember(w.id, s);
+  }
+}
+// 대시보드를 열면 즐겨찾기 단지만, 이 기기에서 오늘 아직 안 받은 것만 순서대로 받는다.
+async function kbListAuto() {
+  const todo = state.data.complexes.filter((c) => c.favorite && c.kbId && c.watches.some((w) => w.configured && !kbListFresh(w)));
+  if (!todo.length) return;
+  let changed = false;
+  for (const c of todo) {
+    try { await kbListLoad(c); changed = true; kbListErr.delete(c.id); }
+    catch (e) { kbListErr.set(c.id, e.message === "Failed to fetch" ? "KB가 이 주소에서의 요청을 막았거나 연결 실패" : e.message); }
+    await new Promise((res) => setTimeout(res, 500));
+  }
+  if (changed) render();
+}
+// 호가 시계열: 네이버 기록(익스텐션)이 있으면 그것, 없으면 이 기기에 쌓인 KB 매물 기록
+function asksOf(w) {
+  if ((w.asks || []).length) return w.asks;
+  return kbListHistory(w.id).filter((x) => x.n > 0);
+}
+
 function lastAsk(w) {
-  const a = (w.asks || []).filter((x) => x.min != null);
+  const a = asksOf(w).filter((x) => x.min != null);
   return a.length ? a[a.length - 1] : null;
 }
 // 호가 대표값: 하위 25%(매물 4건 이상), 없으면 최저
 const askVal = (a) => a.p25 ?? a.min;
-const askName = (a) => a.p25 != null ? "호가 하위25%" : "최저호가";
+const askName = (a) => (a.src === "kb" ? "KB 매물 " : "") + (a.p25 != null ? "호가 하위25%" : "최저호가");
 function lastTrade(w) {
   return w.trades.find((t) => !t.cancelled && !t.suspect) || null;
 }
@@ -855,11 +989,13 @@ function kde(prices, bw) {
   return (x) => prices.reduce((s, p) => s + Math.exp(-0.5 * ((x - p) / bw) ** 2), 0) * k;
 }
 function renderAskDist(panel, w, color) {
-  const withP = (w.asks || []).filter((a) => a.prices && a.prices.length);
+  const withP = asksOf(w).filter((a) => a.prices && a.prices.length);
   if (!withP.length) return;
-  const cur = withP[withP.length - 1], prev = withP.length > 1 ? withP[withP.length - 2] : null;
+  const cur = withP[withP.length - 1];
+  const ago = new Date(dateMs(cur.date) - 28 * 86400000).toISOString().slice(0, 10);
+  const prev = withP.filter((a) => a.date <= ago).pop() || null; // 4주 이상 앞선 기록과 비교
   const sec = el("div", { class: "distbox" });
-  sec.append(el("h4", {}, `호가 분포 · ${md(cur.date)} 기록 ${cur.n}건` + (prev ? ` (점선: ${md(prev.date)} ${prev.n}건)` : "")));
+  sec.append(el("h4", {}, `${cur.src === "kb" ? "KB 매물 " : ""}호가 분포 · ${md(cur.date)} 기록 ${cur.n}건` + (prev ? ` (점선: ${md(prev.date)} ${prev.n}건)` : "")));
   const kb = kbDone.get(w.id);
   const marks = [
     cur.p25 != null && { v: cur.p25, label: "하위25%", stroke: "var(--text-primary)", dash: "", width: 2 },
@@ -950,7 +1086,7 @@ function renderDetail(panel, w, c) {
   const ak = lastAsk(w);
   if (ak) {
     const v = askVal(ak);
-    lead += ` 호가 기록(${md(ak.date)}, 매물 ${ak.n}건): 최저 ${eok(ak.min)}` + (ak.p25 != null ? ` · 하위25% ${eok(ak.p25)}` : "") + ` · 중앙 ${eok(ak.median)}`;
+    lead += ` ${ak.src === "kb" ? "KB 매물" : "호가 기록"}(${md(ak.date)}, 매물 ${ak.n}건): 최저 ${eok(ak.min)}` + (ak.p25 != null ? ` · 하위25% ${eok(ak.p25)}` : "") + ` · 중앙 ${eok(ak.median)}`;
     lead += w.median90 ? `. ${askName(ak)}가 실거래 90일 중앙값보다 ${Math.abs((v / w.median90 - 1) * 100).toFixed(1)}% ${v >= w.median90 ? "높습니다" : "낮습니다"}.` : ".";
   }
   const nl = nearestLine(w);
@@ -967,14 +1103,14 @@ function renderDetail(panel, w, c) {
   legendItem(legend, [svgEl("circle", { cx: 8, cy: 6, r: 3.5, fill: "none", stroke: "var(--muted-mark)", "stroke-width": 1.5, "stroke-dasharray": "2 1.5" })], "중복 의심");
   legendItem(legend, [svgEl("line", { x1: 1, x2: 15, y1: 6, y2: 6, stroke: color, "stroke-width": 2 })], "3개월 이동 중앙값");
   if (w.lines.length) legendItem(legend, [svgEl("line", { x1: 1, x2: 15, y1: 6, y2: 6, stroke: "var(--text-secondary)", "stroke-width": 1.5, "stroke-dasharray": "4 3" })], "가격선");
-  const askPts = (w.asks || []).filter((a) => a.min != null && a.date >= start);
+  const askPts = asksOf(w).filter((a) => a.min != null && a.date >= start);
   // KB: 이 기기에 남은 날짜별 값 + 오늘 받은 값
   const kbNow = kbDone.get(w.id);
   let kbPts = kbHistory(w.id).filter((x) => x.d >= start && x.d !== d.today);
   if (kbNow && !kbNow.none && kbNow.mid) kbPts = kbPts.concat([{ d: d.today, mid: kbNow.mid, lo: kbNow.lo, hi: kbNow.hi, ask: kbNow.askAvg, n: kbNow.askN, now: true }]);
   if (kbPts.length) legendItem(legend, [svgEl("rect", { x: 5, y: 1, width: 6, height: 10, fill: "var(--text-tertiary)", "fill-opacity": 0.25 }), svgEl("line", { x1: 2, x2: 14, y1: 6, y2: 6, stroke: "var(--text-secondary)", "stroke-width": 1.5, "stroke-dasharray": "1 2" })], "KB 일반가 (하한~상한)");
   if (kbPts.some((x) => x.ask)) legendItem(legend, [svgEl("rect", { x: 4, y: 2, width: 8, height: 8, fill: "var(--surface-1)", stroke: "var(--text-secondary)", "stroke-width": 1.5 })], "KB 매물 호가 평균");
-  if (askPts.length) legendItem(legend, [svgEl("path", { d: "M8 2l4 4-4 4-4-4z", fill: "var(--surface-1)", stroke: "var(--text-primary)", "stroke-width": 1.5 })], "호가 하위25% (기록)");
+  if (askPts.length) legendItem(legend, [svgEl("path", { d: "M8 2l4 4-4 4-4-4z", fill: "var(--surface-1)", stroke: "var(--text-primary)", "stroke-width": 1.5 })], askPts[0]?.src === "kb" ? "KB 매물 호가 하위25%" : "호가 하위25% (기록)");
   if (askPts.some((a) => a.p25 != null && a.min < a.p25)) legendItem(legend, [svgEl("line", { x1: 4, x2: 12, y1: 6, y2: 6, stroke: "var(--text-primary)", "stroke-width": 2 })], "최저호가");
   panel.append(legend);
   const box = el("div", { class: "chart" });
@@ -1378,6 +1514,7 @@ function render() {
     return;
   }
   render();
+  kbListAuto();
   let timer, lastW = document.querySelector(".wrap").clientWidth;
   new ResizeObserver((entries) => {
     const w = Math.round(entries[0].contentRect.width);
