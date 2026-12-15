@@ -273,7 +273,7 @@ details.dongpick[open] > summary { color: var(--text-primary); }
 <script>
 const EMBEDDED = /*__APTWATCH_DATA__*/null;
 const NS = "http://www.w3.org/2000/svg";
-const state = { data: null, watch: null, open: null, tab: "list", months: 12, region: "전체", type: "all", favOnly: false, recentN: 40 };
+const state = { data: null, watch: null, open: null, tab: "list", months: 12, region: "전체", type: "all", favOnly: false, recentN: 40, askMode: "f" };
 
 /* ---------- 작은 도우미 ---------- */
 const slotVar = (i) => `var(--series-${(i % 8) + 1})`;
@@ -709,12 +709,16 @@ function asksOf(w) {
 }
 
 function lastAsk(w) {
-  const a = asksOf(w).filter((x) => x.min != null);
+  const a = asksOf(w).filter(askHas);
   return a.length ? a[a.length - 1] : null;
 }
-// 호가 대표값: 최저호가. 저층·세 낀 매물을 뺀 값(f)이 있으면 그쪽을 쓴다. 하위 10%·25% 지점은 곁에 같이 보여 준다.
-const askBase = (a) => a.f || a;
+// 호가 대표값: 최저호가. 기준은 세 가지 중에 고른다.
+// f = 저층·세 낀 매물을 뺀 일반 매물(기본), all = 전체, x = 저층·세 낀 매물만
+const ASK_MODES = [["f", "일반 매물"], ["all", "전체"], ["x", "저층·세 낀 매물"]];
+const askBase = (a) => state.askMode === "all" ? a : state.askMode === "x" ? (a.x || null) : (a.f || a);
+const askHas = (a) => { const b = askBase(a); return !!b && b.min != null; };
 const askVal = (a) => askBase(a).min;
+const hasSplit = (w) => asksOf(w).some((a) => a.ex);
 const askTop = (b) => b.p25 ?? b.p10 ?? null; // 싼 매물 구간의 위쪽 끝
 const exText = (a) => [a.ex.low && `저층 ${a.ex.low}건`, a.ex.tenant && `세 낀 매물 ${a.ex.tenant}건`].filter(Boolean).join(" · ");
 function askRows(a) {
@@ -724,10 +728,18 @@ function askRows(a) {
   if (b.lowAvg != null) rows.push({ label: "싼 쪽 25% 평균", value: eok(b.lowAvg) });
   if (b.lows && b.lows.length > 1) rows.push({ label: "싼 순서", value: b.lows.map(eokShort).join(" · ") });
   rows.push({ label: "중앙", value: eok(b.median) }, { label: "매물", value: `${b.n}건` });
-  if (a.f) rows.push({ label: "뺀 매물", value: exText(a) }, { label: "전체 기준 최저", value: eok(a.min) + ` (${a.n}건)` });
+  if (a.ex) {
+    const m = state.askMode;
+    rows.push({ label: m === "f" ? "뺀 매물" : m === "all" ? "이 중" : "구성", value: exText(a) });
+    if (m !== "f" && a.f) rows.push({ label: "일반 매물 최저", value: eok(a.f.min) + ` (${a.f.n}건)` });
+    if (a.ex.lowMin != null) rows.push({ label: "저층 최저", value: eok(a.ex.lowMin) });
+    if (a.ex.tenantMin != null) rows.push({ label: "세 낀 매물 최저", value: eok(a.ex.tenantMin) });
+    if (m !== "all") rows.push({ label: "전체 최저", value: eok(a.min) + ` (${a.n}건)` });
+  }
   return rows;
 }
-const askName = (a) => (a.src === "kb" ? "KB 매물 " : "") + "최저호가";
+const askModeNote = (a) => !a.ex ? "" : state.askMode === "f" ? "저층·세 낀 매물 제외" : state.askMode === "x" ? "저층·세 낀 매물만" : "저층·세 낀 매물 포함";
+const askName = (a) => (a.src === "kb" ? "KB 매물 " : "") + (a.ex && state.askMode === "x" ? "저층·세 낀 매물 최저호가" : a.ex && state.askMode === "all" ? "전체 최저호가" : "최저호가");
 function lastTrade(w) {
   return w.trades.find((t) => !t.cancelled && !t.suspect) || null;
 }
@@ -1012,11 +1024,12 @@ function renderAskDist(panel, w, color) {
   const sec = el("div", { class: "distbox" });
   sec.append(el("h4", {}, `${cur.src === "kb" ? "KB 매물 " : ""}호가 분포 · ${md(cur.date)} 기록 ${cur.n}건` + (prev ? ` (점선: ${md(prev.date)} ${prev.n}건)` : "")));
   const kb = kbDone.get(w.id);
+  const cb = askBase(cur), note = askModeNote(cur);
   const marks = [
-    { v: askBase(cur).min, label: cur.f ? "최저 (저층·세 낀 매물 제외)" : "최저", stroke: "var(--text-primary)", dash: "", width: 2 },
-    askBase(cur).p10 != null && { v: askBase(cur).p10, label: "하위10%", stroke: "var(--text-primary)", dash: "5 2", width: 1.5 },
-    askBase(cur).p25 != null && { v: askBase(cur).p25, label: "하위25%", stroke: "var(--text-primary)", dash: "2 2", width: 1.2 },
-    { v: cur.median, label: cur.f ? "호가 중앙 (전체)" : "호가 중앙", stroke: "var(--text-secondary)", dash: "2 3", width: 1.5 },
+    cb && { v: cb.min, label: note ? `최저 (${note})` : "최저", stroke: "var(--text-primary)", dash: "", width: 2 },
+    cb && cb.p10 != null && { v: cb.p10, label: "하위10%", stroke: "var(--text-primary)", dash: "5 2", width: 1.5 },
+    cb && cb.p25 != null && { v: cb.p25, label: "하위25%", stroke: "var(--text-primary)", dash: "2 2", width: 1.2 },
+    { v: cur.median, label: cur.ex ? "호가 중앙 (전체)" : "호가 중앙", stroke: "var(--text-secondary)", dash: "2 3", width: 1.5 },
     w.median90 && { v: w.median90, label: "실거래 90일 중앙", stroke: color, dash: "6 3", width: 2 },
     kb && !kb.none && kb.askAvg && { v: kb.askAvg, label: "KB 매물 평균", stroke: "var(--text-tertiary)", dash: "1 2", width: 2 },
     kb && !kb.none && kb.mid && { v: kb.mid, label: "KB 일반가", stroke: "var(--text-tertiary)", dash: "4 2", width: 1.2 },
@@ -1025,8 +1038,9 @@ function renderAskDist(panel, w, color) {
   legendItem(legend, [svgEl("rect", { x: 3, y: 2, width: 10, height: 9, fill: "var(--text-tertiary)", "fill-opacity": 0.35 })], "매물 수");
   for (const m of marks) legendItem(legend, [svgEl("line", { x1: 8, x2: 8, y1: 0, y2: 12, stroke: m.stroke, "stroke-width": m.width, "stroke-dasharray": m.dash })], `${m.label} ${eok(m.v)}`);
   sec.append(legend);
-  const lows = askBase(cur).lows;
-  if (lows && lows.length > 1) sec.append(el("p", { class: "fnote" }, `가장 싼 매물 ${lows.length}건: ${lows.map(eokShort).join(" · ")}` + (cur.f ? " (저층·세 낀 매물 제외)" : "")));
+  const lows = cb && cb.lows;
+  if (lows && lows.length > 1) sec.append(el("p", { class: "fnote" }, `가장 싼 매물 ${lows.length}건: ${lows.map(eokShort).join(" · ")}` + (note ? ` (${note})` : "")));
+  if (!cb) sec.append(el("p", { class: "fnote" }, "이 기록에는 저층이나 세 낀 매물이 없습니다."));
   if (cur.n < 4) sec.append(el("p", { class: "fnote" }, "매물이 4건 미만이라 하위 25%를 계산하지 않았습니다."));
   const box = el("div", { class: "chart" });
   sec.append(box);
@@ -1082,6 +1096,8 @@ function renderDetail(panel, w, c) {
   const h = el("div", { class: "head2" });
   h.append(segment("기간", periodOptions(), state.months,
     (v) => { state.months = v; remember("months", v); render(); }));
+  if (hasSplit(w)) h.append(segment("호가 기준", ASK_MODES, state.askMode,
+    (v) => { state.askMode = v; remember("askMode", v); render(); }));
   panel.append(h);
   if (w.configured) renderFilters(panel, w, c);
   const flt = tradeFilter(c);
@@ -1103,9 +1119,11 @@ function renderDetail(panel, w, c) {
   const nWait = trades.filter((t) => regState(t) === "wait").length;
   if (nWait) lead += ` 등기 전 거래 ${nWait}건은 속이 빈 점입니다.`;
   const ak = lastAsk(w);
+  if (!ak && state.askMode === "x" && hasSplit(w)) lead += " 최근 호가 기록에는 저층이나 세 낀 매물이 없습니다.";
   if (ak) {
     const v = askVal(ak), b = askBase(ak);
-    lead += ` ${ak.src === "kb" ? "KB 매물" : "호가 기록"}(${md(ak.date)}, 매물 ${ak.n}건${ak.f ? ` 중 ${exText(ak)} 제외` : ""}): 최저 ${eok(b.min)}` + (b.p10 != null ? ` · 하위10% ${eok(b.p10)}` : "") + (b.p25 != null ? ` · 하위25% ${eok(b.p25)}` : "") + ` · 중앙 ${eok(b.median)}`;
+    const scope = !ak.ex ? `매물 ${ak.n}건` : state.askMode === "f" ? `매물 ${ak.n}건 중 ${exText(ak)} 제외` : state.askMode === "x" ? `매물 ${ak.n}건 중 ${exText(ak)}만` : `매물 ${ak.n}건, ${exText(ak)} 포함`;
+    lead += ` ${ak.src === "kb" ? "KB 매물" : "호가 기록"}(${md(ak.date)}, ${scope}): 최저 ${eok(b.min)}` + (b.p10 != null ? ` · 하위10% ${eok(b.p10)}` : "") + (b.p25 != null ? ` · 하위25% ${eok(b.p25)}` : "") + ` · 중앙 ${eok(b.median)}`;
     lead += w.median90 ? `. ${askName(ak)}가 실거래 90일 중앙값보다 ${Math.abs((v / w.median90 - 1) * 100).toFixed(1)}% ${v >= w.median90 ? "높습니다" : "낮습니다"}.` : ".";
   }
   const nl = nearestLine(w);
@@ -1122,14 +1140,14 @@ function renderDetail(panel, w, c) {
   legendItem(legend, [svgEl("circle", { cx: 8, cy: 6, r: 3.5, fill: "none", stroke: "var(--muted-mark)", "stroke-width": 1.5, "stroke-dasharray": "2 1.5" })], "중복 의심");
   legendItem(legend, [svgEl("line", { x1: 1, x2: 15, y1: 6, y2: 6, stroke: color, "stroke-width": 2 })], "3개월 이동 중앙값");
   if (w.lines.length) legendItem(legend, [svgEl("line", { x1: 1, x2: 15, y1: 6, y2: 6, stroke: "var(--text-secondary)", "stroke-width": 1.5, "stroke-dasharray": "4 3" })], "가격선");
-  const askPts = asksOf(w).filter((a) => a.min != null && a.date >= start);
+  const askPts = asksOf(w).filter((a) => askHas(a) && a.date >= start);
   // KB: 이 기기에 남은 날짜별 값 + 오늘 받은 값
   const kbNow = kbDone.get(w.id);
   let kbPts = kbHistory(w.id).filter((x) => x.d >= start && x.d !== d.today);
   if (kbNow && !kbNow.none && kbNow.mid) kbPts = kbPts.concat([{ d: d.today, mid: kbNow.mid, lo: kbNow.lo, hi: kbNow.hi, ask: kbNow.askAvg, n: kbNow.askN, now: true }]);
   if (kbPts.length) legendItem(legend, [svgEl("rect", { x: 5, y: 1, width: 6, height: 10, fill: "var(--text-tertiary)", "fill-opacity": 0.25 }), svgEl("line", { x1: 2, x2: 14, y1: 6, y2: 6, stroke: "var(--text-secondary)", "stroke-width": 1.5, "stroke-dasharray": "1 2" })], "KB 일반가 (하한~상한)");
   if (kbPts.some((x) => x.ask)) legendItem(legend, [svgEl("rect", { x: 4, y: 2, width: 8, height: 8, fill: "var(--surface-1)", stroke: "var(--text-secondary)", "stroke-width": 1.5 })], "KB 매물 호가 평균");
-  if (askPts.length) legendItem(legend, [svgEl("line", { x1: 0, x2: 16, y1: 6, y2: 6, stroke: "var(--text-primary)", "stroke-width": 1.8 }), svgEl("path", { d: "M8 2l4 4-4 4-4-4z", fill: "var(--surface-1)", stroke: "var(--text-primary)", "stroke-width": 1.5 })], askPts[0]?.src === "kb" ? "KB 매물 최저호가" : "최저호가");
+  if (askPts.length) legendItem(legend, [svgEl("line", { x1: 0, x2: 16, y1: 6, y2: 6, stroke: "var(--text-primary)", "stroke-width": 1.8 }), svgEl("path", { d: "M8 2l4 4-4 4-4-4z", fill: "var(--surface-1)", stroke: "var(--text-primary)", "stroke-width": 1.5 })], askName(askPts[askPts.length - 1]));
   if (askPts.some((a) => askBase(a).p10 != null)) legendItem(legend, [svgEl("line", { x1: 1, x2: 15, y1: 6, y2: 6, stroke: "var(--text-primary)", "stroke-width": 1.6, "stroke-dasharray": "1 3", "stroke-linecap": "round" })], "하위 10% 지점");
   if (askPts.some((a) => askBase(a).p25 != null && askBase(a).min < askBase(a).p25))
     legendItem(legend, [svgEl("rect", { x: 1, y: 2, width: 14, height: 8, fill: "var(--text-primary)", "fill-opacity": 0.22 })], "하위 25% 구간 (최저~25% 지점)");
@@ -1536,6 +1554,7 @@ function render() {
   try {
     const get = (k) => JSON.parse(localStorage.getItem("aw." + k));
     const m = get("months"); if ([6, 12, 24, 36, "all"].includes(m)) state.months = m;
+    const am = get("askMode"); if (["f", "all", "x"].includes(am)) state.askMode = am;
     const r = get("region"); if (typeof r === "string") state.region = r;
     const t = get("type"); if (["all", "84", "59"].includes(t)) state.type = t;
     state.favOnly = get("favOnly") === true;

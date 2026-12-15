@@ -151,7 +151,8 @@ def watch_series(snaps: List[Dict], complex_cfg: Optional[Dict], w: report.Watch
                  keep_prices: int = 2) -> List[Dict]:
     """평형 하나의 날짜별 최저·하위10% 지점·하위25% 지점·싼 쪽 25% 평균·중앙 호가와 매물 수.
 
-    저층이나 세 낀 매물이 있으면 그것을 뺀 값도 `f`에 같이 넣고, 뺀 건수를 `ex`에 적는다.
+    저층이나 세 낀 매물이 있으면 그것을 뺀 값을 `f`에, 그 매물만 따로 집계한 값을 `x`에 넣고,
+    건수와 종류별 최저가를 `ex`에 적는다. 화면에서 일반 매물·전체·저층·세 낀 매물 기준을 골라 본다.
     분포 그래프용 개별 가격(prices)은 최근 기록 하나와 그보다 4주 이상 앞선 기록 하나에만 넣는다
     (공개 페이지에 매물 가격 목록을 모두 싣지 않으려고).
     """
@@ -175,7 +176,12 @@ def watch_series(snaps: List[Dict], complex_cfg: Optional[Dict], w: report.Watch
         if low or tenant:
             kept = [a["price"] for a in arts if not is_low_floor(a.get("floor")) and not is_tenant(a)]
             row["ex"] = {"low": len(low), "tenant": len(tenant)}
+            if low:
+                row["ex"]["lowMin"] = min(a["price"] for a in low)
+            if tenant:
+                row["ex"]["tenantMin"] = min(a["price"] for a in tenant)
             row["f"] = _summary(kept) if kept else None
+            row["x"] = _summary([a["price"] for a in low + tenant])  # 저층·세 낀 매물만 따로 집계
         out.append(row)
     with_prices = [x for x in out if x["n"]]
     keep = set()

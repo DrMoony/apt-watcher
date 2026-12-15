@@ -427,6 +427,17 @@ class AskLowQuarterTest(unittest.TestCase):
         self.assertEqual(asks.low_avg([200000, 210000, 220000, 230000]), 200000)          # 4건 → 가장 싼 1건
         self.assertEqual(asks.low_avg([200000, 210000, 220000, 230000, 240000]), 205000)  # 5건 → 올림해서 2건 평균
 
+    def test_low_floor_and_tenant_listings_are_also_summarised_alone(self):
+        arts = [{"price": 200000 + i * 1000, "area": 84.9, "dong": "101", "floor": str(10 + i)} for i in range(6)]
+        arts += [{"price": 180000, "area": 84.9, "dong": "102", "floor": "2"},
+                 {"price": 185000, "area": 84.9, "dong": "103", "floor": "15", "desc": "세안고 매매"}]
+        row = self._series(arts)
+        self.assertEqual(row["min"], 180000)
+        self.assertEqual(row["f"]["min"], 200000)
+        self.assertEqual(row["x"]["min"], 180000)
+        self.assertEqual(row["x"]["n"], 2)
+        self.assertEqual(row["ex"], {"low": 1, "tenant": 1, "lowMin": 180000, "tenantMin": 185000})
+
     def test_p10_needs_ten_listings(self):
         from aptwatch import asks
         self.assertIsNone(asks.p10(list(range(9))))
@@ -459,7 +470,8 @@ class AskLowQuarterTest(unittest.TestCase):
                 {"price": 250000, "area": 84.9, "floor": "13", "dong": "6"}]
         row = self._series(arts)
         self.assertEqual((row["n"], row["min"]), (6, 200000))
-        self.assertEqual(row["ex"], {"low": 1, "tenant": 1})
+        self.assertEqual(row["ex"], {"low": 1, "tenant": 1, "lowMin": 200000, "tenantMin": 210000})
+        self.assertEqual(row["x"]["n"], 2)
         self.assertEqual((row["f"]["n"], row["f"]["min"], row["f"]["p25"], row["f"]["lowAvg"]), (4, 230000, 233750, 230000))
         clean = self._series(arts[2:])
         self.assertNotIn("f", clean)   # 뺄 매물이 없으면 전체 값 하나만
