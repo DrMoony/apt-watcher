@@ -23,10 +23,34 @@ MAX_BODY = 6_000_000
 HEADER = "X-AW-Ext"  # 이 헤더가 있어야 쓴다. 일반 웹 페이지는 이 헤더를 붙인 요청을 보낼 수 없다 (CORS 사전 확인에서 막힘)
 
 
+def _count(path: Path) -> Tuple[int, bool]:
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+        return len(d.get("articles") or []), d.get("complete") is not False
+    except (OSError, ValueError):
+        return 0, False
+
+
 def done_today(root: Path) -> set:
-    """오늘 이미 저장한 단지번호 (다시 돌릴 때 같은 단지를 또 읽지 않으려고)."""
-    d = root / dt.date.today().isoformat()
-    return {p.name.split("-")[0] for p in d.glob("*.json")} if d.is_dir() else set()
+    """오늘 이미 제대로 저장한 단지번호 (다시 돌릴 때 같은 단지를 또 읽지 않으려고).
+
+    끝까지 못 읽었다고 표시됐거나, 바로 앞 기록의 30%에도 못 미치는 기록은 덜 읽힌 것으로 보고 다시 읽게 둔다.
+    """
+    today = dt.date.today().isoformat()
+    d = root / today
+    if not d.is_dir():
+        return set()
+    prev: Dict[str, int] = {}
+    for day in sorted(p for p in root.iterdir() if p.is_dir() and p.name < today and p.name[:2] == "20")[-3:]:
+        for p in day.glob("*.json"):
+            prev[p.name.split("-")[0]] = max(_count(p)[0], 0)
+    best: Dict[str, int] = {}
+    for p in d.glob("*.json"):
+        no = p.name.split("-")[0]
+        n, complete = _count(p)
+        if complete:
+            best[no] = max(best.get(no, 0), n)
+    return {no for no, n in best.items() if n >= 0.3 * prev.get(no, 0)}
 
 
 def watch_list(cfg: Dict, ids: Dict, done: Optional[set] = None) -> List[Dict]:

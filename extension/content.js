@@ -107,7 +107,9 @@
       for (let i = 0; i < 30 && !state.articles.size; i++) await sleep(500);
     }
     let last = -1, still = 0, rounds = 0;
-    while (complexNoFromUrl() && state.articles.size && rounds < 400 && still < 4) {
+    // 네이버가 더 있다고 했는데 늘지 않으면(목록이 아직 안 그려졌을 때) 더 오래 기다린다
+    const patience = () => (state.more === true ? 14 : 4);
+    while (complexNoFromUrl() && state.articles.size && rounds < 400 && still < patience()) {
       scrollDown();
       await sleep(1200 + Math.random() * 900);
       const n = state.articles.size;
@@ -116,7 +118,7 @@
       if (state.more === false && still >= 1) break;
     }
     // complete: 네이버가 "더 없음"이라고 답했거나, 여러 번 내려도 늘지 않을 때
-    chrome.runtime.sendMessage({ type: "aw:autoDone", snap: snapshot(), complete: state.more === false || still >= 4, rounds, diag });
+    chrome.runtime.sendMessage({ type: "aw:autoDone", snap: snapshot(), complete: state.more === false || (state.more !== true && still >= 4), rounds, diag });
   }
 
   if (/aw-run/.test(location.hash)) {

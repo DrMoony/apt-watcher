@@ -63,8 +63,11 @@ const curTab = (b) => b.store.run.current.tabId;
   assert.deepStrictEqual(b.log.removedTabs, [b.log.tabs[0].id], "앞 단지 탭은 닫는다");
   await b.send({ type: "aw:autoDone", snap: { url: "u", complexNo: "222", articles: [art("3", 200000)], samples: [] }, complete: false }, curTab(b));
   await b.fire("aw-next");
-  assert.strictEqual(b.store.run, null);
-  assert.deepStrictEqual(b.store.lastRun.results.map((r) => [r.no, r.ok, r.n, r.complete]), [["111", true, 2, true], ["222", true, 1, false]]);
+  assert.ok(b.log.tabs[2].url.includes("/complexes/222?"), "끝까지 못 읽은 단지는 맨 뒤에 한 번 더 연다");
+  await b.send({ type: "aw:autoDone", snap: { url: "u", complexNo: "222", articles: [art("3", 200000)], samples: [] }, complete: false }, curTab(b));
+  await b.fire("aw-next");
+  assert.strictEqual(b.store.run, null, "두 번째도 덜 읽히면 더 되풀이하지 않는다");
+  assert.deepStrictEqual(b.store.lastRun.results.map((r) => [r.no, r.ok, r.n, r.complete]), [["111", true, 2, true], ["222", true, 1, false], ["222", true, 1, false]]);
   assert.strictEqual(b.log.dispatches, 1); assert.strictEqual(b.store.lastRun.rebuilt, true);
   assert.deepStrictEqual(b.log.removedWindows, [1]);
 

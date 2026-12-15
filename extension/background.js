@@ -42,7 +42,7 @@ async function step() {
   } else if (prevTab != null) {
     chrome.tabs.remove(prevTab).catch(() => {});
   }
-  run.current = { no: c.no ? String(c.no) : null, name: c.name || null, query: c.query || null, near: c.near || null, watchId: c.id || null, tabId, startedAt: Date.now() };
+  run.current = { no: c.no ? String(c.no) : null, name: c.name || null, query: c.query || null, near: c.near || null, watchId: c.id || null, retried: !!c.retried, tabId, startedAt: Date.now() };
   await set({ run });
   chrome.alarms.create("aw-timeout", { delayInMinutes: STEP_TIMEOUT_MIN });
 }
@@ -68,6 +68,8 @@ async function onDone(msg, tabId) {
     const cfg = await AWStore.settings();
     snap.complexNo = snap.complexNo || cur.no;
     const n = await AWStore.saveSnapshot(snap, cfg, { auto: true, complete: !!msg.complete, watchId: cur.watchId, diag: msg.diag || null, nearby: snap.nearby || null });
+    // 끝까지 못 읽었으면(새 창의 첫 단지에서 목록이 더 안 불러와질 때가 있다) 맨 뒤에 한 번만 다시 넣는다
+    if (!msg.complete && !cur.retried) run.queue.push({ id: cur.watchId, no: cur.no, name: cur.name, query: cur.query, near: cur.near, retried: true });
     return settle(run, Object.assign(base, { ok: true, n, complete: !!msg.complete }));
   } catch (e) {
     return settle(run, Object.assign(base, { ok: false, reason: e.message, stop: e.status === 401 || e.status === 403 || e.status === 404 }));
