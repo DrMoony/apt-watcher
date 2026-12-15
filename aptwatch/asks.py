@@ -68,8 +68,15 @@ def matches(snap: Dict, complex_cfg: Dict) -> bool:
 
 
 LOW_FLOOR_MAX = 3  # 이 층 이하와 "저"층 표기는 저층으로 본다
-_TENANT = re.compile(r"세\s*안고|세\s*끼고|전세\s*낀|월세\s*낀|갭\s*투자|갭\s*가능|승계|세입자|임차인|임대\s*중")
-_VACANT = re.compile(r"입주\s*가능|즉시\s*입주|공실|주인\s*거주")
+_TENANT = re.compile(r"세\s*안고|세\s*끼고|세\s*낀|갭\s*투자|갭\s*가능|승계|세입자|임차인|임대\s*중")
+_LABELS = {
+    "급매": r"급매(?!\s*아님)",
+    "입주 가능": r"입주\s*가능|즉시\s*입주(?!\s*(?:불가|안|어려))",
+    "공실": r"공실(?!\s*아님)",
+    "주인 거주": r"주인\s*거주",
+    "올수리": r"올\s*수리",
+}
+_VACANT = re.compile("|".join(_LABELS[k] for k in ("입주 가능", "공실", "주인 거주")))
 SAME_HOME_PCT = 0.02  # 같은 동·층·면적에서 가격 차이가 이 안이면 같은 집으로 본다
 
 
@@ -80,9 +87,13 @@ def is_low_floor(floor) -> bool:
     return s.isdigit() and int(s) <= LOW_FLOOR_MAX
 
 
+def _text(a: Dict) -> str:
+    return " ".join([str(a.get("desc") or "")] + [str(t) for t in (a.get("tags") or [])])
+
+
 def is_tenant(a: Dict) -> bool:
     """세입자를 안고 파는 매물인지 (설명·태그 문구로 판단). 입주 가능이라고 적혀 있으면 아니다."""
-    text = " ".join([str(a.get("desc") or "")] + [str(t) for t in (a.get("tags") or [])])
+    text = _text(a)
     return bool(_TENANT.search(text)) and not _VACANT.search(text)
 
 
@@ -116,7 +127,7 @@ MIN_FOR_P25 = 4  # 매물이 이보다 적으면 하위 25%를 내지 않는다
 
 
 def p25(prices: List[float]) -> Optional[float]:
-    """하위 25% 지점 가격 (선형 보간). 최저호가는 미끼·1층·세안고 매물에 끌려가므로 이 값을 기준으로 본다."""
+    """하위 25% 지점 가격 (선형 보간)."""
     if len(prices) < MIN_FOR_P25:
         return None
     return statistics.quantiles(sorted(prices), n=4, method="inclusive")[0]
@@ -141,10 +152,78 @@ def low_avg(prices: List[float]) -> Optional[float]:
     return round(statistics.fmean(sorted(prices)[:k]))
 
 
-def _summary(prices: List[float]) -> Dict:
-    prices = sorted(prices)
+_DIRECTIONS = {"동향", "서향", "남향", "북향", "남동향", "남서향", "북동향", "북서향"}
+
+
+def _positive_int(value) -> Optional[int]:
+    s = str(value).strip()
+    return int(s) if re.fullmatch(r"[0-9]{1,6}", s) and int(s) > 0 else None
+
+
+def _floor_band(a: Dict) -> Optional[str]:
+    """기존 저층 제외 기준을 유지하고, 총층을 알 때 위쪽 1/3을 고층으로 본다."""
+    floor = str(a.get("floor") or "").strip()
+    if floor in ("저", "저층", "중", "중층", "고", "고층"):
+        return floor[0]
+    n, total = _positive_int(floor), _positive_int(a.get("floors"))
+    if not n or (total and n > total):
+        return None
+    if n <= LOW_FLOOR_MAX:
+        return "저"
+    if total:
+        return "고" if n > math.ceil(total * 2 / 3) else "중"
+    return None
+
+
+def _confirmed_days(a: Dict, day: dt.date) -> Optional[int]:
+    s = str(a.get("confirmed") or "")
+    if not re.fullmatch(r"[0-9]{8}", s):
+        return None
+    try:
+        age = (day - dt.date(int(s[:4]), int(s[4:6]), int(s[6:]))).days
+        return age if age >= 0 else None
+    except ValueError:
+        return None
+
+
+def _home_keys(a: Dict):
+    """같은 가격의 연속 기록을 찾는 내부 키. 저·중·고만 알 때는 매물번호로만 잇는다."""
+    if a.get("id"):
+        yield ("id", str(a["id"]), a["price"])
+    dong = str(a.get("dong") or "").strip()
+    floor = _positive_int(a.get("floor"))
+    if dong and floor:
+        yield ("home", dong, floor, float(a["area"]), a.get("dir") or "", a["price"])
+
+
+def _priority(a: Dict, day: dt.date):
+    """같은 가격의 광고 중 확인일이 최근인 것, 중개사가 많은 것 순으로 고른다."""
+    age = _confirmed_days(a, day)
+    return (age if age is not None else math.inf, -(_positive_int(a.get("same")) or 0), str(a.get("id") or ""))
+
+
+def _summary(arts: List[Dict], day: dt.date, yesterday: Optional[Dict]) -> Dict:
+    prices = sorted(a["price"] for a in arts)
+    ties = [a for a in arts if a["price"] == prices[0]]
+    a = min(ties, key=lambda item: _priority(item, day))
+    text = _text(a)
+    prev = yesterday.get("min") if yesterday else None
+    cheapest = {
+        "floorBand": _floor_band(a),
+        "direction": a.get("dir") if a.get("dir") in _DIRECTIONS else None,
+        "confirmedDays": _confirmed_days(a, day),
+        "agents": _positive_int(a.get("same")),
+        "tenant": is_tenant(a),
+        "tags": [label for label, pattern in _LABELS.items() if re.search(pattern, text)],
+        "days": a["_days"],
+        "ties": len(ties),
+        "nextGap": prices[1] - prices[0] if len(prices) > 1 else None,
+        "higherGap": prices[len(ties)] - prices[0] if len(ties) < len(prices) else None,
+        "delta": prices[0] - prev if prev is not None else None,
+    }
     return {"min": prices[0], "p10": p10(prices), "p25": p25(prices), "lowAvg": low_avg(prices),
-            "median": statistics.median(prices), "n": len(prices), "lows": prices[:LOWS_KEPT]}
+            "median": statistics.median(prices), "n": len(prices), "lows": prices[:LOWS_KEPT],
+            "cheapest": cheapest}
 
 
 def watch_series(snaps: List[Dict], complex_cfg: Optional[Dict], w: report.Watch,
@@ -159,29 +238,53 @@ def watch_series(snaps: List[Dict], complex_cfg: Optional[Dict], w: report.Watch
     if not complex_cfg:
         return []
     out = []
-    for s in snaps:
+    history = {}
+    for s in sorted(snaps, key=lambda snap: snap["_date"]):
         if not matches(s, complex_cfg):
             continue
-        arts = [a for a in s["articles"]
+        day = dt.date.fromisoformat(s["_date"])
+        source = str(s.get("complexNo") or report.norm_name(s.get("complexName") or ""))
+        prev, streaks = history.get(source, ({}, {}))
+        if prev.get("date") != (day - dt.timedelta(days=1)).isoformat():
+            prev, streaks = {}, {}
+        arts = [dict(a) for a in s["articles"]
                 if isinstance(a.get("price"), (int, float)) and a.get("area") is not None
                 and w.area_min <= float(a["area"]) <= w.area_max]
+        # 어제는 최저가가 아니었거나 중복으로 묶인 광고도 오늘의 대표 매물이 될 수 있다.
+        current = {}
+        for a in arts:
+            keys = list(_home_keys(a))
+            a["_days"] = 1 + max((streaks.get(k, 0) for k in keys), default=0)
+            for k in keys:
+                current[k] = a["_days"]
+        # 중복 광고도 파일에 먼저 나온 항목 대신 같은 기준으로 대표를 고른다.
+        arts.sort(key=lambda a: _priority(a, day))
         arts = _dedupe(arts)
+        row = {"date": s["_date"], "rawCount": len(s["articles"])}
+        if s.get("complete") is False:
+            row["partial"] = True
         if not arts:
-            out.append({"date": s["_date"], "min": None, "p10": None, "p25": None, "lowAvg": None, "median": None, "n": 0})
+            out.append({**row, "min": None, "p10": None, "p25": None, "lowAvg": None, "median": None, "n": 0})
+            history.pop(source, None)
             continue
-        row = {"date": s["_date"], **_summary([a["price"] for a in arts])}
+        row.update(_summary(arts, day, prev))
         row["_prices"] = sorted(a["price"] for a in arts)
         low = [a for a in arts if is_low_floor(a.get("floor"))]
         tenant = [a for a in arts if is_tenant(a) and not is_low_floor(a.get("floor"))]
+        prev_regular = prev.get("f", prev)
         if low or tenant:
-            kept = [a["price"] for a in arts if not is_low_floor(a.get("floor")) and not is_tenant(a)]
+            kept = [a for a in arts if not is_low_floor(a.get("floor")) and not is_tenant(a)]
             row["ex"] = {"low": len(low), "tenant": len(tenant)}
             if low:
                 row["ex"]["lowMin"] = min(a["price"] for a in low)
             if tenant:
                 row["ex"]["tenantMin"] = min(a["price"] for a in tenant)
-            row["f"] = _summary(kept) if kept else None
-            row["x"] = _summary([a["price"] for a in low + tenant])  # 저층·세 낀 매물만 따로 집계
+            row["f"] = _summary(kept, day, prev_regular) if kept else None
+            row["x"] = _summary(low + tenant, day, prev.get("x"))
+        elif prev.get("ex"):
+            # 오늘은 전부 일반 매물이어도 어제의 기준별 최저가는 다를 수 있다.
+            row["f"] = _summary(arts, day, prev_regular)
+        history[source] = row, current
         out.append(row)
     with_prices = [x for x in out if x["n"]]
     keep = set()

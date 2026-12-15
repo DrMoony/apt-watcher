@@ -173,6 +173,36 @@ footer { color: var(--text-tertiary); font-size: 12px; margin-top: 24px; }
 .tabs button { border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: var(--text-tertiary);
   padding: 6px 12px 6px 0; cursor: pointer; }
 .tabs button[aria-selected="true"] { color: var(--text-primary); }
+.tabs { flex-wrap: wrap; }
+.macro-controls { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.macro { word-break: keep-all; font-variant-numeric: tabular-nums; }
+.macro .market { padding: 12px 0 16px; margin-bottom: 16px; }
+.macro .market h2 { font-size: 20px; letter-spacing: -.025em; margin: 4px 0; }
+.macro .market b { white-space: nowrap; }
+.macro .sectionhead { justify-content: space-between; margin-bottom: 6px; }
+.macro .sectionhead h3 { font-size: 14px; }
+.macro .meta { margin: 6px 0; }
+.macro .panel > :last-child { margin-bottom: 0; }
+.macro .table-wrap + .sectionhead { margin-top: 18px; }
+.macro .selected { background: var(--accent-soft); font-weight: 600; }
+.macro .notice { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 12px; }
+.macro .chart { margin-bottom: 8px; }
+.macro .chart svg { touch-action: pan-y; }
+.macro .chart text[font-weight="600"] { paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; }
+.macro .summary { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+.macro .summary span { white-space: nowrap; }
+.macro .summary small { color: var(--text-secondary); font-size: 13px; }
+.macro a { color: var(--down-text); }
+.macro .sources { font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.macro .sources p { margin: 4px 0; }
+@media (max-width: 560px) {
+  .macro-controls { justify-content: space-between; gap: 4px; }
+  .macro-controls .seg button { padding: 6px 8px; }
+  .macro .market h2 { font-size: 18px; }
+  .macro :is(th, td) { font-size: 12px; padding: 7px 3px; }
+  .macro .phase td:first-child, .macro .trades td:first-child { white-space: normal; }
+  .tabs button { font-size: 14px; padding-right: 9px; }
+}
 .filters { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .filters::-webkit-scrollbar { display: none; }
 .filters > * { flex: none; }
@@ -181,30 +211,7 @@ footer { color: var(--text-tertiary); font-size: 12px; margin-top: 24px; }
 .chip[aria-pressed="true"] { background: var(--text-primary); color: var(--bg); border-color: var(--text-primary); }
 .chip.fav[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); border-color: var(--warning); }
 .vsep { width: 1px; height: 20px; background: var(--border); }
-.group { margin: 14px 0 4px; }
-.group h3 { font-size: 13px; color: var(--text-secondary); font-weight: 600; margin: 0 0 6px; }
 .list { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
-.row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 104px minmax(0, 170px); align-items: center; gap: 0 10px;
-  padding: 10px 12px 10px 6px; cursor: pointer; border-top: 1px solid var(--grid); }
-.list > .row:first-child, .list > .rowwrap:first-child > .row { border-top: 0; }
-.row:hover { background: var(--surface-2); }
-.row[aria-expanded="true"] { background: var(--accent-soft); }
-.row .nm { min-width: 0; }
-.row .nm b { display: block; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row .nm small { color: var(--text-secondary); font-size: 12px; }
-.row .px { text-align: right; font-variant-numeric: tabular-nums; }
-.row .px b { display: block; font-size: 17px; font-weight: 650; letter-spacing: -0.02em; }
-.row .px small { font-size: 12px; color: var(--text-tertiary); }
-.row .px small.up { color: var(--up-text); }
-.row .px small.down { color: var(--down-text); }
-.row .last { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; text-align: right; min-width: 0;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row .last b { color: var(--text-primary); font-weight: 600; }
-.row.off { cursor: default; color: var(--text-tertiary); }
-.row.off:hover { background: transparent; }
-.spark { display: block; width: 96px; height: 30px; }
-.open { padding: 4px 14px 14px; border-top: 1px solid var(--grid); background: var(--surface-1); }
-.open .lead { margin: 8px 0; }
 .kb { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 0 0 10px; font-size: 13px; color: var(--text-secondary); }
 .kb b { color: var(--text-primary); font-weight: 600; }
 .kb .kb-row { display: flex; flex-wrap: wrap; gap: 4px 14px; }
@@ -241,14 +248,110 @@ details.dongpick[open] > summary { color: var(--text-primary); }
 .more { display: block; width: 100%; border: 0; border-top: 1px solid var(--grid); background: transparent; color: var(--text-secondary);
   font: inherit; padding: 10px; cursor: pointer; }
 .dayh { font-size: 12px; color: var(--text-tertiary); margin: 14px 2px 6px; }
-@media (max-width: 720px) {
-  .row { grid-template-columns: 26px minmax(0, 1fr) 72px 92px; }
-  .row .last { display: none; }
-  .spark { width: 72px; }
+.wrap { font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: anywhere; }
+button, select { font-variant-numeric: tabular-nums; }
+button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; }
+.sectionhead { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.sectionhead :is(h2, h3, h4), .open h4 { color: var(--text-primary); font-size: 16px; font-weight: 650; margin: 0; }
+.sectionhead h2 { font-size: 17px; letter-spacing: -.02em; }
+.market { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.market .sectionhead { justify-content: space-between; margin-bottom: 6px; }
+.market p, .scope + p, .offer p, .ladder p { margin: 5px 0; }
+.indicator { display: grid; grid-template-columns: 115px 75px 55px 80px minmax(0,1fr); align-items: center; gap: 12px;
+  font-size: 13px; text-align: right; padding: 2px 0; }
+.indicator span { text-align: left; }
+.indicator b { font-size: 15px; }
+.indicator svg { width: 100%; height: 28px; }
+.indicator small, .summary small, .ladder small { font-size: 12px; color: var(--text-secondary); }
+small.up, .move.up { color: var(--up-text); }
+small.down, .move.down { color: var(--down-text); }
+.scope { margin: 18px 0 6px; }
+.scope select { margin-left: auto; padding: 5px; color: var(--text-secondary); font: inherit; font-size: 13px;
+  border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); }
+.group { --cols: minmax(165px, 1fr) 137px 78px 125px 136px minmax(200px, 1.2fr); margin: 16px 0 4px; }
+.columns, .summary { display: grid; grid-template-columns: var(--cols); text-align: right; align-items: center; gap: 12px; }
+.columns { margin: 0 17px 6px 42px; color: var(--text-secondary); font-size: 12px; }
+.columns span:first-child, .summary .nm, .columns span:last-child, .summary .facts { text-align: left; }
+.columns span:first-child { font-size: 14px; font-weight: 600; }
+.columns span:last-child, .summary .facts { padding-left: 10px; }
+.row { display: flex; align-items: center; padding: 0 0 0 6px; border-top: 1px solid var(--grid); }
+.row:first-child { border-top: none; }
+.row:hover { background: var(--surface-2); }
+.row.active { background: var(--accent-soft); }
+.row .star { width: 30px; height: 36px; }
+.summary { color: inherit; font: inherit; cursor: pointer; border: 0; background: transparent; padding: 11px 16px 11px 5px; flex: 1; }
+.summary b, .summary small { display: block; }
+.summary .nm small.warning { color: var(--up-text); }
+.summary b { font-weight: 550; }
+.summary .nm b { font-size: 15px; font-weight: 650; }
+.summary .px b { font-size: 19px; letter-spacing: -.025em; font-weight: 700; }
+.summary .facts b { font-size: 13px; }
+.open { padding: 0 22px 18px; background: var(--surface-1); }
+.offer { padding: 20px 0 12px; }
+.offer a { color: var(--down-text); text-underline-offset: 3px; font-size: 13px; margin-left: auto; }
+.offerMain { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; margin-top: 8px; }
+.lowest { display: inline-block; font-size: clamp(32px, 4vw, 42px); line-height: 1.25; letter-spacing: -.045em; margin-right: 14px; }
+.move { display: inline-block; font-weight: 600; }
+.offer .seg button { padding: 8px 16px; min-width: 98px; }
+.offer .seg strong { display: block; font-size: 16px; }
+.offer .warning { color: var(--up-text); font-size: 13px; }
+.features { display: flex; flex-wrap: wrap; gap: 5px; margin: 12px 0 6px; }
+.features .tag { color: var(--text-primary); font-size: 13px; padding: 3px 7px; }
+.ladder, .open .head2, .distbox { border-top: 1px solid var(--border); padding-top: 16px; }
+.ladder { padding-bottom: 4px; }
+.ladder ol { display: grid; grid-template-columns: repeat(5, 1fr); padding: 0; margin: 12px 0 6px; list-style: none; }
+.ladder li { display: grid; gap: 2px; text-align: center; border-left: 1px solid var(--border); }
+.ladder li:first-child { color: var(--down-text); border: 0; }
+.ladder b { font-size: 17px; font-weight: 600; }
+.ladder p { font-size: 12px; }
+.open .lead { font-size: 13px; color: var(--text-secondary); }
+@media (max-width: 1000px) {
+  .group { --cols: minmax(160px, 1fr) 138px 72px 120px 130px; }
+  .summary .facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 0; }
+  .columns span:last-child, .summary .facts:has(b:empty):has(small:empty) { display: none; }
+  .summary { row-gap: 4px; }
 }
-@media (max-width: 380px) {
-  .row { grid-template-columns: 24px minmax(0, 1fr) 88px; }
-  .row .sp { display: none; }
+@media (max-width: 760px) {
+  .summary, .columns { grid-template-columns: 1fr 1.15fr 1.25fr; gap: 6px; }
+  .columns { margin-left: 4px; display: block; }
+  .columns span:not(:first-child) { display: none; }
+  .summary { min-width: 0; padding: 12px 10px 12px 2px; }
+  .summary .nm { grid-column: 1 / 3; }
+  .summary .px { grid-column: 3; }
+  .summary .px small { font-size: 11px; }
+  .summary .median::before { font-size: 10px; }
+  .summary .count { text-align: left; }
+  .summary .median { text-align: center; }
+  .summary .facts { display: block; }
+  .summary :is(.px, .count, .median, .gap)::before { display: block; font-size: 11px; color: var(--text-secondary); }
+  .px::before { content: "최저호가"; }
+  .count::before { content: "매물 수"; }
+  .median::before { content: "90일 실거래 중앙값"; }
+  .gap::before { content: "호가 − 실거래"; }
+  .row { align-items: flex-start; padding-left: 2px; }
+  .row .star { margin-top: 22px; }
+  .offerMain { grid-template-columns: 1fr; }
+  .offer .seg { display: grid; grid-template-columns: 1fr 1.1fr 1.5fr; }
+  .offer .seg button { padding: 6px 1px; font-size: 12px; min-width: 0; }
+  .offer .seg strong { font-size: 14px; }
+  .offer .sectionhead .meta { order: 3; flex-basis: 100%; }
+  .offer a { margin-left: auto; }
+  .open { padding: 0 12px 12px; }
+  .offer .sectionhead { gap: 5px 10px; }
+  .sectionhead .meta, .market .meta, .scope + p { font-size: 12px; }
+  .move { font-size: 13px; }
+  .ladder ol { grid-template-columns: 1fr; counter-reset: position; margin-top: 6px; }
+  .ladder li { grid-template-columns: 26px 1fr auto; align-items: center; border: 0; padding: 5px 0; text-align: left; }
+  .ladder li::before { counter-increment: position; content: counter(position); font-size: 12px; color: var(--text-secondary); }
+  .ladder li + li { border-top: 1px solid var(--grid); }
+  .ladder b { font-size: 15px; }
+  .scope .seg { order: 3; width: 100%; }
+  .scope .seg button { flex: 1 0 auto; }
+  .open .head2 .seg { max-width: 100%; flex-wrap: wrap; }
+  .open .head2 button { padding: 6px 8px; }
+  .indicator { grid-template-columns: 84px 54px 36px 55px minmax(0,1fr); gap: 4px; font-size: 12px; }
+  .indicator b { font-size: 13px; }
+  .indicator svg { height: 23px; }
 }
 @media (max-width: 560px) {
   .wrow .val { font-size: 16px; }
@@ -273,7 +376,8 @@ details.dongpick[open] > summary { color: var(--text-primary); }
 <script>
 const EMBEDDED = /*__APTWATCH_DATA__*/null;
 const NS = "http://www.w3.org/2000/svg";
-const state = { data: null, watch: null, open: null, tab: "list", months: 12, region: "전체", type: "all", favOnly: false, recentN: 40, askMode: "f" };
+const macroState = { region: "서울", unit: "usd", range: "all" };
+const state = { data: null, watch: null, open: null, tab: "list", months: 12, region: "전체", type: "all", favOnly: false, recentN: 40, askMode: "all", order: "region" };
 
 /* ---------- 작은 도우미 ---------- */
 const slotVar = (i) => `var(--series-${(i % 8) + 1})`;
@@ -409,6 +513,11 @@ function renderHeader(d) {
   document.getElementById("asof").textContent = "";
   const st = document.getElementById("status");
   st.replaceChildren();
+  st.removeAttribute("title");
+  if (state.tab === "sp500") {
+    document.getElementById("foot").textContent = "";
+    return;
+  }
   const f = d.fetch;
   const lr = f.lastRun ? md(f.lastRun) : "";
   let kind = "good", text = `${lr} 수집 정상`;
@@ -419,7 +528,7 @@ function renderHeader(d) {
   if (f.lastError) st.title = f.lastError;
   document.getElementById("foot").textContent =
     `자료: 국토교통부 아파트 매매 실거래가 · 계약일 기준 · 해제·직거래·중복 의심은 중앙값에서 제외 · 생성 ${d.generatedAt}` +
-    (EMBEDDED ? " · 즐겨찾기는 이 기기에만 저장됩니다" : "");
+    (EMBEDDED ? " · 즐겨찾기는 이 기기에만 저장해요" : "");
 }
 
 /* ---------- 탭·필터 (상단 고정) ---------- */
@@ -441,12 +550,26 @@ function chip(text, on, onClick, cls = "") {
 function renderBar(root, d) {
   const bar = el("div", { class: "bar" });
   const tabs = el("div", { class: "tabs", role: "tablist" });
-  [["list", "시세"], ["recent", "최근 거래"], ["compare", "비교"]].forEach(([k, t]) => {
+  [["list", "시세"], ["recent", "최근 거래"], ["compare", "비교"], ["sp500", "S&P와 아파트"]].forEach(([k, t]) => {
+    if (k === "sp500" && !d.sp500) return;
     const b = el("button", { type: "button", role: "tab", "aria-selected": String(state.tab === k) }, t);
-    b.addEventListener("click", () => { state.tab = k; remember("tab", k); render(); window.scrollTo({ top: 0 }); });
+    b.addEventListener("click", () => {
+      state.tab = k; remember("tab", k); render(); window.scrollTo({ top: 0 });
+      if (k !== "sp500") startKbList();
+    });
     tabs.append(b);
   });
   bar.append(tabs);
+  if (state.tab === "sp500") {
+    const controls = el("div", {class: "macro-controls"});
+    controls.append(segment("아파트 지역", d.sp500.regions.map(r => [r, r]), macroState.region,
+      r => { macroState.region = r; render(); }),
+      segment("S&P 500 기준", [["usd", "달러"], ["krw", "원화 환산"]], macroState.unit,
+        u => { macroState.unit = u; render(); }));
+    bar.append(controls);
+    root.append(bar);
+    return;
+  }
   const f = el("div", { class: "filters" });
   const fav = chip("", state.favOnly, () => { state.favOnly = !state.favOnly; remember("favOnly", state.favOnly); render(); }, "fav");
   fav.append(starIcon(state.favOnly), document.createTextNode("즐겨찾기"));
@@ -540,7 +663,7 @@ function renderKbList(panel, c, w) {
     if (!s) return false;
     const row = el("div", { class: "kb-row" });
     const item = (label, val) => { const x = el("span", {}, label + " "); x.append(el("b", {}, val)); row.append(x); };
-    if (!s.n) { box.textContent = `KB 매물: 이 평형(${w.areaLabel}) 매매 매물이 없습니다.`; return true; }
+    if (!s.n) { box.textContent = `KB 매물: 이 평형(${w.areaLabel}) 매매 매물이 없어요.`; return true; }
     item("KB 매물", `${s.n}건`);
     item("최저", eok(s.min));
     if (s.p10 != null) item("하위10%", eok(s.p10));
@@ -548,7 +671,6 @@ function renderKbList(panel, c, w) {
     item("중앙", eok(s.median));
     box.append(row);
     const notes = [];
-    if (s.lowest && s.lowest.length) notes.push("낮은 순: " + s.lowest.map((x) => `${eokShort(x.price)}${x.dong ? " " + x.dong + (/동$/.test(x.dong) ? "" : "동") : ""}${x.floor !== "" ? " " + x.floor + (x.total ? "/" + x.total : "") + "층" : ""}`).join(", "));
     if (w.median90 && s.min) { const g = (s.min / w.median90 - 1) * 100; notes.push(`최저 매물이 실거래 90일 중앙값보다 ${Math.abs(g).toFixed(1)}% ${g >= 0 ? "높음" : "낮음"}`); }
     if (s.n < 4) notes.push("4건 미만이라 하위25% 없음");
     notes.push(`KB 중복 매물 묶음 기준 · 이 기기에 ${kbListHistory(w.id).length}일 기록`);
@@ -561,23 +683,24 @@ function renderKbList(panel, c, w) {
     box.replaceChildren(el("span", {}, "KB 매물 불러오는 중…"));
     kbListLoad(c).then(() => {
       kbListErr.delete(c.id);
+      if (!w.asks?.length) { render(); return; }
       const panel2 = box.parentNode;
       if (panel2 && panel2.isConnected) { panel2.replaceChildren(); renderDetail(panel2, w, c); }
     }).catch((e) => {
-      box.replaceChildren(el("span", {}, `KB 매물을 받지 못했습니다 (${e.message === "Failed to fetch" ? "KB가 이 주소에서의 요청을 막았거나 연결 실패" : e.message}). `));
+      box.replaceChildren(el("span", {}, `KB 매물을 받지 못했어요 (${e.message === "Failed to fetch" ? "KB가 이 주소에서의 요청을 막았거나 연결 실패" : e.message}). `));
       const b = el("button", { type: "button" }, "다시 시도");
       b.addEventListener("click", (ev) => { ev.stopPropagation(); kbListMem.delete(c.id); load(); });
       box.append(b);
     });
   };
-  if (err) { box.append(el("span", {}, `KB 매물을 받지 못했습니다 (${err}). `)); const b = el("button", { type: "button" }, "다시 시도"); b.addEventListener("click", (ev) => { ev.stopPropagation(); kbListMem.delete(c.id); load(); }); box.append(b); return; }
+  if (err) { box.append(el("span", {}, `KB 매물을 받지 못했어요 (${err}). `)); const b = el("button", { type: "button" }, "다시 시도"); b.addEventListener("click", (ev) => { ev.stopPropagation(); kbListMem.delete(c.id); load(); }); box.append(b); return; }
   load();
 }
 function renderKb(panel, c, w) {
   if (!w.configured) return;
   const box = el("div", { class: "kb" });
   panel.append(box);
-  if (!c.kbId) { box.textContent = "KB 시세: 이 단지는 KB 단지 번호가 설정되지 않았습니다."; return; }
+  if (!c.kbId) { box.textContent = "KB 시세: 이 단지는 KB 단지 번호가 설정되지 않았어요."; return; }
   renderKbList(panel, c, w);
   const show = () => {
     box.replaceChildren(el("span", {}, "KB 시세 불러오는 중…"));
@@ -589,7 +712,7 @@ function renderKb(panel, c, w) {
         if (!k.none && panel2 && panel2.isConnected) { panel2.replaceChildren(); renderDetail(panel2, w, c); return; }
       }
       box.replaceChildren();
-      if (k.none) { box.textContent = `KB 시세: 이 평형(${w.areaLabel})에 KB 시세가 제공되지 않습니다.`; return; }
+      if (k.none) { box.textContent = `KB 시세: 이 평형(${w.areaLabel})에 KB 시세가 없어요.`; return; }
       const row = el("div", { class: "kb-row" });
       const item = (label, val) => { const s = el("span", {}, label + " "); s.append(el("b", {}, val)); row.append(s); };
       item("KB 일반가", eok(k.mid));
@@ -605,10 +728,10 @@ function renderKb(panel, c, w) {
       notes.push(`전용 ${k.area}㎡ 기준` + (k.types > 1 ? ` (같은 구간 타입 ${k.types}개 중 세대수 최다)` : ""));
       if (k.asOf) notes.push(`${k.asOf} 기준`);
       const nHist = kbHistory(w.id).length;
-      notes.push(`KB부동산에서 지금 받아온 값. 이 기기 브라우저에만 날짜별로 남김 (${nHist}일 기록)`);
+      notes.push(`KB부동산에서 지금 받아온 값. 이 기기에만 날짜별로 저장해요 (${nHist}일 기록)`);
       box.append(el("div", { class: "kb-note" }, notes.join(" · ")));
     }).catch((e) => {
-      box.replaceChildren(el("span", {}, `KB 시세를 받지 못했습니다 (${e.message === "Failed to fetch" ? "KB가 이 주소에서의 요청을 막았거나 연결 실패" : e.message}). `));
+      box.replaceChildren(el("span", {}, `KB 시세를 받지 못했어요 (${e.message === "Failed to fetch" ? "KB가 이 주소에서의 요청을 막았거나 연결 실패" : e.message}). `));
       const b = el("button", { type: "button" }, "다시 시도");
       b.addEventListener("click", (ev) => { ev.stopPropagation(); show(); });
       box.append(b);
@@ -655,15 +778,14 @@ function quantile(sorted, q) { // statistics.quantiles(method="inclusive")와 �
   return i + 1 < sorted.length ? sorted[i] + (h - i) * (sorted[i + 1] - sorted[i]) : sorted[i];
 }
 function kbListSummary(items, w) {
-  const rows = items.map((x) => ({ price: Number(x["매매가"]) || 0, area: Number(x["전용면적"]) || 0,
-    dong: x["건물동명"] || x["동명"] || "", floor: x["해당층수"] ?? "", total: x["총층수"] ?? "" }))
+  const rows = items.map((x) => ({ price: Number(x["매매가"]) || 0, area: Number(x["전용면적"]) || 0 }))
     .filter((x) => x.price > 0 && x.area >= w.areaMin && x.area <= w.areaMax);
   if (!rows.length) return { date: state.data.today, n: 0, src: "kb" };
   rows.sort((a, b) => a.price - b.price);
   const prices = rows.map((x) => x.price);
   return { date: state.data.today, src: "kb", n: rows.length, min: prices[0], median: quantile(prices, 0.5),
     p10: rows.length >= 10 ? Math.round(quantile(prices, 0.1)) : null,
-    p25: rows.length >= 4 ? Math.round(quantile(prices, 0.25)) : null, prices, lowest: rows.slice(0, 3) };
+    p25: rows.length >= 4 ? Math.round(quantile(prices, 0.25)) : null, prices };
 }
 function kbListHistory(watchId) {
   try { const all = JSON.parse(localStorage.getItem("aw.kblist")) || {}; return Array.isArray(all[watchId]) ? all[watchId] : []; } catch (e) { return []; }
@@ -679,7 +801,7 @@ function kbListRemember(watchId, s) {
     localStorage.setItem("aw.kblist", JSON.stringify(all));
   } catch (e) {}
 }
-const kbListDone = new Map(); // watchId → 오늘 받은 요약 (최저 매물의 동·층 포함)
+const kbListDone = new Map(); // watchId → 오늘 받은 요약
 const kbListErr = new Map();  // complexId → 오류 메시지
 const kbListFresh = (w) => kbListHistory(w.id).some((x) => x.date === state.data.today);
 async function kbListLoad(c) {
@@ -691,6 +813,12 @@ async function kbListLoad(c) {
   }
 }
 // 대시보드를 열면 즐겨찾기 단지만, 이 기기에서 오늘 아직 안 받은 것만 순서대로 받는다.
+let kbListStarted = false;
+function startKbList() {
+  if (kbListStarted) return;
+  kbListStarted = true;
+  kbListAuto();
+}
 async function kbListAuto() {
   const todo = state.data.complexes.filter((c) => c.favorite && c.kbId && c.watches.some((w) => w.configured && !kbListFresh(w)));
   if (!todo.length) return;
@@ -705,20 +833,213 @@ async function kbListAuto() {
 // 호가 시계열: 네이버 기록(익스텐션)이 있으면 그것, 없으면 이 기기에 쌓인 KB 매물 기록
 function asksOf(w) {
   if ((w.asks || []).length) return w.asks;
-  return kbListHistory(w.id).filter((x) => x.n > 0);
+  const history = kbListHistory(w.id), latest = kbListDone.get(w.id);
+  return latest ? history.filter((x) => x.date < latest.date).concat(latest) : history;
 }
 
-function lastAsk(w) {
-  const a = asksOf(w).filter(askHas);
-  return a.length ? a[a.length - 1] : null;
+// 비교는 같은 출처의 바로 전날 기록만 쓴다. 해당 기준이 비면 이전 최저가로 채우지 않는다.
+const ASK_MODES = [["all", "전체"], ["f", "일반 매물"], ["x", "저층·세 낀 매물"]];
+function askBase(a, mode = state.askMode) {
+  if (!a || mode === "all") return a;
+  if (a.src === "kb") return null;
+  if (mode === "x") return a.x || null;
+  return "f" in a ? a.f : a;
 }
-// 호가 대표값: 최저호가. 기준은 세 가지 중에 고른다.
-// f = 저층·세 낀 매물을 뺀 일반 매물(기본), all = 전체, x = 저층·세 낀 매물만
-const ASK_MODES = [["f", "일반 매물"], ["all", "전체"], ["x", "저층·세 낀 매물"]];
-const askBase = (a) => state.askMode === "all" ? a : state.askMode === "x" ? (a.x || null) : (a.f || a);
-const askHas = (a) => { const b = askBase(a); return !!b && b.min != null; };
+const askHas = (a) => askBase(a)?.min != null;
 const askVal = (a) => askBase(a).min;
-const hasSplit = (w) => asksOf(w).some((a) => a.ex);
+const md = (iso) => `${+iso.slice(5, 7)}.${+iso.slice(8, 10)}`;
+const num = (v) => v.toLocaleString("ko-KR", {maximumFractionDigits: 5});
+const tone = (v) => v > 0 ? "up" : v < 0 ? "down" : "";
+const sign = (v) => v > 0 ? "+" : v < 0 ? "−" : "";
+function money(v) {
+  const amount = Math.abs(v), big = Math.floor(amount / 10000), small = amount % 10000;
+  return [big && num(big) + "억", (small || !big) && num(small) + "만원"].filter(Boolean).join(" ");
+}
+const price = (v) => v == null ? "없음" : num(v / 10000) + "억";
+const dayBefore = (iso, days = 1) => new Date(Date.parse(iso) - days * 86400000).toISOString().slice(0, 10);
+
+// 과거 간격은 현재 확보한 계약일 자료로 그날까지의 90일 중앙값을 다시 계산한다.
+function tradeMedian(w, date) {
+  if (!date || date === state.data.today) return w.median90;
+  const from = dayBefore(date, 90);
+  const prices = w.trades.filter((t) => !t.cancelled && !t.direct && !t.suspect && t.date >= from && t.date <= date)
+    .map((t) => t.price).sort((a, b) => a - b);
+  return prices.length ? quantile(prices, 0.5) : null;
+}
+function askStats(w) {
+  const series = asksOf(w), a = series.at(-1), prev = series.at(-2);
+  const before = prev && prev.date === dayBefore(a.date) && prev.src === a.src ? prev : null;
+  const b = askBase(a), old = askBase(before), info = b?.cheapest;
+  const count = (x) => !x || (x.src === "kb" && state.askMode !== "all") ? null : askBase(x)?.n ?? 0;
+  const n = count(a), oldN = count(before);
+  const delta = info ? info.delta : b?.min != null && old?.min != null ? b.min - old.min : null;
+  const median = tradeMedian(w, a?.date), oldMedian = old?.min != null ? tradeMedian(w, before.date) : null;
+  const gap = b?.min != null && median != null ? b.min - median : null;
+  const widening = gap != null && oldMedian != null ? Math.abs(gap) - Math.abs(old.min - oldMedian) : null;
+  const warning = a?.partial ? "단지 매물 일부만 기록했어요." :
+    before?.partial ? "전날에는 일부만 기록했어요." :
+    before?.rawCount > 0 && a.rawCount < before.rawCount / 2 ?
+      `단지 전체 수집량이 ${num(before.rawCount)}건에서 ${num(a.rawCount)}건으로 줄었어요. 누락이 있을 수 있어요.` : "";
+  return { a, b, info, delta, n, countDelta: n != null && oldN != null ? n - oldN : null,
+    median, gap, widening, warning, today: a?.date === state.data.today };
+}
+function modePicker(a) {
+  const picker = segment("호가 기준", ASK_MODES, state.askMode, (v) => {
+    const top = a && picker.getBoundingClientRect().top;
+    state.askMode = v; remember("askMode", v); render();
+    const next = document.querySelector(a ? ".offer .seg" : ".scope .seg");
+    if (next && a) window.scrollBy(0, next.getBoundingClientRect().top - top);
+    next?.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+  });
+  if (a) ASK_MODES.forEach(([mode], i) => {
+    const v = askBase(a, mode)?.min;
+    picker.children[i].append(el("strong", {}, a.src === "kb" && mode !== "all" ? "구분 없음" : price(v)));
+  });
+  return picker;
+}
+function features(info) {
+  if (!info) return [];
+  return [info.floorBand && info.floorBand + "층", info.direction, info.tenant && "세 낀 매물", ...(info.tags || [])].filter(Boolean);
+}
+function confirmation(info, today) {
+  const age = info?.confirmedDays;
+  if (age == null) return "";
+  if (!age) return today ? "오늘 확인" : "기록일 확인";
+  return (today ? "" : "기록일 ") + `${age}일 전 확인`;
+}
+function gapChange(v) {
+  if (v == null) return "비교 없음";
+  if (!v) return "간격 그대로";
+  return `${Math.abs(v) < 10000 ? money(v) : price(Math.abs(v))} ${v > 0 ? "벌어짐" : "좁아짐"}`;
+}
+
+/* 거래량과 주간 지수, 향후 추가할 지표가 같은 날짜 눈금을 쓴다. */
+function renderMarket(root, d, complexes) {
+  const v = d.volume, sp = d.supply || {}, from = ymDate(v.months.slice(-12)[0]);
+  const start = dateMs(from), end = dateMs(d.today);
+  const section = el("section", {class: "market"});
+  const h = el("div", {class: "sectionhead"});
+  h.append(el("h2", {}, "거래량과 매매수급지수"), el("span", {class: "meta"}, `${from.slice(0, 7)} ~ ${d.today}`));
+  section.append(h);
+  function indicator(label, unit, points, bars = false) {
+    const pts = points.filter(([date, val]) => date >= from && date <= d.today && Number.isFinite(val));
+    if (!pts.length) return;
+    const [date, value] = pts.at(-1), prev = pts.at(-2);
+    const diff = prev ? +(value - prev[1]).toFixed(3) : null;
+    const row = el("div", {class: "indicator"});
+    row.append(el("span", {}, label), el("b", {}, num(value) + unit));
+    const when = bars ? +date.slice(5, 7) + "월" : md(date);
+    const change = prev ? (diff ? sign(diff) + num(Math.abs(diff)) + unit : "그대로") : "";
+    row.append(el("small", {}, when), el("small", {class: tone(diff)}, change));
+    const graph = svgEl("svg", {viewBox: "0 0 360 28", preserveAspectRatio: "none", role: "img",
+      "aria-label": label + " " + pts.map(([t, v]) => md(t) + " " + num(v) + unit).join(", ")});
+    const values = pts.map((p) => p[1]), lo = bars ? 0 : Math.min(...values), hi = Math.max(...values);
+    const x = (date) => 4 + (dateMs(date) - start) * 352 / (end - start);
+    const y = (val) => hi === lo ? 14 : 26 - (val - lo) * 23 / (hi - lo);
+    if (bars) {
+      pts.forEach(([t, val]) => graph.append(svgEl("rect", {x: x(t), y: y(val), width: 19, height: 26 - y(val),
+        rx: 1.5, fill: t === date ? "var(--series-1)" : "var(--muted-mark)", opacity: t === date ? 1 : 0.55})));
+    } else {
+      graph.append(svgEl("polyline", {points: pts.map(([t, v]) => [x(t), y(v)].join(",")).join(" "),
+        fill: "none", stroke: "var(--series-1)", "stroke-width": 1.8, "vector-effect": "non-scaling-stroke"}));
+      graph.append(svgEl("circle", {cx: x(date), cy: y(value), r: 2.5, fill: "var(--series-1)"}));
+    }
+    row.append(graph);
+    section.append(row);
+  }
+  const districts = new Set(complexes.map((c) => c.lawd));
+  v.districts.filter((dd) => districts.has(dd.lawd)).forEach((dd) => {
+    const points = v.months.map((ym, i) => [ymDate(ym), v.counts[dd.lawd][i]]).filter(([date]) => date < ymDate(v.incompleteFrom));
+    indicator(dd.name + " 거래", "건", points, true);
+  });
+  const names = (sp.regions || []).filter((r) => sp.series?.[r]?.some(([t]) => t >= from && t <= d.today));
+  names.forEach((r) => indicator(r + " 수급", "", sp.series[r]));
+  for (const m of d.macro || []) indicator(m.label, m.unit, m.points);
+  const note = "거래량은 신고 중인 두 달을 빼고 전달과 비교해요. " +
+    (names.length ? "지수는 직전 발표와 비교해요. 100보다 낮으면 팔려는 쪽이 더 많아요." : "이 기간의 매매수급지수 기록이 없어요.");
+  section.append(el("p", {class: "meta"}, note));
+  root.append(section);
+}
+
+function watchRow(w, c, wrap, stats) {
+  const {a, b, n, info, delta, countDelta, median, gap, widening, warning, today} = stats;
+  const open = state.open === w.id;
+  const row = el("div", {class: "row" + (open ? " active" : "")});
+  const star = el("button", {class: "star", type: "button", "aria-pressed": String(c.favorite),
+    "aria-label": c.favorite ? `${c.label} 즐겨찾기 해제` : `${c.label} 즐겨찾기`});
+  star.append(starIcon(c.favorite));
+  star.addEventListener("click", () => toggleFavorite(c, star));
+  const btn = el("button", {class: "summary", type: "button", "aria-expanded": String(open)});
+  const cell = (cls, title, sub, diff) => {
+    const col = el("span", {class: cls});
+    col.append(el("b", {}, title), el("small", {class: tone(diff)}, sub));
+    btn.append(col);
+  };
+  const kb = a?.src === "kb";
+  cell("nm", c.label, [w.areaLabel, kb && "KB", a && !today && md(a.date) + " 기록", warning && "수집량 확인"].filter(Boolean).join(" · "));
+  if (warning) btn.querySelector(".nm small").className = "warning";
+  let diff = b?.min == null ? "" : "비교 없음";
+  if (delta === 0) diff = today ? "어제와 같음" : "전날과 같음";
+  else if (delta != null) diff = (today ? "어제보다 " : "전날보다 ") + sign(delta) + money(delta);
+  cell("px", kb && n == null ? "구분 없음" : price(b?.min), diff, delta);
+  cell("count", n == null ? "기록 없음" : n + "건", countDelta == null ? "비교 없음" : countDelta ? sign(countDelta) + Math.abs(countDelta) + "건" : "그대로", countDelta);
+  cell("median", price(median), today || !a ? `${w.n90}건${w.thin && w.n90 ? " · 적음" : ""}` : md(a.date) + " 기준");
+  cell("gap", gap == null ? "비교 없음" : gap ? sign(gap) + price(Math.abs(gap)) : "같은 값", gap == null ? "" : gapChange(widening));
+  const facts = features(info);
+  const check = [confirmation(info, today), info?.agents && `중개사 ${info.agents}곳`, info?.days && `${info.days}일째`].filter(Boolean);
+  cell("facts", facts.join(" · ") || (b?.min != null ? "매물 정보 없음" : ""), check.join(" · "));
+  btn.addEventListener("click", () => {
+    state.open = open ? null : w.id; state.watch = w.id; render();
+    const next = document.querySelector(".summary[aria-expanded=true]");
+    if (next) {
+      const top = next.getBoundingClientRect().top, edge = document.querySelector(".bar").offsetHeight + 6;
+      if (top < edge || top > window.innerHeight * 0.45) window.scrollBy({ top: top - edge });
+    }
+  });
+  row.append(star, btn);
+  wrap.append(row);
+  if (open) {
+    const box = el("div", { class: "open" });
+    wrap.append(box);
+    renderDetail(box, w, c);
+  }
+}
+function renderList(root, d) {
+  const list = visibleComplexes().filter((c) => visibleTypes(c).length);
+  if (!list.length) {
+    root.append(el("p", {class: "meta"}, state.favOnly ? "즐겨찾기한 단지가 없어요. 별을 눌러 추가해 보세요." : "조건에 맞는 단지가 없어요."));
+    return;
+  }
+  renderMarket(root, d, list);
+  const scope = el("div", {class: "scope sectionhead"});
+  scope.append(el("h2", {}, "단지별 최저호가"), modePicker());
+  const order = el("select", {"aria-label": "단지 정렬"});
+  [["region", "지역순"], ["price", "최저가 낮은 순"], ["delta", "하락폭 큰 순"]].forEach(([key, label]) => order.append(el("option", {value:key}, label)));
+  order.value = state.order;
+  order.addEventListener("change", () => { state.order = order.value; render(); });
+  scope.append(order);
+  root.append(scope);
+  const items = list.flatMap((c) => visibleTypes(c).map((w) => ({c, w, stats: askStats(w)})));
+  const changes = items.map((x) => x.stats).filter((s) => s.today && s.delta != null && !s.warning);
+  const brief = changes.length ?
+    `어제보다 내린 평형 ${changes.filter((s) => s.delta < 0).length}개 · 그대로 ${changes.filter((s) => s.delta === 0).length}개 · 오른 평형 ${changes.filter((s) => s.delta > 0).length}개` :
+    "어제와 비교할 기록이 없어요.";
+  root.append(el("p", {class:"meta"}, brief + (items.some((x) => x.stats.warning) ? " (수집량 확인이 필요한 곳은 뺐어요.)" : "")));
+  const grouped = state.order === "region";
+  const rank = (x) => (state.order === "price" ? x.stats.b?.min : x.stats.delta) ?? Infinity;
+  for (const r of grouped ? d.regions : ["전체 단지"]) {
+    const rows = items.filter((x) => !grouped || x.c.region === r);
+    if (!rows.length) continue;
+    rows.sort((x, y) => grouped ? y.c.favorite - x.c.favorite || x.c.slot - y.c.slot : rank(x) - rank(y));
+    const sec = el("section", {class:"group"}), box = el("div", {class:"list"});
+    const head = el("div", {class:"columns"});
+    [r, "최저호가", "매물 수", "실거래 90일 중앙값", "호가 − 실거래", "최저가 매물"].forEach((s) => head.append(el("span", {}, s)));
+    sec.append(head, box);
+    root.append(sec);
+    rows.forEach(({w, c, stats}) => watchRow(w, c, box, stats));
+  }
+}
+
 const askTop = (b) => b.p25 ?? b.p10 ?? null; // 싼 매물 구간의 위쪽 끝
 const exText = (a) => [a.ex.low && `저층 ${a.ex.low}건`, a.ex.tenant && `세 낀 매물 ${a.ex.tenant}건`].filter(Boolean).join(" · ");
 function askRows(a) {
@@ -726,7 +1047,7 @@ function askRows(a) {
   const rows = [{ label: "최저", value: eok(b.min) }, { label: "하위10% 지점", value: b.p10 != null ? eok(b.p10) : "매물 10건 미만" },
     { label: "하위25% 지점", value: b.p25 != null ? eok(b.p25) : "매물 부족" }];
   if (b.lowAvg != null) rows.push({ label: "싼 쪽 25% 평균", value: eok(b.lowAvg) });
-  if (b.lows && b.lows.length > 1) rows.push({ label: "싼 순서", value: b.lows.map(eokShort).join(" · ") });
+  if (b.lows && b.lows.length > 1) rows.push({ label: "싼 순서", value: b.lows.map(price).join(" · ") });
   rows.push({ label: "중앙", value: eok(b.median) }, { label: "매물", value: `${b.n}건` });
   if (a.ex) {
     const m = state.askMode;
@@ -740,93 +1061,6 @@ function askRows(a) {
 }
 const askModeNote = (a) => !a.ex ? "" : state.askMode === "f" ? "저층·세 낀 매물 제외" : state.askMode === "x" ? "저층·세 낀 매물만" : "저층·세 낀 매물 포함";
 const askName = (a) => (a.src === "kb" ? "KB 매물 " : "") + (a.ex && state.askMode === "x" ? "저층·세 낀 매물 최저호가" : a.ex && state.askMode === "all" ? "전체 최저호가" : "최저호가");
-function lastTrade(w) {
-  return w.trades.find((t) => !t.cancelled && !t.suspect) || null;
-}
-const md = (iso) => `${+iso.slice(5, 7)}.${+iso.slice(8, 10)}`;
-function sparkline(w, color) {
-  const months = state.data.volume.months.slice(-12);
-  const vals = months.map((ym) => { const m = w.monthly.find((q) => q.ym === ym); return m ? m.rolling3 : null; });
-  const s = svgEl("svg", { class: "spark", viewBox: "0 0 96 30", preserveAspectRatio: "none", "aria-hidden": "true" });
-  const ok = vals.filter((v) => v != null);
-  if (ok.length < 3) return s;
-  const lo = Math.min(...ok), hi = Math.max(...ok), span = (hi - lo) || 1;
-  let dpath = "", pen = false, lastPt = null;
-  vals.forEach((v, i) => {
-    if (v == null) { pen = false; return; }
-    const x = 2 + (i / (months.length - 1)) * 92, y = 26 - ((v - lo) / span) * 22;
-    dpath += (pen ? "L" : "M") + x.toFixed(1) + "," + y.toFixed(1); pen = true; lastPt = [x, y];
-  });
-  s.append(svgEl("path", { d: dpath, fill: "none", stroke: color, "stroke-width": 1.8, "stroke-linejoin": "round", "stroke-linecap": "round", "vector-effect": "non-scaling-stroke" }));
-  if (lastPt) s.append(svgEl("circle", { cx: lastPt[0], cy: lastPt[1], r: 2.2, fill: color }));
-  return s;
-}
-function watchRow(w, c, wrap) {
-  const open = state.open === w.id;
-  const row = el("div", { class: "row", role: "button", tabindex: 0, "aria-expanded": String(open) });
-  const star = el("button", { class: "star", type: "button", "aria-pressed": String(c.favorite),
-    "aria-label": c.favorite ? `${c.label} 즐겨찾기 해제` : `${c.label} 즐겨찾기` });
-  star.append(starIcon(c.favorite));
-  star.addEventListener("click", (e) => { e.stopPropagation(); toggleFavorite(c, star); });
-  const nm = el("div", { class: "nm" });
-  nm.append(el("b", { title: c.label }, c.label));
-  const sm = el("small", {}, `${w.areaLabel || w.type + "㎡"} · 90일 ${w.n90}건`);
-  if (w.thin) sm.textContent += " · 표본 적음";
-  const ak = lastAsk(w);
-  if (ak) sm.textContent += ` · ${askName(ak)} ${eok(askVal(ak))}`;
-  nm.append(sm);
-  const sp = el("div", { class: "sp" }); sp.append(sparkline(w, slotVar(c.slot)));
-  const px = el("div", { class: "px" });
-  px.append(el("b", {}, eok(w.median90)));
-  const pct = changePct(w);
-  const ch = el("small", {}, pct == null ? "90일 중앙값" : `${pct > 0 ? "▲" : pct < 0 ? "▼" : ""}${Math.abs(pct).toFixed(1)}%`);
-  if (pct != null) { ch.className = pct > 0 ? "up" : pct < 0 ? "down" : ""; ch.title = `직전 90일 중앙값 ${eok(w.medianPrev90)} 대비`; }
-  px.append(ch);
-  const last = el("div", { class: "last" });
-  const lt = lastTrade(w);
-  if (lt) { last.append(document.createTextNode(`최근 ${md(lt.date)} · `), el("b", {}, eok(lt.price)), document.createTextNode(` · ${lt.floor ?? "–"}층`)); }
-  row.append(star, nm, sp, px, last);
-  const toggle = () => {
-    state.open = open ? null : w.id; state.watch = w.id; render();
-    const o = document.querySelector(".row[aria-expanded='true']");
-    if (o) { const r = o.getBoundingClientRect(); if (r.top < 90 || r.top > window.innerHeight * 0.5) window.scrollBy({ top: r.top - 100, behavior: "smooth" }); }
-  };
-  row.addEventListener("click", toggle);
-  row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
-  wrap.append(row);
-  if (open) {
-    const box = el("div", { class: "open" });
-    wrap.append(box);
-    renderDetail(box, w, c);
-  }
-}
-function renderList(root, d) {
-  const list = visibleComplexes();
-  if (!list.length) {
-    root.append(el("p", { class: "lead" }, state.favOnly ? "즐겨찾기한 단지가 없습니다. 별을 눌러 추가하세요." : "조건에 맞는 단지가 없습니다."));
-    return;
-  }
-  for (const r of d.regions) {
-    const cs = list.filter((c) => c.region === r).sort((a, b) => (b.favorite - a.favorite) || (a.slot - b.slot));
-    if (!cs.length) continue;
-    const sec = el("section", { class: "group" });
-    sec.append(el("h3", {}, r));
-    const box = el("div", { class: "list" });
-    sec.append(box);
-    root.append(sec);
-    cs.forEach((c) => {
-      if (!c.watches.some((w) => w.configured)) {
-        const row = el("div", { class: "row off" });
-        row.append(el("span"), el("div", { class: "nm" }));
-        row.lastChild.append(el("b", {}, c.label), el("small", {}, "단지명 미확정"));
-        box.append(row);
-        return;
-      }
-      visibleTypes(c).forEach((w) => watchRow(w, c, box));
-    });
-  }
-}
-
 /* ---------- 최근 거래 ---------- */
 function renderRecent(root, d) {
   const today = dateMs(d.today), since = new Date(today - 90 * 86400000).toISOString().slice(0, 10);
@@ -834,7 +1068,7 @@ function renderRecent(root, d) {
     .flatMap((w) => w.trades.filter((t) => t.date >= since).map((t) => ({ t, w, c }))));
   items.sort((a, b) => (b.t.date.localeCompare(a.t.date)) || (b.t.price - a.t.price));
   root.append(el("p", { class: "lead", style: "margin: 10px 2px 0" },
-    `관심 단지의 최근 90일 거래 ${items.length}건, 계약일 순입니다. 오른쪽 %는 그 평형의 90일 중앙값과 비교한 값입니다.`));
+    `최근 90일 거래 ${items.length}건을 계약일 순으로 보여 줘요. 오른쪽 %는 같은 평형의 90일 중앙값과 비교한 값이에요.`));
   if (!items.length) return;
   let day = null, box = null;
   items.slice(0, state.recentN).forEach(({ t, w, c }) => {
@@ -878,8 +1112,7 @@ function frame(container, height, margin) {
   container.append(svg);
   return { svg, width, height, m: margin, iw: width - margin.l - margin.r, ih: height - margin.t - margin.b };
 }
-function yAxis(f, yMin, yMax, fmt) {
-  const step = niceStep(yMax - yMin, f.ih < 220 ? 4 : 5);
+function yAxis(f, yMin, yMax, fmt, step = niceStep(yMax - yMin, f.ih < 220 ? 4 : 5)) {
   const g = svgEl("g", { class: "grid" }), a = svgEl("g", { class: "axis" });
   for (let v = Math.ceil(yMin / step) * step; v <= yMax + 1e-9; v += step) {
     const y = f.m.t + f.ih - ((v - yMin) / (yMax - yMin)) * f.ih;
@@ -1016,13 +1249,13 @@ function kde(prices, bw) {
   return (x) => prices.reduce((s, p) => s + Math.exp(-0.5 * ((x - p) / bw) ** 2), 0) * k;
 }
 function renderAskDist(panel, w, color) {
-  const withP = asksOf(w).filter((a) => a.prices && a.prices.length);
-  if (!withP.length) return;
-  const cur = withP[withP.length - 1];
+  const series = asksOf(w), cur = series.at(-1);
+  if (!cur?.prices?.length) return;
+  const withP = series.filter((a) => a.prices?.length);
   const ago = new Date(dateMs(cur.date) - 28 * 86400000).toISOString().slice(0, 10);
   const prev = withP.filter((a) => a.date <= ago).pop() || null; // 4주 이상 앞선 기록과 비교
   const sec = el("div", { class: "distbox" });
-  sec.append(el("h4", {}, `${cur.src === "kb" ? "KB 매물 " : ""}호가 분포 · ${md(cur.date)} 기록 ${cur.n}건` + (prev ? ` (점선: ${md(prev.date)} ${prev.n}건)` : "")));
+  sec.append(el("h4", {}, `${cur.src === "kb" ? "KB 매물 " : ""}전체 호가 분포 · ${md(cur.date)} 기록 ${cur.n}건` + (prev ? ` (점선: ${md(prev.date)} ${prev.n}건)` : "")));
   const kb = kbDone.get(w.id);
   const cb = askBase(cur), note = askModeNote(cur);
   const marks = [
@@ -1038,10 +1271,8 @@ function renderAskDist(panel, w, color) {
   legendItem(legend, [svgEl("rect", { x: 3, y: 2, width: 10, height: 9, fill: "var(--text-tertiary)", "fill-opacity": 0.35 })], "매물 수");
   for (const m of marks) legendItem(legend, [svgEl("line", { x1: 8, x2: 8, y1: 0, y2: 12, stroke: m.stroke, "stroke-width": m.width, "stroke-dasharray": m.dash })], `${m.label} ${eok(m.v)}`);
   sec.append(legend);
-  const lows = cb && cb.lows;
-  if (lows && lows.length > 1) sec.append(el("p", { class: "fnote" }, `가장 싼 매물 ${lows.length}건: ${lows.map(eokShort).join(" · ")}` + (note ? ` (${note})` : "")));
-  if (!cb) sec.append(el("p", { class: "fnote" }, "이 기록에는 저층이나 세 낀 매물이 없습니다."));
-  if (cur.n < 4) sec.append(el("p", { class: "fnote" }, "매물이 4건 미만이라 하위 25%를 계산하지 않았습니다."));
+  if (!cb) sec.append(el("p", { class: "fnote" }, "선택한 기준의 호가가 없어 전체 분포만 표시해요."));
+  if (cur.n < 4) sec.append(el("p", { class: "fnote" }, "매물이 4건 미만이라 하위 25%를 계산하지 않았어요."));
   const box = el("div", { class: "chart" });
   sec.append(box);
   panel.append(sec);
@@ -1090,15 +1321,102 @@ function renderAskDist(panel, w, color) {
 function tradeKind(t) {
   return t.cancelled ? "해제" : t.suspect ? "중복 의심" : t.direct ? "직거래" : "중개거래";
 }
+function renderOffer(panel, w, c) {
+  const {a, b, info, delta, median, gap, warning, today, n} = askStats(w);
+  const section = el("section", {class:"offer"});
+  const h = el("div", {class:"sectionhead"});
+  h.append(el("h3", {}, !a || today ? "지금 최저호가" : "최근 최저호가"));
+  if (a) h.append(el("span", {class:"meta"}, `${a.src === "kb" ? "KB" : "네이버"} · ${a.date}` + (n == null ? "" : ` · ${n}건`)));
+  if (c.naverId) h.append(el("a", {href: `https://new.land.naver.com/complexes/${c.naverId}?a=APT&b=A1`,
+    target:"_blank", rel:"noopener noreferrer", "aria-label": c.label + " 네이버 부동산 매매 매물 보기"}, "네이버 매물 보기 ↗"));
+  section.append(h);
+  panel.append(section);
+  if (!a) {
+    section.append(el("p", {class:"meta"}, "이 평형은 아직 호가 기록이 없어요."));
+    return;
+  }
+  const main = el("div", {class:"offerMain"}), quote = el("div");
+  main.append(quote, modePicker(a));
+  section.append(main);
+  if (warning) section.append(el("p", {class:"warning"}, warning));
+  if (b?.min == null) {
+    quote.append(el("p", {class:"meta"}, n == null ? "KB 매물은 전체 가격만 볼 수 있어요." :
+      a.n ? "이 조건에 맞는 매물이 없어요." : "이 평형에 올라온 매물이 없어요."));
+    return;
+  }
+  const when = today ? "어제" : "전날", compared = today ? "어제와" : "전날과";
+  quote.append(el("strong", {class:"lowest"}, money(b.min)));
+  quote.append(el("span", {class:"move " + tone(delta)}, delta == null ? `${compared} 비교할 호가가 없어요.` :
+    delta === 0 ? `${compared} 같아요` : `${when}보다 ${money(delta)} ${delta > 0 ? "올랐어요" : "내렸어요"}`));
+  quote.append(el("p", {class:"meta"}, gap == null ? "최근 90일 실거래가 없어요." :
+    `실거래 90일 중앙값 ${price(median)}` + (gap === 0 ? "과 같아요." : `보다 ${money(gap)} ${gap > 0 ? "높아요" : "낮아요"}.`)));
+  if (info) {
+    const tags = el("div", {class:"features"});
+    const labels = features(info);
+    if (!info.tenant) labels.push("세 낀 매물 표시 없음");
+    labels.forEach((label) => tags.append(el("span", {class:"tag"}, label)));
+    section.append(tags);
+    const record = [confirmation(info, today) || "확인일 없음", info.agents ? `중개사 ${info.agents}곳` : "중개사 수 미상",
+      `같은 값으로 ${info.days}일째 기록`];
+    section.append(el("p", {}, record.join(" · ")));
+    const ties = info.ties > 1 ? `최저가 ${info.ties}건 중 ${info.confirmedDays == null ? "한 집" : "가장 최근에 확인한 집"}의 정보예요.` :
+      info.nextGap != null ? `이 가격은 한 건이고 다음 매물은 ${money(info.nextGap)} 더 비싸요.` : "매물이 한 건뿐이에요.";
+    section.append(el("p", {class:"meta"}, ties));
+  } else {
+    section.append(el("p", {class:"meta"}, "이 기록에는 층과 향, 확인일 같은 매물 정보가 없어요."));
+  }
+  const lows = (b.lows || b.prices || []).slice(0, 5);
+  const ladder = el("section", {class:"ladder"});
+  const title = el("div", {class:"sectionhead"});
+  title.append(el("h4", {}, "가장 싼 매물 5건"));
+  const higher = info?.higherGap;
+  const spacing = info?.ties > 1 ? (higher ? `다음 가격은 ${money(higher)} 더 비싸요.` : "모두 같은 가격이에요.") : "";
+  title.append(el("span", {class:"meta"}, spacing));
+  ladder.append(title);
+  if (lows.length) {
+    const ol = el("ol");
+    lows.forEach((p, i) => {
+      const li = el("li"), diff = p - lows[i - 1];
+      li.append(el("b", {}, price(p)), el("small", {}, !i ? "최저가" : diff ? "+" + money(diff) : "같은 값"));
+      ol.append(li);
+    });
+    ladder.append(ol);
+    if (lows.length > 1) ladder.append(el("p", {class:"meta"}, "바로 앞 매물과의 차이예요."));
+  } else ladder.append(el("p", {class:"meta"}, "매물별 가격 기록이 없어요."));
+  if (info) {
+    const how = el("details", {class:"tv"});
+    how.append(el("summary", {}, "매물은 어떻게 셌나요?"),
+      el("p", {class:"meta"}, "같은 집으로 보이는 광고는 한 건으로 묶어요. 저층 표시가 있거나 3층 이하인 집과 설명에 세를 안고 판다고 적힌 집은 일반 매물에서 빼요. 세입자 유무와 입주일은 중개사에게 확인해 주세요."),
+      el("p", {class:"meta"}, "같은 집이 같은 값으로 연속해서 기록된 날만 세요. 매물 번호가 바뀌면 동과 층, 면적, 향이 일치할 때만 이어서 세요. 층을 정확히 모르면 매물 번호가 같아야 해요."));
+    ladder.append(how);
+  }
+  panel.append(ladder);
+}
+
+function renderAskHistory(panel, w) {
+  const points = asksOf(w).filter((a) => a.date >= startDate());
+  if (points.length < 2) return;
+  const rows = points.slice().reverse().map((a) => {
+    const b = askBase(a), median = tradeMedian(w, a.date);
+    const gap = b?.min != null && median != null ? b.min - median : null;
+    return {cells:[md(a.date), price(b?.min), b ? b.n + "건" : a.src === "kb" ? "구분 없음" : "0건",
+      price(median), gap == null ? "비교 없음" : sign(gap) + money(gap)]};
+  });
+  const history = tableView("날짜별 최저호가와 매물 수", ["기록일", "최저호가", "매물 수", "실거래 90일 중앙값", "호가 − 실거래"], rows, [1,2,3,4]);
+  history.append(el("p", {class:"meta"}, "각 기록일까지 90일간의 계약을 현재 신고 자료로 다시 계산했어요. 늦게 신고한 거래가 있으면 과거 값도 달라져요."));
+  panel.append(history);
+}
+
+
 function renderDetail(panel, w, c) {
   const d = state.data;
   const color = slotVar(c.slot);
+  renderOffer(panel, w, c);
   const h = el("div", { class: "head2" });
-  h.append(segment("기간", periodOptions(), state.months,
+  h.append(el("h4", {}, "최저호가와 실거래 추이"), segment("기간", periodOptions(), state.months,
     (v) => { state.months = v; remember("months", v); render(); }));
-  if (hasSplit(w)) h.append(segment("호가 기준", ASK_MODES, state.askMode,
-    (v) => { state.askMode = v; remember("askMode", v); render(); }));
   panel.append(h);
+  renderAskHistory(panel, w);
   if (w.configured) renderFilters(panel, w, c);
   const flt = tradeFilter(c);
   const start = startDate();
@@ -1107,29 +1425,23 @@ function renderDetail(panel, w, c) {
   if (flt.active) {
     const noDong = flt.dongs.size ? inPeriod.filter((t) => !t.dong).length : 0;
     panel.append(el("p", { class: "fnote" }, `선택 조건에 맞는 거래 ${trades.length}건 / 기간 전체 ${inPeriod.length}건.` +
-      (noDong ? ` 동 정보가 없는 거래 ${noDong}건(대부분 등기 전)은 동을 고르면 빠집니다.` : "")));
+      (noDong ? ` 동 정보가 없는 거래 ${noDong}건(대부분 등기 전)은 동을 고르면 빠져요.` : "")));
   }
   const good = trades.filter((t) => !t.cancelled && !t.direct && !t.suspect);
   const nSus = trades.filter((t) => t.suspect && !t.cancelled).length;
   let lead;
-  if (!w.configured) lead = "단지명이 아직 정해지지 않아 거래를 연결하지 못했습니다.";
+  if (!w.configured) lead = "단지명이 아직 정해지지 않아 거래를 연결하지 못했어요.";
   else if (good.length) lead = `기간 내 유효 거래 ${good.length}건, 최저 ${eok(Math.min(...good.map((t) => t.price)))} · 최고 ${eok(Math.max(...good.map((t) => t.price)))}.` +
-    (nSus ? ` 중복 의심 ${nSus}건은 계산에서 뺐습니다.` : "") + " 최근 30일은 신고가 아직 다 들어오지 않았습니다.";
-  else lead = flt.active ? "선택한 동·층 조건에 맞는 유효 거래가 없습니다." : "선택한 기간에 이 평형의 유효 거래가 없습니다.";
+    (nSus ? ` 중복 의심 ${nSus}건은 계산에서 뺐어요.` : "") + " 최근 30일은 신고가 아직 다 들어오지 않았어요.";
+  else lead = flt.active ? "선택한 동·층에 맞는 거래가 없어요." : "선택한 기간에 이 평형의 유효 거래가 없어요.";
   const nWait = trades.filter((t) => regState(t) === "wait").length;
-  if (nWait) lead += ` 등기 전 거래 ${nWait}건은 속이 빈 점입니다.`;
-  const ak = lastAsk(w);
-  if (!ak && state.askMode === "x" && hasSplit(w)) lead += " 최근 호가 기록에는 저층이나 세 낀 매물이 없습니다.";
-  if (ak) {
-    const v = askVal(ak), b = askBase(ak);
-    const scope = !ak.ex ? `매물 ${ak.n}건` : state.askMode === "f" ? `매물 ${ak.n}건 중 ${exText(ak)} 제외` : state.askMode === "x" ? `매물 ${ak.n}건 중 ${exText(ak)}만` : `매물 ${ak.n}건, ${exText(ak)} 포함`;
-    lead += ` ${ak.src === "kb" ? "KB 매물" : "호가 기록"}(${md(ak.date)}, ${scope}): 최저 ${eok(b.min)}` + (b.p10 != null ? ` · 하위10% ${eok(b.p10)}` : "") + (b.p25 != null ? ` · 하위25% ${eok(b.p25)}` : "") + ` · 중앙 ${eok(b.median)}`;
-    lead += w.median90 ? `. ${askName(ak)}가 실거래 90일 중앙값보다 ${Math.abs((v / w.median90 - 1) * 100).toFixed(1)}% ${v >= w.median90 ? "높습니다" : "낮습니다"}.` : ".";
-  }
+  if (nWait) lead += ` 등기 전 거래 ${nWait}건은 속이 빈 점이에요.`;
+  const pct = changePct(w);
+  if (pct != null) lead += pct === 0 ? " 실거래 중앙값은 직전 90일과 같아요." :
+    ` 실거래 90일 중앙값은 직전 90일보다 ${Math.abs(pct).toFixed(1)}% ${pct > 0 ? "올랐어요" : "내렸어요"}.`;
   const nl = nearestLine(w);
-  if (nl && w.configured) lead += nl.gap < 0 ? ` 가격선 ${eokShort(nl.line)}까지 ${eok(-nl.gap)} 남았습니다.` : ` 90일 중앙값이 가격선 ${eokShort(nl.line)} 아래입니다.`;
+  if (nl && w.configured) lead += nl.gap < 0 ? ` 가격선 ${eokShort(nl.line)}까지 ${eok(-nl.gap)} 남았어요.` : ` 90일 중앙값이 가격선 ${eokShort(nl.line)} 아래예요.`;
   panel.append(el("p", { class: "lead" }, lead));
-  renderKb(panel, c, w);
 
   const legend = el("div", { class: "legend" });
   legendItem(legend, [svgEl("circle", { cx: 8, cy: 6, r: 4, fill: color, "fill-opacity": 0.85 })], "등기 완료");
@@ -1283,6 +1595,7 @@ function renderDetail(panel, w, c) {
   }
 
   renderAskDist(panel, w, color);
+  renderKb(panel, c, w);
   const tv = tableView(`거래 목록 (${trades.length}건)`, ["계약일", "동", "층", "전용㎡", "거래가", "구분", "등기", "신고 확인"],
     trades.map((t) => ({
       dim: !(!t.cancelled && !t.direct && !t.suspect),
@@ -1302,9 +1615,9 @@ function renderCompare(root, d, region, type) {
     .filter((x) => x.w && x.w.configured);
   const panel = el("section", { class: "panel" });
   panel.append(el("h2", {}, `${region} ${type === "84" ? "주력" : "소형"} 평형 시세 흐름`));
-  panel.append(el("p", { class: "lead" }, "3개월 이동 중앙값입니다. 해제·직거래·중복 의심은 빼고, 거래가 2건 미만인 달은 비워 둡니다."));
+  panel.append(el("p", { class: "lead" }, "3개월 이동 중앙값이에요. 해제·직거래·중복 의심은 빼고, 거래가 2건 미만인 달은 비워 둬요."));
   root.append(panel);
-  if (!items.length) { panel.append(el("p", { class: "lead" }, "비교할 단지가 없습니다.")); return; }
+  if (!items.length) { panel.append(el("p", { class: "lead" }, "비교할 단지가 없어요.")); return; }
   const legend = el("div", { class: "legend" });
   items.forEach(({ c, w }) => legendItem(legend, [svgEl("line", { x1: 1, x2: 15, y1: 6, y2: 6, stroke: slotVar(c.slot), "stroke-width": 2, "stroke-linecap": "round" })],
     (c.favorite ? "★ " : "") + c.label + (w.areaLabel && w.areaLabel !== type + "㎡" ? ` (${w.areaLabel})` : "")));
@@ -1316,7 +1629,7 @@ function renderCompare(root, d, region, type) {
   const f = frame(box, 280, { t: 12, r: 16, b: 28, l: 52 });
   f.svg.setAttribute("aria-label", `${region} ${type}㎡ 이동 중앙값 추이`);
   const vals = items.flatMap(({ w }) => w.monthly.filter((m) => months.includes(m.ym) && m.rolling3 != null).map((m) => m.rolling3));
-  if (!vals.length) { box.append(el("p", { class: "lead" }, "표시할 값이 없습니다.")); return; }
+  if (!vals.length) { box.append(el("p", { class: "lead" }, "표시할 값이 없어요.")); return; }
   let yMin = Math.min(...vals), yMax = Math.max(...vals);
   const step = niceStep((yMax - yMin) || 10000, 5);
   yMin = Math.floor(yMin / step) * step - step / 2; yMax = Math.ceil(yMax / step) * step + step / 2;
@@ -1366,14 +1679,14 @@ function renderSupply(root, d) {
   const sp = d.supply || {};
   const panel = el("section", { class: "panel" });
   panel.append(el("h2", {}, "매매수급지수 (한국부동산원, 주간)"));
-  panel.append(el("p", { class: "lead" }, "100이 균형입니다. 100보다 낮으면 팔려는 사람이 더 많다는 뜻이고, 호가가 내려가기 쉬운 국면입니다. 매주 목요일 발표."));
+  panel.append(el("p", { class: "lead" }, "100이 균형이에요. 100보다 낮으면 팔려는 쪽이, 높으면 사려는 쪽이 더 많아요."));
   root.append(panel);
   const names = (sp.regions || []).filter((r) => (sp.series || {})[r] && sp.series[r].length > 1);
   if (!names.length) {
-    let msg = "아직 데이터가 없습니다.";
-    if (sp.status && sp.status.error) msg = "수집 실패: " + sp.status.error + " (data.go.kr에서 '한국부동산원_주간아파트동향' 활용신청이 필요할 수 있습니다)";
-    else if (sp.info && sp.info.rows && !(sp.info.detected || {}).value) msg = `받은 ${sp.info.rows}행에서 지수 열을 찾지 못했습니다. 열: ${sp.info.columns.join(", ")}`;
-    else if (sp.info && sp.info.rows) msg = `설정한 지역 이름이 데이터와 다릅니다. 데이터의 지역: ${(sp.info.regionsAvailable || []).slice(0, 30).join(", ")}`;
+    let msg = "아직 데이터가 없어요.";
+    if (sp.status && sp.status.error) msg = "수집 실패: " + sp.status.error + " (data.go.kr에서 '한국부동산원_주간아파트동향' 활용신청이 필요할 수 있어요)";
+    else if (sp.info && sp.info.rows && !(sp.info.detected || {}).value) msg = `받은 ${sp.info.rows}행에서 지수 열을 찾지 못했어요. 열: ${sp.info.columns.join(", ")}`;
+    else if (sp.info && sp.info.rows) msg = `설정한 지역 이름이 데이터와 달라요. 데이터의 지역: ${(sp.info.regionsAvailable || []).slice(0, 30).join(", ")}`;
     panel.append(el("p", { class: "lead" }, msg));
     return;
   }
@@ -1426,7 +1739,7 @@ function renderVolume(root, d) {
   const v = d.volume;
   const panel = el("section", { class: "panel" });
   panel.append(el("h2", {}, "시군구별 월간 거래량"));
-  panel.append(el("p", { class: "lead" }, "해제를 뺀 아파트 매매 건수입니다. 최근 두 달은 신고 기한(30일)이 남아 있어 아직 늘어납니다."));
+  panel.append(el("p", { class: "lead" }, "해제를 뺀 아파트 매매 건수예요. 최근 두 달은 신고가 끝나지 않아 건수가 더 늘 수 있어요."));
   const legend = el("div", { class: "legend" });
   v.districts.forEach((dd, i) => legendItem(legend, [svgEl("rect", { x: 1, y: 1, width: 10, height: 10, rx: 2, fill: slotVar(i) })], dd.name, 12));
   legendItem(legend, [svgEl("rect", { x: 1, y: 1, width: 10, height: 10, rx: 2, fill: "var(--muted-mark)", "fill-opacity": 0.35 })], "집계 중 (연한 색)", 12);
@@ -1435,7 +1748,7 @@ function renderVolume(root, d) {
   panel.append(box);
   root.append(panel);
 
-  const months = monthsWindow();
+  const months = monthsWindow().filter((m) => v.months.includes(m));
   const f = frame(box, 240, { t: 16, r: 8, b: 28, l: 44 });
   f.svg.setAttribute("aria-label", "시군구별 월간 거래량 막대");
   const at = (dd, ym) => v.counts[dd.lawd][v.months.indexOf(ym)];
@@ -1489,6 +1802,283 @@ function renderAlerts(root, d) {
   root.append(box);
 }
 
+/* ---------- S&P 500과 아파트 ---------- */
+const macroPct = v => v == null ? "자료 없음" : sign(v) + Math.abs(v).toFixed(Math.abs(v) < .05 ? 2 : 1) + "%";
+const macroR = ({r, n}) => (r == null ? "계산 불가" : "r " + r.toFixed(3)) + " · n " + n;
+const macroDate = t => t.replace("-", ".");
+const lagName = k => k === 0 ? "같은 달" : (k > 0 ? "S&P" : "아파트") + " " + Math.abs(k) + "개월 전";
+const macroNote = text => el("p", {class: "meta"}, text);
+function macroPanel(root, title, lead) {
+  const p = el("section", {class: "panel"});
+  const head = el("div", {class: "sectionhead"});
+  head.append(el("h2", {}, title));
+  p.append(head, el("p", {class: "lead"}, lead));
+  root.append(p);
+  return p;
+}
+function macroTable(panel, headers, rows, cls = "") {
+  const wrap = el("div", {class: "table-wrap " + cls}), table = el("table");
+  function row(cells, tag, selected) {
+    const tr = el("tr", {class: selected ? "selected" : ""});
+    cells.forEach((v, i) => {
+      const cell = el(tag, i ? {class: "num"} : {});
+      cell.append(v);
+      tr.append(cell);
+    });
+    return tr;
+  }
+  const head = el("thead"), body = el("tbody");
+  head.append(row(headers, "th"));
+  rows.forEach(r => body.append(row(r.cells, "td", r.selected)));
+  table.append(head, body);
+  wrap.append(table);
+  panel.append(wrap);
+}
+
+// 달 또는 시차 한 칸당 한 점. 빈 달과 통계표 경계에서는 아파트 선을 끊는다.
+function macroChart(panel, keys, lines, {percent = false, peak, boundary, resume, rolling = false} = {}) {
+  const legend = el("div", {class: "legend"}), box = el("div", {class: "chart"});
+  panel.append(legend, box);
+  const f = frame(box, 248, {l: 43, r: 58, t: 28, b: 28});
+  f.svg.setAttribute("aria-label", panel.querySelector("h2").textContent);
+  const {svg, m, iw, ih} = f, right = m.l + iw, bottom = m.t + ih;
+  const values = lines.flatMap(l => keys.map(k => l.data[k])).filter(Number.isFinite);
+  const low = Math.min(0, ...values), high = Math.max(0, ...values);
+  const step = rolling ? .5 : niceStep(high - low || 1, 6);
+  const lo = rolling ? -1 : Math.floor(low / step) * step;
+  const hi = rolling ? 1 : Math.max(lo + step, Math.ceil(high / step) * step);
+  const x = i => m.l + i / Math.max(1, keys.length - 1) * iw;
+  const y = v => bottom - (v - lo) / (hi - lo) * ih;
+  const text = (px, py, value, anchor = "middle", bold = false) => {
+    const t = svgEl("text", {x: px, y: py, "text-anchor": anchor, "font-size": 11,
+      "font-weight": bold ? 600 : 400, fill: bold ? "var(--text-primary)" : "var(--text-secondary)"});
+    t.textContent = value;
+    svg.append(t);
+  };
+  const band = (a, b) => svg.append(svgEl("rect", {x: a, y: m.t, width: b-a, height: ih, fill: "var(--band)"}));
+  const rule = px => svg.append(svgEl("line", {x1: px, x2: px, y1: m.t-4, y2: bottom,
+    stroke: "var(--text-tertiary)", "stroke-dasharray": "3 3"}));
+  if (peak) {
+    const zero = x(keys.indexOf(0));
+    band(m.l, zero);
+    rule(zero);
+    text((m.l+zero)/2, 15, "아파트가 먼저");
+    text((zero+right)/2, 15, "S&P가 먼저");
+    keys.forEach((k, i) => {
+      if (k % (iw < 500 ? 6 : 3) === 0) text(x(i), bottom+18, k > 0 ? "+"+k : k);
+    });
+  } else {
+    if (boundary && keys.includes(boundary)) {
+      const px = x(keys.indexOf(boundary));
+      band(px, resume && keys.includes(resume) ? x(keys.indexOf(resume)) : right);
+      rule(px);
+      text(px, 15, macroDate(boundary) + " 표 변경", "end");
+    }
+    const every = Math.ceil(keys.length / 12 / Math.max(1, Math.floor(iw/53)));
+    keys.forEach((k, i) => {
+      if (k.endsWith("-01") && +k.slice(0,4) % every === 0) text(x(i), bottom+18, k.slice(0,4));
+    });
+  }
+  yAxis(f, lo, hi, v => percent ? +v.toFixed(1) + "%" : (+v.toFixed(2)).toString(), step);
+  svg.append(svgEl("line", {x1: m.l, x2: right, y1: y(0), y2: y(0), stroke: "var(--muted-mark)"}));
+  const ends = [];
+  lines.forEach((l, j) => {
+    const stroke = slotVar(j), dash = j ? "5 3" : "none";
+    const style = {stroke, "stroke-width": 2, "stroke-dasharray": dash, fill: "none", "stroke-linejoin": "round"};
+    legendItem(legend, [svgEl("line", {...style, x1: 0, x2: 16, y1: 6, y2: 6})], l.name);
+    let d = "", move = true, last;
+    keys.forEach((k, i) => {
+      const v = l.data[k];
+      if (v == null) { move = true; return; }
+      if (l.split && k === resume) move = true;
+      d += (move ? "M" : "L") + x(i).toFixed(2) + "," + y(v).toFixed(2);
+      last = {px: x(i), py: y(v), label: l.short, stroke, dash};
+      if (l.split && k === resume) svg.append(svgEl("circle", {cx: x(i), cy: y(v), r: 3, fill: stroke}));
+      move = false;
+    });
+    svg.append(svgEl("path", {...style, d}));
+    if (last) ends.push(last);
+  });
+  ends.sort((a,b) => a.py - b.py);
+  ends.forEach((end, i) => {
+    const {px, py, label, stroke, dash} = end;
+    const ty = Math.max(i ? ends[i-1].ty+17 : m.t, Math.min(py, bottom - 17*(ends.length-i-1)));
+    end.ty = ty;
+    svg.append(svgEl("circle", {cx: px, cy: py, r: 3, fill: stroke}),
+      svgEl("line", {x1: px+2, x2: right+9, y1: py, y2: ty, stroke: "var(--text-tertiary)", "stroke-dasharray": dash}));
+    text(right+12, ty+4, label, "start", true);
+  });
+  if (peak) {
+    const px = x(keys.indexOf(peak.lag)), py = y(peak.r);
+    svg.append(svgEl("circle", {cx: px, cy: py, r: 4.5, stroke: "var(--surface-1)", "stroke-width": 1.5, fill: slotVar(0)}));
+    text(px, py < m.t+18 ? py+19 : py-9, (peak.lag > 0 ? "+" : "") + peak.lag + "개월", "middle", true);
+  }
+  const cross = svgEl("line", {y1: m.t, y2: bottom, stroke: "var(--text-tertiary)", visibility: "hidden"});
+  const hit = svgEl("rect", {x: m.l, y: m.t, width: iw, height: ih, fill: "transparent", tabindex: 0,
+    "aria-label": "좌우 방향키로 값을 확인해요"});
+  svg.append(cross, hit);
+  let index = peak ? keys.indexOf(peak.lag) : keys.length - 1;
+  function inspect(i, event) {
+    index = Math.max(0, Math.min(keys.length - 1, i));
+    const k = keys[index], rect = svg.getBoundingClientRect();
+    cross.setAttribute("x1", x(index)); cross.setAttribute("x2", x(index)); cross.setAttribute("visibility", "visible");
+    const anchor = event || {clientX: rect.left+x(index)*rect.width/f.width, clientY: rect.top+m.t};
+    showTip(anchor, peak ? lagName(k) : macroDate(k), lines.map((l,j) => ({
+      label: l.name, color: slotVar(j), value: l.data[k] == null ? "자료 없음" : percent ? macroPct(l.data[k]) :
+        macroR({r: l.data[k], n: rolling ? 36 : l.count[k]})
+    })));
+  }
+  const pointer = e => {
+    const rect = svg.getBoundingClientRect();
+    inspect(Math.round(((e.clientX-rect.left)*f.width/rect.width-m.l)/iw*(keys.length-1)), e);
+  };
+  const clear = () => { hideTip(); cross.setAttribute("visibility", "hidden"); };
+  hit.addEventListener("pointermove", pointer);
+  hit.addEventListener("pointerdown", pointer);
+  hit.addEventListener("pointerleave", clear);
+  hit.addEventListener("blur", clear);
+  hit.addEventListener("keydown", e => {
+    if (e.key === "Escape") clear();
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    e.preventDefault();
+    inspect(index + (e.key === "ArrowLeft" ? -1 : 1));
+  });
+}
+
+function renderMacro(root, data) {
+  const {region, unit, range} = macroState, market = data[unit], a = market.areas[region];
+  const [old, fresh] = a.segments, peak = a.peak;
+  const last = market.months.at(-1), stock = market.stock[last], dates = Object.keys(fresh.yoy);
+  const oldDates = Object.keys(old.yoy), end = oldDates.at(-1);
+  const unitName = unit === "usd" ? "달러" : "원화 환산";
+  const page = el("div", {class: "macro"}), intro = el("section", {class: "market"});
+  root.append(page);
+  page.append(intro);
+  if (!peak) { intro.append(macroNote("시차를 비교할 자료가 부족해요.")); return; }
+  const k = peak.lag, same = a.lags.find(v => v.lag === 0);
+  const timing = k === 0 ? "같은 달에" : (k > 0 ? "S&P가 " : "아파트가 ") + Math.abs(k) + "개월 앞설 때";
+  const stats = el("p", {class: "summary"}), latest = el("p", {class: "summary"});
+  stats.append(el("span", {}, "월별 " + macroR(peak)), el("span", {}, "매년 12월 " + macroR(peak.annual)));
+  function latestValue(name, value, date) {
+    const item = el("span");
+    item.append(el("b", {}, name + " " + macroPct(value)), el("small", {}, " (" + macroDate(date) + " 전년 대비)"));
+    latest.append(item);
+  }
+  latestValue("S&P 500", stock, last);
+  if (dates.length) latestValue(region + " 아파트", fresh.yoy[dates.at(-1)], dates.at(-1));
+  intro.append(macroNote(region + " 아파트 · S&P 500 " + unitName + " 기준 · " + macroDate(oldDates[0]) + "~" + macroDate(end)),
+    el("h2", {}, timing + " 상관이 가장 높았어요"),
+    stats, latest, macroNote("새 통계표에서 전년 대비 변화율을 볼 수 있는 기간은 " + dates.length + "개월이에요. 지금도 같은 시차로 움직이는지는 아직 알기 어려워요."));
+  const year = old.similar.find(v => v.months === 12);
+  if (year.n) intro.append(macroNote("이전 표에서 S&P 등락률이 지금과 비슷했던 " + year.n + "번 중 " + year.up +
+    "번은 1년 뒤 아파트 지수가 올랐어요. 변화율은 " + macroPct(year.min) + "에서 " + macroPct(year.max) + "까지였어요."));
+
+  const lag = macroPanel(page, "어느 쪽이 먼저 움직였나요?",
+    "왼쪽은 아파트가, 오른쪽은 S&P가 앞선 개월 수예요. 이전 표의 아파트 전년 대비 변화율을 기준으로 비교했어요.");
+  const lagLine = (name, short, rows) => ({name, short,
+    data: Object.fromEntries(rows.map((v,i) => [a.lags[i].lag, v.r])),
+    count: Object.fromEntries(rows.map((v,i) => [a.lags[i].lag, v.n]))});
+  macroChart(lag, a.lags.map(v => v.lag),
+    [lagLine("월별", "월별", a.lags), lagLine("매년 12월", "12월", a.lags.map(v => v.annual))], {peak});
+  lag.append(macroNote("같은 달은 " + macroR(same) + "예요. 상관계수 r은 +1에 가까울수록 같은 방향, −1에 가까울수록 반대 방향으로 움직여요. n은 비교한 쌍의 수예요."),
+    macroNote("아파트 지수는 변동이 완만해 이번 달 등락률과 지난달 등락률이 비슷해요(" + macroR(a.auto) + "). 전년 대비 변화율은 이웃한 달끼리 11개월이 겹쳐 독립적인 표본은 훨씬 적어요. 12월끼리 비교하면 기간이 겹치지 않아요."),
+    macroNote("여러 시차 중 가장 높은 값은 우연히 커질 수 있어요. 상관이 인과관계를 뜻하지는 않아요. 금리와 유동성이 두 시장에 함께 영향을 줄 수 있어요."));
+
+  const yoy = macroPanel(page, "1년 전보다 얼마나 달라졌나요?",
+    (unit === "krw" ? "S&P 월평균 종가에 월평균 원/달러 환율을 곱했어요." : "S&P는 월평균 종가로 계산했어요.") +
+    " 아파트는 매매가격지수를 썼어요. 이번 달 수치는 달라질 수 있어요.");
+  yoy.firstChild.append(segment("변화율 기간", [["all", "전체"], ["recent", "최근 5년"]], range, v => {
+    macroState.range = v; render();
+  }));
+  macroChart(yoy, range === "all" ? market.months : market.months.slice(-60), [
+    {name: "S&P 500 · " + unitName, short: "S&P", data: market.stock},
+    {name: region + " 아파트", short: region, data: {...old.yoy, ...fresh.yoy}, split: true}
+  ], {percent: true, boundary: data.boundary, resume: dates[0]});
+  yoy.append(macroNote("이전 표는 2021년 6월, 새 표는 2026년 1월이 100이에요. 각 표 안에서만 1년 전과 비교해요. 음영 구간은 새 표에 전년 값이 없어 아파트 선을 비웠어요."));
+  const notice = el("div", {class: "notice"});
+  notice.append(macroNote("통계표 연결 주의: 서로 다른 통계표(또는 같은 조사의 구·신 통계표)를 연결한 자료입니다. 지수개편·모집단 변경 등으로 통계표 간 정의가 상이할 수 있으므로 주의가 필요합니다."),
+    macroNote("이 통계는 조사연혁상 2016, 2019, 2025년 등 개편 이력이 있어 개편 전후는 정의·기준이 다를 수 있습니다"));
+  yoy.append(notice);
+
+  const trend = macroPanel(page, "시기에 따라 관계가 달라졌나요?",
+    "매달 그달까지 36개월의 상관을 구했어요. 시차는 이전 표 전체에서 고른 값으로 고정했어요. 새 표는 아직 36개월이 안 돼요.");
+  const rollingLines = [{name: "같은 달", short: "같은 달", data: a.rolling}];
+  if (k) rollingLines.push({name: lagName(k), short: (k > 0 ? "+" : "") + k + "개월", data: a.rollingLag});
+  macroChart(trend, Object.keys(a.rolling), rollingLines, {rolling: true});
+  trend.append(macroNote(macroDate(end) + "까지 36개월  ·  " +
+    rollingLines.map(l => l.name + " " + macroR({r: l.data[end], n: 36})).join("  /  ")));
+  const phaseTitle = el("div", {class: "sectionhead notice"});
+  phaseTitle.append(el("h3", {}, "주요 시기별 비교"));
+  trend.append(phaseTitle, macroNote("두 등락률은 해당 시기의 전년 대비 변화율 평균이에요. 상관은 " + lagName(k) + " 기준이에요. 12개월 미만은 표본 수만 표시해요."));
+  const phases = a.segments.flatMap((s,i) => s.regimes.map(v => {
+    const name = el("div", {}, v.name);
+    name.append(el("div", {class: "meta"}, (i ? "새 표 " : "이전 표 ") + macroDate(v.start) + "~" + macroDate(v.end)));
+    const corr = el("div", {}, v.shifted.r == null ? "보류" : "r " + v.shifted.r.toFixed(3));
+    corr.append(el("div", {class: "meta"}, "n " + v.shifted.n));
+    return {cells: [name, macroPct(v.stock), macroPct(v.apt), corr]};
+  }));
+  macroTable(trend, ["시기", "S&P", region, "상관"], phases, "phase");
+
+  const match = macroPanel(page, "S&P가 지금과 비슷했을 때는요?",
+    "S&P 전년 대비 변화율이 " + macroPct(stock) + "에서 ±" + data.band + "%p 안에 있던 달을 찾았어요. 그달부터 " + region + " 아파트 지수가 얼마나 변했는지 봐요.");
+  a.segments.forEach((s, i) => {
+    const heading = el("div", {class: "sectionhead"});
+    heading.append(el("h3", {}, i ? "새 표" : "이전 표"));
+    match.append(heading);
+    if (!s.similar.some(v => v.n)) { match.append(macroNote("비교할 수 있는 사례가 없어요.")); return; }
+    macroTable(match, ["기간", "상승/전체", "최저", "중앙값", "최고"], s.similar.map(v => ({
+      cells: [v.months + "개월 뒤", v.up + "/" + v.n, ...[v.min, v.median, v.max].map(x => x == null ? "·" : macroPct(x))]
+    })));
+  });
+  match.append(macroNote("기간별로 가장 이른 달부터 골랐어요. 6·12개월 뒤는 최소 1년, 18개월 뒤는 최소 18개월 간격을 뒀어요. 사례가 적을수록 한두 번의 움직임에 결과가 크게 달라져요."));
+
+  const falls = macroPanel(page, "S&P가 고점에서 15% 이상 내린 뒤에는요?",
+    "아파트 자료가 있는 시기부터 월평균이 이전 최고점보다 15% 이상 낮아진 첫 달을 봐요. 고점을 회복하기 전까지 한 번만 세요.");
+  market.cases.forEach(v => {
+    const h = el("div", {class: "sectionhead"});
+    h.append(el("h3", {}, macroDate(v.date) + "  ·  S&P " + macroPct(v.fall)), el("span", {class: "meta"}, v.table ? "새 표" : "이전 표"));
+    falls.append(h);
+    if (v.outcomes[region].every(x => x == null)) {
+      falls.append(macroNote("이후 아파트 지수가 아직 없어요."));
+      return;
+    }
+    macroTable(falls, ["지역", ...data.horizons.map(h => h + "개월 뒤")], data.regions.map(r => ({
+      selected: r === region, cells: [r, ...v.outcomes[r].map(macroPct)]
+    })));
+  });
+  falls.append(macroNote("각 시점의 아파트 지수를 하락한 첫 달과 비교했어요. 통계표가 바뀌는 기간은 계산하지 않아요."));
+
+  const trades = data.trades, local = trades.rows.filter(v => !["송파","강동"].includes(region) || v.region === region);
+  if (local.length) {
+    const p = macroPanel(page, "관심 단지의 실거래는 어땠나요?",
+      macroDate(trades.date) + " 주력 평형의 월별 중앙값이에요. 신고 중인 두 달을 빼고, 작년과 올해 같은 달에 각각 3건 이상 거래된 단지만 봐요.");
+    macroTable(p, ["단지", "작년", "올해", "변화율"], local.map(v => {
+      const name = el("div", {}, v.name);
+      name.append(el("div", {class: "meta"}, v.region + " " + v.area));
+      const price = m => {
+        const cell = el("div", {}, eok(m.median));
+        cell.append(el("div", {class: "meta"}, m.n + "건"));
+        return cell;
+      };
+      return {cells: [name, price(v.prev), price(v.last), macroPct(v.change)]};
+    }), "trades");
+    p.append(macroNote("층과 동에 따라 가격 차이가 커요. 이 거래는 지수와 상관 계산에 넣지 않았어요."));
+  }
+  const sources = el("section", {class: "sources"});
+  const link = (name, href) => el("a", {href, target: "_blank", rel: "noopener noreferrer"}, name);
+  const kosis = "https://kosis.kr/statHtml/statHtml.do?orgId=408&tblId=";
+  const fred = "https://fred.stlouisfed.org/series/";
+  const apt = el("p", {}, "국가통계포털 KOSIS, 한국부동산원 「전국주택가격동향조사」 유형별 매매가격지수 · ");
+  apt.append(link("이전 표", kosis+"DT_40803_N0001"), " · ", link("새 표", kosis+"DT_30404_B012"));
+  const sp = el("p", {}, "S&P 500 · ");
+  sp.append(link("Robert Shiller 공개 자료", "https://www.econ.yale.edu/~shiller/data.htm"), " (2016-11까지) · ",
+    link("FRED SP500", fred+"SP500"), " (2016-12부터)");
+  const fx = el("p", {}, "원/달러 환율 · ");
+  fx.append(link("FRED DEXKOUS", fred+"DEXKOUS"));
+  sources.append(apt, sp, fx, el("p", {}, "실거래 · 국토교통부 아파트 매매 실거래가"));
+  page.append(sources);
+}
+
 /* ---------- 조립 ---------- */
 function renderEmpty(root, msg, withHint) {
   const box = el("div", { class: "empty" });
@@ -1499,7 +2089,7 @@ function renderEmpty(root, msg, withHint) {
     const p = el("p");
     if (EMBEDDED) {
       p.append(document.createTextNode("GitHub 저장소의 Actions → daily-pages가 성공(초록 체크)한 뒤 다시 열어 보세요. 인증키는 Settings → Secrets and variables → Actions의 "),
-        el("code", {}, "MOLIT_SERVICE_KEY"), document.createTextNode(" 입니다."));
+        el("code", {}, "MOLIT_SERVICE_KEY"), document.createTextNode("예요."));
     } else {
       p.append(document.createTextNode("Mac mini에서 "), el("code", {}, "python3 -m aptwatch collect --months 24"),
         document.createTextNode(" 를 먼저 실행하세요."));
@@ -1513,10 +2103,11 @@ function render() {
   hideTip();
   app.replaceChildren();
   renderHeader(d);
-  if (!d.totalTrades) { renderEmpty(app, "아직 수집된 거래가 없습니다.", true); return; }
-  if (!d.complexes.length) { renderEmpty(app, "config.json에 관심 단지(complexes)가 없습니다."); return; }
   if (!d.regions.includes(state.region)) state.region = "전체";
   renderBar(app, d);
+  if (state.tab === "sp500") { renderMacro(app, d.sp500); return; }
+  if (!d.totalTrades && !allWatches().some(({w}) => asksOf(w).length)) { renderEmpty(app, "아직 수집된 거래가 없어요.", true); return; }
+  if (!d.complexes.length) { renderEmpty(app, "config.json에 관심 단지(complexes)가 없어요."); return; }
   if (state.tab === "list") { renderAlerts(app, d); renderList(app, d); }
   else if (state.tab === "recent") renderRecent(app, d);
   else {
@@ -1526,7 +2117,7 @@ function render() {
     if ((d.asksUnmatched || []).length) {
       const n = el("section", { class: "panel" });
       n.append(el("h2", {}, "연결되지 않은 호가 기록"));
-      n.append(el("p", { class: "lead" }, "익스텐션으로 저장했지만 관심 단지와 이름이 맞지 않은 기록입니다. 설정의 naver_ids에 단지번호를 넣으면 연결됩니다."));
+      n.append(el("p", { class: "lead" }, "익스텐션으로 저장했지만 관심 단지와 이름이 맞지 않은 기록이에요. 설정의 naver_ids에 단지번호를 넣으면 연결돼요."));
       n.append(tableView("목록", ["날짜", "단지번호", "네이버 단지명", "매물"], d.asksUnmatched.map((u) => ({ cells: [u.date, u.complexNo || "–", u.complexName || "–", String(u.articles)] })), [3]));
       n.lastChild.open = true;
       holder.append(n);
@@ -1558,17 +2149,18 @@ function render() {
     const r = get("region"); if (typeof r === "string") state.region = r;
     const t = get("type"); if (["all", "84", "59"].includes(t)) state.type = t;
     state.favOnly = get("favOnly") === true;
-    const tb = get("tab"); if (["list", "recent", "compare"].includes(tb)) state.tab = tb;
+    const tb = get("tab"); if (["list", "recent", "compare", "sp500"].includes(tb)) state.tab = tb;
   } catch (e) {}
   try {
     state.data = await load();
     if (EMBEDDED) applyLocalFavs(state.data);
+    if (!state.data.sp500 && state.tab === "sp500") state.tab = "list";
   } catch (e) {
-    renderEmpty(document.getElementById("app"), "데이터를 불러오지 못했습니다: " + e.message);
+    renderEmpty(document.getElementById("app"), "데이터를 불러오지 못했어요. " + e.message);
     return;
   }
   render();
-  kbListAuto();
+  if (state.tab !== "sp500") startKbList();
   let timer, lastW = document.querySelector(".wrap").clientWidth;
   new ResizeObserver((entries) => {
     const w = Math.round(entries[0].contentRect.width);
