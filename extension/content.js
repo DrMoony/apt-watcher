@@ -15,9 +15,10 @@
       state.articles.set(a.id, a);
     }
     if (arts.length && json && typeof json.isMoreData === "boolean") state.more = json.isMoreData;
-    const cx = AW.extractComplex(json);
-    if (cx) state.complexes[cx.no || urlNo || "?"] = cx.name;
-    if ((arts.length || cx) && state.samples.length < 8) {
+    // 지도 표시용 응답에는 주변 단지 이름이 들어 있어서 단지 이름으로 쓰지 않는다
+    const cx = /markers/.test(e.data.url) ? null : AW.extractComplex(json);
+    if (cx && (cx.no || /\/complexes\/(overview\/)?\d+/.test(e.data.url))) state.complexes[cx.no || urlNo || "?"] = cx.name;
+    if ((arts.length || cx) && state.samples.length < 8 && !/markers/.test(e.data.url)) {
       state.samples.push({ url: e.data.url.split("?")[0], body: AW.redact(json) });
     }
   });
@@ -26,7 +27,7 @@
     const no = complexNoFromUrl();
     const all = [...state.articles.values()];
     const mine = no ? all.filter((a) => a.complexNo === no) : all;
-    return { url: location.href.split("#")[0], complexNo: no, complexName: (no && state.complexes[no]) || Object.values(state.complexes)[0] || null,
+    return { url: location.href.split("#")[0], complexNo: no, complexName: no ? (state.complexes[no] || null) : (Object.values(state.complexes)[0] || null),
              articles: mine, otherCount: all.length - mine.length, samples: state.samples };
   }
 
@@ -48,11 +49,38 @@
       if (oy === "auto" || oy === "scroll") el.scrollTop = el.scrollHeight;
     }
   }
+  // "동일매물 묶기"가 켜져 있으면 같은 동 매물이 한 줄로 합쳐져 매물별 가격이 사라지므로 끈다
+  function ungroup() {
+    for (const lb of document.querySelectorAll("label")) {
+      if (!/동일매물\s*묶기/.test(lb.textContent)) continue;
+      const inp = (lb.htmlFor && document.getElementById(lb.htmlFor)) || lb.querySelector("input") || lb.previousElementSibling;
+      if (!inp || inp.type !== "checkbox") return "noinput";
+      if (!inp.checked) return "already";
+      lb.click();
+      return "off";
+    }
+    return "nolabel";
+  }
   async function runAuto() {
-    // 검색 주소로 열렸으면 단지 페이지로 넘어갈 때까지, 그다음 첫 목록이 올 때까지 기다린다 (합쳐서 최대 30초)
-    for (let i = 0; i < 60 && !(complexNoFromUrl() && state.articles.size); i++) await sleep(500);
+    const diag = {};
+    // 검색 주소로 열렸으면 단지 페이지로 넘어갈 때까지 기다린다 (최대 30초)
+    for (let i = 0; i < 60 && !complexNoFromUrl(); i++) await sleep(500);
+    const no = complexNoFromUrl();
+    // 검색으로 들어오면 전세·월세가 섞여 나오므로 매매만 보는 주소로 한 번 다시 연다
+    if (no && new URLSearchParams(location.search).get("b") !== "A1" && sessionStorage.getItem("aw-sale") !== no) {
+      sessionStorage.setItem("aw-sale", no);
+      location.replace(`/complexes/${no}?a=APT&b=A1&e=RETAIL`);
+      return;
+    }
+    diag.trade = new URLSearchParams(location.search).get("b");
+    for (let i = 0; i < 40 && !state.articles.size; i++) await sleep(500);
+    diag.group = ungroup();
+    if (diag.group === "off") {
+      state.articles.clear(); state.more = null;
+      for (let i = 0; i < 30 && !state.articles.size; i++) await sleep(500);
+    }
     let last = -1, still = 0, rounds = 0;
-    while (complexNoFromUrl() && state.articles.size && rounds < 120 && still < 4) {
+    while (complexNoFromUrl() && state.articles.size && rounds < 400 && still < 4) {
       scrollDown();
       await sleep(1200 + Math.random() * 900);
       const n = state.articles.size;
@@ -61,7 +89,7 @@
       if (state.more === false && still >= 1) break;
     }
     // complete: 네이버가 "더 없음"이라고 답했거나, 여러 번 내려도 늘지 않을 때
-    chrome.runtime.sendMessage({ type: "aw:autoDone", snap: snapshot(), complete: state.more === false || still >= 4, rounds });
+    chrome.runtime.sendMessage({ type: "aw:autoDone", snap: snapshot(), complete: state.more === false || still >= 4, rounds, diag });
   }
 
   if (/aw-run/.test(location.hash)) {

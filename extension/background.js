@@ -2,7 +2,7 @@
 // 서비스 워커는 언제든 꺼질 수 있어서 진행 상태를 chrome.storage에 두고, 단지 사이 간격과 시간 제한은 알람으로 건다.
 importScripts("parse.js", "store.js");
 
-const STEP_TIMEOUT_MIN = 3;   // 단지 하나에 이 시간을 넘기면 실패로 치고 넘어간다
+const STEP_TIMEOUT_MIN = 10;   // 단지 하나에 이 시간을 넘기면 실패로 치고 넘어간다
 const GAP_MIN = 0.5;          // 단지 사이 쉬는 시간 (여기에 0~30초를 더한다)
 const MAX_FAILS = 2;          // 연속으로 이만큼 실패하면 그날은 멈춘다 (네이버가 막았거나 화면이 바뀐 경우)
 const STALE_MS = 60 * 60e3;   // 한 시간 넘게 끝나지 않은 실행은 버린다
@@ -67,7 +67,7 @@ async function onDone(msg, tabId) {
   try {
     const cfg = await AWStore.settings();
     snap.complexNo = snap.complexNo || cur.no;
-    const n = await AWStore.saveSnapshot(snap, cfg, { auto: true, complete: !!msg.complete, watchId: cur.watchId });
+    const n = await AWStore.saveSnapshot(snap, cfg, { auto: true, complete: !!msg.complete, watchId: cur.watchId, diag: msg.diag || null });
     return settle(run, Object.assign(base, { ok: true, n, complete: !!msg.complete }));
   } catch (e) {
     return settle(run, Object.assign(base, { ok: false, reason: e.message, stop: e.status === 401 || e.status === 403 || e.status === 404 }));

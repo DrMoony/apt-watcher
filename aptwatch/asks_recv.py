@@ -11,6 +11,7 @@ import json
 import os
 import re
 import subprocess
+import urllib.request
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -88,8 +89,20 @@ class Receiver:
             if r.returncode != 0:
                 print("push 실패:", r.stderr.strip()[:300], flush=True)
                 return
-        r = run("gh", "workflow", "run", "pages.yml", "-R", self.dash_repo, "-f", "asks_only=true")
-        print("대시보드 갱신 요청:", "됨" if r.returncode == 0 else r.stderr.strip()[:300], flush=True)
+        # gh는 launchd 아래에서 키체인을 기다리다 멈출 수 있어서, push에 쓴 git 로그인으로 직접 요청한다.
+        # 실패해도 매일 07:40 정기 실행이 호가를 반영하므로 기록만 남긴다.
+        try:
+            cred = subprocess.run(["git", "credential", "fill"], input="protocol=https\nhost=github.com\n\n", cwd=self.repo,
+                                  env=dict(env, GIT_TERMINAL_PROMPT="0"), capture_output=True, text=True, timeout=30).stdout
+            token = next((ln[9:] for ln in cred.splitlines() if ln.startswith("password=")), "")
+            req = urllib.request.Request(
+                f"https://api.github.com/repos/{self.dash_repo}/actions/workflows/pages.yml/dispatches",
+                data=json.dumps({"ref": "main", "inputs": {"asks_only": "true"}}).encode(), method="POST",
+                headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "User-Agent": "aptwatch"})
+            with urllib.request.urlopen(req, timeout=30) as res:
+                print("대시보드 갱신 요청:", "됨" if res.status == 204 else res.status, flush=True)
+        except Exception as e:  # noqa: BLE001
+            print("대시보드 갱신 요청 실패(정기 실행이 반영함):", str(e)[:200], flush=True)
 
 
 def make_handler(rc: Receiver):
