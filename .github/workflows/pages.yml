@@ -120,6 +120,8 @@ jobs:
         run: |
           mkdir -p site
           python -m aptwatch export --out site/index.html
+          # macro/ 원자료는 export가 계산해 HTML에 넣는다. 분석이 빠진 파일은 배포하지 않는다.
+          grep -Eq '"sp500":[[:space:]]*\{' site/index.html
           printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
 
       - name: DB 저장 (data 브랜치)

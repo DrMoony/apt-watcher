@@ -173,6 +173,36 @@ footer { color: var(--text-tertiary); font-size: 12px; margin-top: 24px; }
 .tabs button { border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: var(--text-tertiary);
   padding: 6px 12px 6px 0; cursor: pointer; }
 .tabs button[aria-selected="true"] { color: var(--text-primary); }
+.tabs { flex-wrap: wrap; }
+.macro-controls { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.macro { word-break: keep-all; font-variant-numeric: tabular-nums; }
+.macro .market { padding: 12px 0 16px; margin-bottom: 16px; }
+.macro .market h2 { font-size: 20px; letter-spacing: -.025em; margin: 4px 0; }
+.macro .market b { white-space: nowrap; }
+.macro .sectionhead { justify-content: space-between; margin-bottom: 6px; }
+.macro .sectionhead h3 { font-size: 14px; }
+.macro .meta { margin: 6px 0; }
+.macro .panel > :last-child { margin-bottom: 0; }
+.macro .table-wrap + .sectionhead { margin-top: 18px; }
+.macro .selected { background: var(--accent-soft); font-weight: 600; }
+.macro .notice { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 12px; }
+.macro .chart { margin-bottom: 8px; }
+.macro .chart svg { touch-action: pan-y; }
+.macro .chart text[font-weight="600"] { paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; }
+.macro .summary { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+.macro .summary span { white-space: nowrap; }
+.macro .summary small { color: var(--text-secondary); font-size: 13px; }
+.macro a { color: var(--down-text); }
+.macro .sources { font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.macro .sources p { margin: 4px 0; }
+@media (max-width: 560px) {
+  .macro-controls { justify-content: space-between; gap: 4px; }
+  .macro-controls .seg button { padding: 6px 8px; }
+  .macro .market h2 { font-size: 18px; }
+  .macro :is(th, td) { font-size: 12px; padding: 7px 3px; }
+  .macro .phase td:first-child, .macro .trades td:first-child { white-space: normal; }
+  .tabs button { font-size: 14px; padding-right: 9px; }
+}
 .filters { display: flex; gap: 8px; align-items: center; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .filters::-webkit-scrollbar { display: none; }
 .filters > * { flex: none; }
@@ -346,6 +376,7 @@ small.down, .move.down { color: var(--down-text); }
 <script>
 const EMBEDDED = /*__APTWATCH_DATA__*/null;
 const NS = "http://www.w3.org/2000/svg";
+const macroState = { region: "서울", unit: "usd", range: "all" };
 const state = { data: null, watch: null, open: null, tab: "list", months: 12, region: "전체", type: "all", favOnly: false, recentN: 40, askMode: "all", order: "region" };
 
 /* ---------- 작은 도우미 ---------- */
@@ -482,6 +513,11 @@ function renderHeader(d) {
   document.getElementById("asof").textContent = "";
   const st = document.getElementById("status");
   st.replaceChildren();
+  st.removeAttribute("title");
+  if (state.tab === "sp500") {
+    document.getElementById("foot").textContent = "";
+    return;
+  }
   const f = d.fetch;
   const lr = f.lastRun ? md(f.lastRun) : "";
   let kind = "good", text = `${lr} 수집 정상`;
@@ -514,12 +550,26 @@ function chip(text, on, onClick, cls = "") {
 function renderBar(root, d) {
   const bar = el("div", { class: "bar" });
   const tabs = el("div", { class: "tabs", role: "tablist" });
-  [["list", "시세"], ["recent", "최근 거래"], ["compare", "비교"]].forEach(([k, t]) => {
+  [["list", "시세"], ["recent", "최근 거래"], ["compare", "비교"], ["sp500", "S&P와 아파트"]].forEach(([k, t]) => {
+    if (k === "sp500" && !d.sp500) return;
     const b = el("button", { type: "button", role: "tab", "aria-selected": String(state.tab === k) }, t);
-    b.addEventListener("click", () => { state.tab = k; remember("tab", k); render(); window.scrollTo({ top: 0 }); });
+    b.addEventListener("click", () => {
+      state.tab = k; remember("tab", k); render(); window.scrollTo({ top: 0 });
+      if (k !== "sp500") startKbList();
+    });
     tabs.append(b);
   });
   bar.append(tabs);
+  if (state.tab === "sp500") {
+    const controls = el("div", {class: "macro-controls"});
+    controls.append(segment("아파트 지역", d.sp500.regions.map(r => [r, r]), macroState.region,
+      r => { macroState.region = r; render(); }),
+      segment("S&P 500 기준", [["usd", "달러"], ["krw", "원화 환산"]], macroState.unit,
+        u => { macroState.unit = u; render(); }));
+    bar.append(controls);
+    root.append(bar);
+    return;
+  }
   const f = el("div", { class: "filters" });
   const fav = chip("", state.favOnly, () => { state.favOnly = !state.favOnly; remember("favOnly", state.favOnly); render(); }, "fav");
   fav.append(starIcon(state.favOnly), document.createTextNode("즐겨찾기"));
@@ -763,6 +813,12 @@ async function kbListLoad(c) {
   }
 }
 // 대시보드를 열면 즐겨찾기 단지만, 이 기기에서 오늘 아직 안 받은 것만 순서대로 받는다.
+let kbListStarted = false;
+function startKbList() {
+  if (kbListStarted) return;
+  kbListStarted = true;
+  kbListAuto();
+}
 async function kbListAuto() {
   const todo = state.data.complexes.filter((c) => c.favorite && c.kbId && c.watches.some((w) => w.configured && !kbListFresh(w)));
   if (!todo.length) return;
@@ -1056,8 +1112,7 @@ function frame(container, height, margin) {
   container.append(svg);
   return { svg, width, height, m: margin, iw: width - margin.l - margin.r, ih: height - margin.t - margin.b };
 }
-function yAxis(f, yMin, yMax, fmt) {
-  const step = niceStep(yMax - yMin, f.ih < 220 ? 4 : 5);
+function yAxis(f, yMin, yMax, fmt, step = niceStep(yMax - yMin, f.ih < 220 ? 4 : 5)) {
   const g = svgEl("g", { class: "grid" }), a = svgEl("g", { class: "axis" });
   for (let v = Math.ceil(yMin / step) * step; v <= yMax + 1e-9; v += step) {
     const y = f.m.t + f.ih - ((v - yMin) / (yMax - yMin)) * f.ih;
@@ -1747,6 +1802,283 @@ function renderAlerts(root, d) {
   root.append(box);
 }
 
+/* ---------- S&P 500과 아파트 ---------- */
+const macroPct = v => v == null ? "자료 없음" : sign(v) + Math.abs(v).toFixed(Math.abs(v) < .05 ? 2 : 1) + "%";
+const macroR = ({r, n}) => (r == null ? "계산 불가" : "r " + r.toFixed(3)) + " · n " + n;
+const macroDate = t => t.replace("-", ".");
+const lagName = k => k === 0 ? "같은 달" : (k > 0 ? "S&P" : "아파트") + " " + Math.abs(k) + "개월 전";
+const macroNote = text => el("p", {class: "meta"}, text);
+function macroPanel(root, title, lead) {
+  const p = el("section", {class: "panel"});
+  const head = el("div", {class: "sectionhead"});
+  head.append(el("h2", {}, title));
+  p.append(head, el("p", {class: "lead"}, lead));
+  root.append(p);
+  return p;
+}
+function macroTable(panel, headers, rows, cls = "") {
+  const wrap = el("div", {class: "table-wrap " + cls}), table = el("table");
+  function row(cells, tag, selected) {
+    const tr = el("tr", {class: selected ? "selected" : ""});
+    cells.forEach((v, i) => {
+      const cell = el(tag, i ? {class: "num"} : {});
+      cell.append(v);
+      tr.append(cell);
+    });
+    return tr;
+  }
+  const head = el("thead"), body = el("tbody");
+  head.append(row(headers, "th"));
+  rows.forEach(r => body.append(row(r.cells, "td", r.selected)));
+  table.append(head, body);
+  wrap.append(table);
+  panel.append(wrap);
+}
+
+// 달 또는 시차 한 칸당 한 점. 빈 달과 통계표 경계에서는 아파트 선을 끊는다.
+function macroChart(panel, keys, lines, {percent = false, peak, boundary, resume, rolling = false} = {}) {
+  const legend = el("div", {class: "legend"}), box = el("div", {class: "chart"});
+  panel.append(legend, box);
+  const f = frame(box, 248, {l: 43, r: 58, t: 28, b: 28});
+  f.svg.setAttribute("aria-label", panel.querySelector("h2").textContent);
+  const {svg, m, iw, ih} = f, right = m.l + iw, bottom = m.t + ih;
+  const values = lines.flatMap(l => keys.map(k => l.data[k])).filter(Number.isFinite);
+  const low = Math.min(0, ...values), high = Math.max(0, ...values);
+  const step = rolling ? .5 : niceStep(high - low || 1, 6);
+  const lo = rolling ? -1 : Math.floor(low / step) * step;
+  const hi = rolling ? 1 : Math.max(lo + step, Math.ceil(high / step) * step);
+  const x = i => m.l + i / Math.max(1, keys.length - 1) * iw;
+  const y = v => bottom - (v - lo) / (hi - lo) * ih;
+  const text = (px, py, value, anchor = "middle", bold = false) => {
+    const t = svgEl("text", {x: px, y: py, "text-anchor": anchor, "font-size": 11,
+      "font-weight": bold ? 600 : 400, fill: bold ? "var(--text-primary)" : "var(--text-secondary)"});
+    t.textContent = value;
+    svg.append(t);
+  };
+  const band = (a, b) => svg.append(svgEl("rect", {x: a, y: m.t, width: b-a, height: ih, fill: "var(--band)"}));
+  const rule = px => svg.append(svgEl("line", {x1: px, x2: px, y1: m.t-4, y2: bottom,
+    stroke: "var(--text-tertiary)", "stroke-dasharray": "3 3"}));
+  if (peak) {
+    const zero = x(keys.indexOf(0));
+    band(m.l, zero);
+    rule(zero);
+    text((m.l+zero)/2, 15, "아파트가 먼저");
+    text((zero+right)/2, 15, "S&P가 먼저");
+    keys.forEach((k, i) => {
+      if (k % (iw < 500 ? 6 : 3) === 0) text(x(i), bottom+18, k > 0 ? "+"+k : k);
+    });
+  } else {
+    if (boundary && keys.includes(boundary)) {
+      const px = x(keys.indexOf(boundary));
+      band(px, resume && keys.includes(resume) ? x(keys.indexOf(resume)) : right);
+      rule(px);
+      text(px, 15, macroDate(boundary) + " 표 변경", "end");
+    }
+    const every = Math.ceil(keys.length / 12 / Math.max(1, Math.floor(iw/53)));
+    keys.forEach((k, i) => {
+      if (k.endsWith("-01") && +k.slice(0,4) % every === 0) text(x(i), bottom+18, k.slice(0,4));
+    });
+  }
+  yAxis(f, lo, hi, v => percent ? +v.toFixed(1) + "%" : (+v.toFixed(2)).toString(), step);
+  svg.append(svgEl("line", {x1: m.l, x2: right, y1: y(0), y2: y(0), stroke: "var(--muted-mark)"}));
+  const ends = [];
+  lines.forEach((l, j) => {
+    const stroke = slotVar(j), dash = j ? "5 3" : "none";
+    const style = {stroke, "stroke-width": 2, "stroke-dasharray": dash, fill: "none", "stroke-linejoin": "round"};
+    legendItem(legend, [svgEl("line", {...style, x1: 0, x2: 16, y1: 6, y2: 6})], l.name);
+    let d = "", move = true, last;
+    keys.forEach((k, i) => {
+      const v = l.data[k];
+      if (v == null) { move = true; return; }
+      if (l.split && k === resume) move = true;
+      d += (move ? "M" : "L") + x(i).toFixed(2) + "," + y(v).toFixed(2);
+      last = {px: x(i), py: y(v), label: l.short, stroke, dash};
+      if (l.split && k === resume) svg.append(svgEl("circle", {cx: x(i), cy: y(v), r: 3, fill: stroke}));
+      move = false;
+    });
+    svg.append(svgEl("path", {...style, d}));
+    if (last) ends.push(last);
+  });
+  ends.sort((a,b) => a.py - b.py);
+  ends.forEach((end, i) => {
+    const {px, py, label, stroke, dash} = end;
+    const ty = Math.max(i ? ends[i-1].ty+17 : m.t, Math.min(py, bottom - 17*(ends.length-i-1)));
+    end.ty = ty;
+    svg.append(svgEl("circle", {cx: px, cy: py, r: 3, fill: stroke}),
+      svgEl("line", {x1: px+2, x2: right+9, y1: py, y2: ty, stroke: "var(--text-tertiary)", "stroke-dasharray": dash}));
+    text(right+12, ty+4, label, "start", true);
+  });
+  if (peak) {
+    const px = x(keys.indexOf(peak.lag)), py = y(peak.r);
+    svg.append(svgEl("circle", {cx: px, cy: py, r: 4.5, stroke: "var(--surface-1)", "stroke-width": 1.5, fill: slotVar(0)}));
+    text(px, py < m.t+18 ? py+19 : py-9, (peak.lag > 0 ? "+" : "") + peak.lag + "개월", "middle", true);
+  }
+  const cross = svgEl("line", {y1: m.t, y2: bottom, stroke: "var(--text-tertiary)", visibility: "hidden"});
+  const hit = svgEl("rect", {x: m.l, y: m.t, width: iw, height: ih, fill: "transparent", tabindex: 0,
+    "aria-label": "좌우 방향키로 값을 확인해요"});
+  svg.append(cross, hit);
+  let index = peak ? keys.indexOf(peak.lag) : keys.length - 1;
+  function inspect(i, event) {
+    index = Math.max(0, Math.min(keys.length - 1, i));
+    const k = keys[index], rect = svg.getBoundingClientRect();
+    cross.setAttribute("x1", x(index)); cross.setAttribute("x2", x(index)); cross.setAttribute("visibility", "visible");
+    const anchor = event || {clientX: rect.left+x(index)*rect.width/f.width, clientY: rect.top+m.t};
+    showTip(anchor, peak ? lagName(k) : macroDate(k), lines.map((l,j) => ({
+      label: l.name, color: slotVar(j), value: l.data[k] == null ? "자료 없음" : percent ? macroPct(l.data[k]) :
+        macroR({r: l.data[k], n: rolling ? 36 : l.count[k]})
+    })));
+  }
+  const pointer = e => {
+    const rect = svg.getBoundingClientRect();
+    inspect(Math.round(((e.clientX-rect.left)*f.width/rect.width-m.l)/iw*(keys.length-1)), e);
+  };
+  const clear = () => { hideTip(); cross.setAttribute("visibility", "hidden"); };
+  hit.addEventListener("pointermove", pointer);
+  hit.addEventListener("pointerdown", pointer);
+  hit.addEventListener("pointerleave", clear);
+  hit.addEventListener("blur", clear);
+  hit.addEventListener("keydown", e => {
+    if (e.key === "Escape") clear();
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    e.preventDefault();
+    inspect(index + (e.key === "ArrowLeft" ? -1 : 1));
+  });
+}
+
+function renderMacro(root, data) {
+  const {region, unit, range} = macroState, market = data[unit], a = market.areas[region];
+  const [old, fresh] = a.segments, peak = a.peak;
+  const last = market.months.at(-1), stock = market.stock[last], dates = Object.keys(fresh.yoy);
+  const oldDates = Object.keys(old.yoy), end = oldDates.at(-1);
+  const unitName = unit === "usd" ? "달러" : "원화 환산";
+  const page = el("div", {class: "macro"}), intro = el("section", {class: "market"});
+  root.append(page);
+  page.append(intro);
+  if (!peak) { intro.append(macroNote("시차를 비교할 자료가 부족해요.")); return; }
+  const k = peak.lag, same = a.lags.find(v => v.lag === 0);
+  const timing = k === 0 ? "같은 달에" : (k > 0 ? "S&P가 " : "아파트가 ") + Math.abs(k) + "개월 앞설 때";
+  const stats = el("p", {class: "summary"}), latest = el("p", {class: "summary"});
+  stats.append(el("span", {}, "월별 " + macroR(peak)), el("span", {}, "매년 12월 " + macroR(peak.annual)));
+  function latestValue(name, value, date) {
+    const item = el("span");
+    item.append(el("b", {}, name + " " + macroPct(value)), el("small", {}, " (" + macroDate(date) + " 전년 대비)"));
+    latest.append(item);
+  }
+  latestValue("S&P 500", stock, last);
+  if (dates.length) latestValue(region + " 아파트", fresh.yoy[dates.at(-1)], dates.at(-1));
+  intro.append(macroNote(region + " 아파트 · S&P 500 " + unitName + " 기준 · " + macroDate(oldDates[0]) + "~" + macroDate(end)),
+    el("h2", {}, timing + " 상관이 가장 높았어요"),
+    stats, latest, macroNote("새 통계표에서 전년 대비 변화율을 볼 수 있는 기간은 " + dates.length + "개월이에요. 지금도 같은 시차로 움직이는지는 아직 알기 어려워요."));
+  const year = old.similar.find(v => v.months === 12);
+  if (year.n) intro.append(macroNote("이전 표에서 S&P 등락률이 지금과 비슷했던 " + year.n + "번 중 " + year.up +
+    "번은 1년 뒤 아파트 지수가 올랐어요. 변화율은 " + macroPct(year.min) + "에서 " + macroPct(year.max) + "까지였어요."));
+
+  const lag = macroPanel(page, "어느 쪽이 먼저 움직였나요?",
+    "왼쪽은 아파트가, 오른쪽은 S&P가 앞선 개월 수예요. 이전 표의 아파트 전년 대비 변화율을 기준으로 비교했어요.");
+  const lagLine = (name, short, rows) => ({name, short,
+    data: Object.fromEntries(rows.map((v,i) => [a.lags[i].lag, v.r])),
+    count: Object.fromEntries(rows.map((v,i) => [a.lags[i].lag, v.n]))});
+  macroChart(lag, a.lags.map(v => v.lag),
+    [lagLine("월별", "월별", a.lags), lagLine("매년 12월", "12월", a.lags.map(v => v.annual))], {peak});
+  lag.append(macroNote("같은 달은 " + macroR(same) + "예요. 상관계수 r은 +1에 가까울수록 같은 방향, −1에 가까울수록 반대 방향으로 움직여요. n은 비교한 쌍의 수예요."),
+    macroNote("아파트 지수는 변동이 완만해 이번 달 등락률과 지난달 등락률이 비슷해요(" + macroR(a.auto) + "). 전년 대비 변화율은 이웃한 달끼리 11개월이 겹쳐 독립적인 표본은 훨씬 적어요. 12월끼리 비교하면 기간이 겹치지 않아요."),
+    macroNote("여러 시차 중 가장 높은 값은 우연히 커질 수 있어요. 상관이 인과관계를 뜻하지는 않아요. 금리와 유동성이 두 시장에 함께 영향을 줄 수 있어요."));
+
+  const yoy = macroPanel(page, "1년 전보다 얼마나 달라졌나요?",
+    (unit === "krw" ? "S&P 월평균 종가에 월평균 원/달러 환율을 곱했어요." : "S&P는 월평균 종가로 계산했어요.") +
+    " 아파트는 매매가격지수를 썼어요. 이번 달 수치는 달라질 수 있어요.");
+  yoy.firstChild.append(segment("변화율 기간", [["all", "전체"], ["recent", "최근 5년"]], range, v => {
+    macroState.range = v; render();
+  }));
+  macroChart(yoy, range === "all" ? market.months : market.months.slice(-60), [
+    {name: "S&P 500 · " + unitName, short: "S&P", data: market.stock},
+    {name: region + " 아파트", short: region, data: {...old.yoy, ...fresh.yoy}, split: true}
+  ], {percent: true, boundary: data.boundary, resume: dates[0]});
+  yoy.append(macroNote("이전 표는 2021년 6월, 새 표는 2026년 1월이 100이에요. 각 표 안에서만 1년 전과 비교해요. 음영 구간은 새 표에 전년 값이 없어 아파트 선을 비웠어요."));
+  const notice = el("div", {class: "notice"});
+  notice.append(macroNote("통계표 연결 주의: 서로 다른 통계표(또는 같은 조사의 구·신 통계표)를 연결한 자료입니다. 지수개편·모집단 변경 등으로 통계표 간 정의가 상이할 수 있으므로 주의가 필요합니다."),
+    macroNote("이 통계는 조사연혁상 2016, 2019, 2025년 등 개편 이력이 있어 개편 전후는 정의·기준이 다를 수 있습니다"));
+  yoy.append(notice);
+
+  const trend = macroPanel(page, "시기에 따라 관계가 달라졌나요?",
+    "매달 그달까지 36개월의 상관을 구했어요. 시차는 이전 표 전체에서 고른 값으로 고정했어요. 새 표는 아직 36개월이 안 돼요.");
+  const rollingLines = [{name: "같은 달", short: "같은 달", data: a.rolling}];
+  if (k) rollingLines.push({name: lagName(k), short: (k > 0 ? "+" : "") + k + "개월", data: a.rollingLag});
+  macroChart(trend, Object.keys(a.rolling), rollingLines, {rolling: true});
+  trend.append(macroNote(macroDate(end) + "까지 36개월  ·  " +
+    rollingLines.map(l => l.name + " " + macroR({r: l.data[end], n: 36})).join("  /  ")));
+  const phaseTitle = el("div", {class: "sectionhead notice"});
+  phaseTitle.append(el("h3", {}, "주요 시기별 비교"));
+  trend.append(phaseTitle, macroNote("두 등락률은 해당 시기의 전년 대비 변화율 평균이에요. 상관은 " + lagName(k) + " 기준이에요. 12개월 미만은 표본 수만 표시해요."));
+  const phases = a.segments.flatMap((s,i) => s.regimes.map(v => {
+    const name = el("div", {}, v.name);
+    name.append(el("div", {class: "meta"}, (i ? "새 표 " : "이전 표 ") + macroDate(v.start) + "~" + macroDate(v.end)));
+    const corr = el("div", {}, v.shifted.r == null ? "보류" : "r " + v.shifted.r.toFixed(3));
+    corr.append(el("div", {class: "meta"}, "n " + v.shifted.n));
+    return {cells: [name, macroPct(v.stock), macroPct(v.apt), corr]};
+  }));
+  macroTable(trend, ["시기", "S&P", region, "상관"], phases, "phase");
+
+  const match = macroPanel(page, "S&P가 지금과 비슷했을 때는요?",
+    "S&P 전년 대비 변화율이 " + macroPct(stock) + "에서 ±" + data.band + "%p 안에 있던 달을 찾았어요. 그달부터 " + region + " 아파트 지수가 얼마나 변했는지 봐요.");
+  a.segments.forEach((s, i) => {
+    const heading = el("div", {class: "sectionhead"});
+    heading.append(el("h3", {}, i ? "새 표" : "이전 표"));
+    match.append(heading);
+    if (!s.similar.some(v => v.n)) { match.append(macroNote("비교할 수 있는 사례가 없어요.")); return; }
+    macroTable(match, ["기간", "상승/전체", "최저", "중앙값", "최고"], s.similar.map(v => ({
+      cells: [v.months + "개월 뒤", v.up + "/" + v.n, ...[v.min, v.median, v.max].map(x => x == null ? "·" : macroPct(x))]
+    })));
+  });
+  match.append(macroNote("기간별로 가장 이른 달부터 골랐어요. 6·12개월 뒤는 최소 1년, 18개월 뒤는 최소 18개월 간격을 뒀어요. 사례가 적을수록 한두 번의 움직임에 결과가 크게 달라져요."));
+
+  const falls = macroPanel(page, "S&P가 고점에서 15% 이상 내린 뒤에는요?",
+    "아파트 자료가 있는 시기부터 월평균이 이전 최고점보다 15% 이상 낮아진 첫 달을 봐요. 고점을 회복하기 전까지 한 번만 세요.");
+  market.cases.forEach(v => {
+    const h = el("div", {class: "sectionhead"});
+    h.append(el("h3", {}, macroDate(v.date) + "  ·  S&P " + macroPct(v.fall)), el("span", {class: "meta"}, v.table ? "새 표" : "이전 표"));
+    falls.append(h);
+    if (v.outcomes[region].every(x => x == null)) {
+      falls.append(macroNote("이후 아파트 지수가 아직 없어요."));
+      return;
+    }
+    macroTable(falls, ["지역", ...data.horizons.map(h => h + "개월 뒤")], data.regions.map(r => ({
+      selected: r === region, cells: [r, ...v.outcomes[r].map(macroPct)]
+    })));
+  });
+  falls.append(macroNote("각 시점의 아파트 지수를 하락한 첫 달과 비교했어요. 통계표가 바뀌는 기간은 계산하지 않아요."));
+
+  const trades = data.trades, local = trades.rows.filter(v => !["송파","강동"].includes(region) || v.region === region);
+  if (local.length) {
+    const p = macroPanel(page, "관심 단지의 실거래는 어땠나요?",
+      macroDate(trades.date) + " 주력 평형의 월별 중앙값이에요. 신고 중인 두 달을 빼고, 작년과 올해 같은 달에 각각 3건 이상 거래된 단지만 봐요.");
+    macroTable(p, ["단지", "작년", "올해", "변화율"], local.map(v => {
+      const name = el("div", {}, v.name);
+      name.append(el("div", {class: "meta"}, v.region + " " + v.area));
+      const price = m => {
+        const cell = el("div", {}, eok(m.median));
+        cell.append(el("div", {class: "meta"}, m.n + "건"));
+        return cell;
+      };
+      return {cells: [name, price(v.prev), price(v.last), macroPct(v.change)]};
+    }), "trades");
+    p.append(macroNote("층과 동에 따라 가격 차이가 커요. 이 거래는 지수와 상관 계산에 넣지 않았어요."));
+  }
+  const sources = el("section", {class: "sources"});
+  const link = (name, href) => el("a", {href, target: "_blank", rel: "noopener noreferrer"}, name);
+  const kosis = "https://kosis.kr/statHtml/statHtml.do?orgId=408&tblId=";
+  const fred = "https://fred.stlouisfed.org/series/";
+  const apt = el("p", {}, "국가통계포털 KOSIS, 한국부동산원 「전국주택가격동향조사」 유형별 매매가격지수 · ");
+  apt.append(link("이전 표", kosis+"DT_40803_N0001"), " · ", link("새 표", kosis+"DT_30404_B012"));
+  const sp = el("p", {}, "S&P 500 · ");
+  sp.append(link("Robert Shiller 공개 자료", "https://www.econ.yale.edu/~shiller/data.htm"), " (2016-11까지) · ",
+    link("FRED SP500", fred+"SP500"), " (2016-12부터)");
+  const fx = el("p", {}, "원/달러 환율 · ");
+  fx.append(link("FRED DEXKOUS", fred+"DEXKOUS"));
+  sources.append(apt, sp, fx, el("p", {}, "실거래 · 국토교통부 아파트 매매 실거래가"));
+  page.append(sources);
+}
+
 /* ---------- 조립 ---------- */
 function renderEmpty(root, msg, withHint) {
   const box = el("div", { class: "empty" });
@@ -1771,10 +2103,11 @@ function render() {
   hideTip();
   app.replaceChildren();
   renderHeader(d);
-  if (!d.totalTrades && !allWatches().some(({w}) => asksOf(w).length)) { renderEmpty(app, "아직 수집된 거래가 없어요.", true); return; }
-  if (!d.complexes.length) { renderEmpty(app, "config.json에 관심 단지(complexes)가 없어요."); return; }
   if (!d.regions.includes(state.region)) state.region = "전체";
   renderBar(app, d);
+  if (state.tab === "sp500") { renderMacro(app, d.sp500); return; }
+  if (!d.totalTrades && !allWatches().some(({w}) => asksOf(w).length)) { renderEmpty(app, "아직 수집된 거래가 없어요.", true); return; }
+  if (!d.complexes.length) { renderEmpty(app, "config.json에 관심 단지(complexes)가 없어요."); return; }
   if (state.tab === "list") { renderAlerts(app, d); renderList(app, d); }
   else if (state.tab === "recent") renderRecent(app, d);
   else {
@@ -1816,17 +2149,18 @@ function render() {
     const r = get("region"); if (typeof r === "string") state.region = r;
     const t = get("type"); if (["all", "84", "59"].includes(t)) state.type = t;
     state.favOnly = get("favOnly") === true;
-    const tb = get("tab"); if (["list", "recent", "compare"].includes(tb)) state.tab = tb;
+    const tb = get("tab"); if (["list", "recent", "compare", "sp500"].includes(tb)) state.tab = tb;
   } catch (e) {}
   try {
     state.data = await load();
     if (EMBEDDED) applyLocalFavs(state.data);
+    if (!state.data.sp500 && state.tab === "sp500") state.tab = "list";
   } catch (e) {
     renderEmpty(document.getElementById("app"), "데이터를 불러오지 못했어요. " + e.message);
     return;
   }
   render();
-  kbListAuto();
+  if (state.tab !== "sp500") startKbList();
   let timer, lastW = document.querySelector(".wrap").clientWidth;
   new ResizeObserver((entries) => {
     const w = Math.round(entries[0].contentRect.width);

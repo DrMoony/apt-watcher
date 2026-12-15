@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from . import asks, db, reb, report
+from . import asks, db, macro, reb, report
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 HISTORY_MONTHS = 24          # 구별 거래량 막대 개수
@@ -159,6 +159,7 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
         "supply": supply_block(conn, cfg, today),
         # 추가 지표는 {label, unit, points: [[YYYY-MM-DD, 숫자], ...]} 형태로 넣는다.
         "macro": [],
+        "sp500": macro.build(today, complexes),
         "asksUnmatched": asks.unmatched(snaps, cfg_complexes)[-10:],
     }
 
