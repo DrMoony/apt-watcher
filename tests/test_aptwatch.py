@@ -427,6 +427,14 @@ class AskLowQuarterTest(unittest.TestCase):
         self.assertEqual(asks.low_avg([200000, 210000, 220000, 230000]), 200000)          # 4건 → 가장 싼 1건
         self.assertEqual(asks.low_avg([200000, 210000, 220000, 230000, 240000]), 205000)  # 5건 → 올림해서 2건 평균
 
+    def test_p10_needs_ten_listings(self):
+        from aptwatch import asks
+        self.assertIsNone(asks.p10(list(range(9))))
+        self.assertEqual(asks.p10([200000 + 10000 * i for i in range(11)]), 210000)   # 11건 → 둘째로 싼 값
+        arts = [{"price": 200000 + 10000 * i, "area": 84.9, "floor": str(10 + i), "dong": str(i)} for i in range(11)]
+        self.assertEqual(self._series(arts)["p10"], 210000)
+        self.assertIsNone(self._series(arts[:5])["p10"])
+
     def test_same_home_listed_by_several_agents(self):
         a = {"price": 240000, "area": 84.9, "floor": "12", "dong": "101동"}
         row = self._series([a, dict(a, price=242000), dict(a, price=260000),   # 2% 안쪽은 한 집, 26억은 같은 층의 다른 집
