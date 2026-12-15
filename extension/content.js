@@ -1,7 +1,7 @@
 // 페이지에서 넘어온 응답을 모아 두었다가, 팝업이 물으면 돌려준다.
 // 자동 기록 중에 열린 탭이면 매물 목록을 끝까지 내려 읽은 뒤 백그라운드에 넘긴다.
 (() => {
-  const state = { articles: new Map(), complexes: {}, samples: [], more: null };
+  const state = { articles: new Map(), complexes: {}, samples: [], more: null, markers: {} };
   const complexNoFromUrl = () => { const m = location.pathname.match(/complexes\/(\d+)/); return m ? m[1] : null; };
 
   window.addEventListener("message", (e) => {
@@ -9,6 +9,8 @@
     let json;
     try { json = JSON.parse(e.data.body); } catch (err) { return; }
     const urlNo = complexNoFromUrl();
+    // 지도에 뜬 단지 표시(이름→번호). 검색이 단지 화면으로 넘어가지 않을 때 번호를 찾는 데 쓴다
+    if (/markers/.test(e.data.url) && Array.isArray(json)) for (const m of json) if (m && m.markerId && m.complexName) state.markers[m.complexName] = String(m.markerId);
     const arts = AW.extractArticles(json);
     for (const a of arts) {
       a.complexNo = a.complexNo || urlNo;
@@ -28,7 +30,8 @@
     const all = [...state.articles.values()];
     const mine = no ? all.filter((a) => a.complexNo === no) : all;
     return { url: location.href.split("#")[0], complexNo: no, complexName: no ? (state.complexes[no] || null) : (Object.values(state.complexes)[0] || null),
-             articles: mine, otherCount: all.length - mine.length, samples: state.samples };
+             articles: mine, otherCount: all.length - mine.length, samples: state.samples,
+             nearby: Object.fromEntries(Object.entries(state.markers).slice(0, 80)) };
   }
 
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
@@ -61,10 +64,34 @@
     }
     return "nolabel";
   }
-  async function runAuto() {
+  const norm = (s) => String(s || "").replace(/\(.*?\)|\s/g, "");
+  async function runAuto(want, near) {
     const diag = {};
-    // 검색 주소로 열렸으면 단지 페이지로 넘어갈 때까지 기다린다 (최대 30초)
-    for (let i = 0; i < 60 && !complexNoFromUrl(); i++) await sleep(500);
+    const names = (want || []).map(norm).filter(Boolean);
+    const bare = names.map((n) => n.replace(/^.+동(?=.{3,})/, ""));  // "잠실동트리지움" → "트리지움"
+    const markerHit = () => { const ks = Object.keys(state.markers); return ks.find((n) => names.includes(norm(n)) || bare.includes(norm(n))) || ks.find((n) => !/\(/.test(n) && bare.some((b) => b.length >= 3 && norm(n).endsWith(b))); };
+    const go = (no) => { sessionStorage.setItem("aw-marker", "1"); location.replace(`/complexes/${no}?a=APT&b=A1&e=RETAIL`); };
+    const nears = Array.isArray(near) ? near : near ? [near] : [];
+    const hop = (i) => { sessionStorage.setItem("aw-near", String(i + 1)); location.replace(`/complexes/${nears[i]}?a=APT&b=A1&e=RETAIL`); };
+    const hops = +sessionStorage.getItem("aw-near") || 0;
+    if (hops && !sessionStorage.getItem("aw-marker")) {
+      // 이웃 단지 화면에 와 있다: 지도에 뜬 단지 표시에서 찾던 단지를 고르고, 없으면 다음 이웃으로 간다
+      for (let i = 0; i < 24 && !markerHit(); i++) await sleep(500);
+      const hit = markerHit();
+      if (hit) return go(state.markers[hit]);
+      if (hops < nears.length) return hop(hops);
+      chrome.runtime.sendMessage({ type: "aw:autoDone", snap: Object.assign(snapshot(), { complexNo: null, articles: [] }), complete: false, rounds: 0, diag: { markers: Object.keys(state.markers).slice(0, 40) } });
+      return;
+    }
+    // 검색 주소로 열렸으면 단지 페이지로 넘어갈 때까지 기다린다 (최대 20초)
+    for (let i = 0; i < 40 && !complexNoFromUrl(); i++) await sleep(500);
+    if (!complexNoFromUrl() && !sessionStorage.getItem("aw-marker")) {
+      // 넘어가지 않았으면 지도에 뜬 단지 표시에서 이름이 같은 곳을 찾아 연다
+      const hit = markerHit();
+      if (hit) return go(state.markers[hit]);
+      if (nears.length) return hop(0);
+      diag.markers = Object.keys(state.markers).slice(0, 40);
+    }
     const no = complexNoFromUrl();
     // 검색으로 들어오면 전세·월세가 섞여 나오므로 매매만 보는 주소로 한 번 다시 연다
     if (no && new URLSearchParams(location.search).get("b") !== "A1" && sessionStorage.getItem("aw-sale") !== no) {
@@ -96,6 +123,6 @@
     // 맥미니의 예약 작업이 이 주소를 열어 자동 기록을 시작시킨다
     chrome.runtime.sendMessage({ type: "aw:start", source: "schedule", closeTab: true });
   } else {
-    chrome.runtime.sendMessage({ type: "aw:role" }, (r) => { if (!chrome.runtime.lastError && r && r.auto) runAuto(); });
+    chrome.runtime.sendMessage({ type: "aw:role" }, (r) => { if (!chrome.runtime.lastError && r && r.auto) runAuto(r.want, r.near); });
   }
 })();

@@ -474,10 +474,12 @@ class AsksReceiverTest(unittest.TestCase):
             art = {"id": "1", "price": 250000, "area": 84.9, "floor": "12"}
             r = rc.save({"complexNo": "111515", "complexName": "헬리오시티", "watchId": "helio", "articles": [art]})
             self.assertEqual((r["n"], r["remembered"]), (1, True))
-            # 이름이 다르면 저장은 하되 번호는 기억하지 않는다 (검색이 엉뚱한 단지로 간 경우)
-            r = rc.save({"complexNo": "999", "complexName": "전혀다른아파트", "watchId": "ath", "articles": [art]})
-            self.assertEqual((r["remembered"], r["nameOk"]), (False, False))
-            self.assertEqual(asks.load_ids(rc.root), {"helio": {"no": "111515", "name": "헬리오시티"}})
+            # 이름이 다르면 저장하지 않는다 (엉뚱한 단지로 간 경우). 지도에 같이 뜬 관심 단지 번호는 기억한다
+            with self.assertRaises(ValueError):
+                rc.save({"complexNo": "999", "complexName": "전혀다른아파트", "watchId": "ath", "articles": [art],
+                         "nearby": {"올림픽선수기자촌": "634", "헬리오시티상가": "5"}})
+            self.assertEqual(asks.load_ids(rc.root), {"helio": {"no": "111515", "name": "헬리오시티"}, "ath": {"no": "634", "name": "올림픽선수기자촌"}})
+            self.assertEqual(sum(1 for _ in rc.root.rglob("999-*.json")), 0)
             self.assertEqual(asks_recv.watch_list(self.CFG, asks.load_ids(rc.root))[0]["no"], "111515")
             with self.assertRaises(ValueError):
                 rc.save({"complexNo": "../x", "articles": [art]})
@@ -486,10 +488,10 @@ class AsksReceiverTest(unittest.TestCase):
             # 기억한 번호로 대시보드가 연결하고, 기억 파일·결과 파일은 호가 기록으로 읽지 않는다
             rc.done({"results": []})
             snaps = asks.load_snapshots(rc.root)
-            self.assertEqual(len(snaps), 2)
+            self.assertEqual(len(snaps), 1)
             cx = asks.with_ids(self.CFG["complexes"], rc.root)
             self.assertEqual(cx[0]["naver_ids"], ["111515"])
-            self.assertTrue(asks.matches(snaps[0], cx[0]) or asks.matches(snaps[1], cx[0]))
+            self.assertTrue(asks.matches(snaps[0], cx[0]))
 
     def test_http_requires_extension_header(self):
         import json as _json, tempfile, threading, urllib.error, urllib.request

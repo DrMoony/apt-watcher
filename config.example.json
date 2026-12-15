@@ -20,7 +20,7 @@
     {"id": "parkrio", "kb_id": 15616, "label": "파크리오", "region": "잠실", "lawd_cd": "11710", "apt_names": ["파크리오"]},
     {"id": "els", "kb_id": 15617, "label": "잠실엘스", "region": "잠실", "lawd_cd": "11710", "apt_names": ["잠실엘스"]},
     {"id": "ricenz", "kb_id": 15524, "label": "리센츠", "region": "잠실", "lawd_cd": "11710", "apt_names": ["리센츠"]},
-    {"id": "trizium", "kb_id": 14988, "label": "트리지움", "region": "잠실", "lawd_cd": "11710", "apt_names": ["트리지움"]},
+    {"id": "trizium", "kb_id": 14988, "label": "트리지움", "naver_query": "잠실동 트리지움", "region": "잠실", "lawd_cd": "11710", "apt_names": ["트리지움"]},
     {"id": "jamsil-raemian-ipark", "label": "잠실래미안아이파크", "region": "잠실", "lawd_cd": "11710", "apt_names": ["잠실래미안아이파크"]},
     {"id": "misa-paragon", "kb_id": 42252, "label": "미사역파라곤", "region": "미사", "lawd_cd": "41450", "apt_names": ["미사역파라곤"], "types": ["84"], "areas": {"84": {"min": 102.0, "max": 104.0, "label": "103㎡"}}, "_note": "전용 103·108·117㎡만 있음. 거래가 가장 많은 103㎡를 주력 평형으로 봄"},
     {"id": "misa-hoban", "kb_id": 37781, "label": "미사역호반써밋", "region": "미사", "lawd_cd": "41450", "apt_names": ["미사역호반써밋"], "_note": "망월동 1127. 전용 99~100㎡가 대부분", "types": ["84"], "areas": {"84": {"min": 99.0, "max": 100.5, "label": "100㎡"}}}

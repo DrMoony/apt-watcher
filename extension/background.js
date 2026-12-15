@@ -42,7 +42,7 @@ async function step() {
   } else if (prevTab != null) {
     chrome.tabs.remove(prevTab).catch(() => {});
   }
-  run.current = { no: c.no ? String(c.no) : null, name: c.name || null, watchId: c.id || null, tabId, startedAt: Date.now() };
+  run.current = { no: c.no ? String(c.no) : null, name: c.name || null, query: c.query || null, near: c.near || null, watchId: c.id || null, tabId, startedAt: Date.now() };
   await set({ run });
   chrome.alarms.create("aw-timeout", { delayInMinutes: STEP_TIMEOUT_MIN });
 }
@@ -50,7 +50,7 @@ async function step() {
 async function settle(run, result) {
   chrome.alarms.clear("aw-timeout");
   run.results.push(result);
-  run.fails = result.ok ? 0 : run.fails + 1;
+  run.fails = result.ok ? 0 : result.soft ? run.fails : run.fails + 1; // 번호를 못 찾은 것은 막힌 것이 아니므로 세지 않는다
   run.current = Object.assign({}, run.current, { done: true });
   await set({ run });
   if (result.stop) return finish(run);
@@ -62,12 +62,12 @@ async function onDone(msg, tabId) {
   if (!run || !run.active || !run.current || run.current.tabId !== tabId || run.current.done) return;
   const cur = run.current, snap = msg.snap || {}, arts = snap.articles || [];
   const base = { no: cur.no || snap.complexNo || null, name: cur.name || snap.complexName, naverName: snap.complexName || null };
-  if (!cur.no && !snap.complexNo) return settle(run, Object.assign(base, { ok: false, reason: "검색으로 단지 페이지를 찾지 못했습니다" }));
+  if (!cur.no && !snap.complexNo) return settle(run, Object.assign(base, { ok: false, soft: true, reason: "검색으로 단지 페이지를 찾지 못했습니다", diag: msg.diag || null }));
   if (!arts.length) return settle(run, Object.assign(base, { ok: false, reason: "매물을 읽지 못했습니다" }));
   try {
     const cfg = await AWStore.settings();
     snap.complexNo = snap.complexNo || cur.no;
-    const n = await AWStore.saveSnapshot(snap, cfg, { auto: true, complete: !!msg.complete, watchId: cur.watchId, diag: msg.diag || null });
+    const n = await AWStore.saveSnapshot(snap, cfg, { auto: true, complete: !!msg.complete, watchId: cur.watchId, diag: msg.diag || null, nearby: snap.nearby || null });
     return settle(run, Object.assign(base, { ok: true, n, complete: !!msg.complete }));
   } catch (e) {
     return settle(run, Object.assign(base, { ok: false, reason: e.message, stop: e.status === 401 || e.status === 403 || e.status === 404 }));
@@ -99,7 +99,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!msg || typeof msg.type !== "string") return false;
   const tabId = sender.tab && sender.tab.id;
   if (msg.type === "aw:role") {
-    getRun().then((run) => reply({ auto: !!(run && run.active && run.current && run.current.tabId === tabId && !run.current.done) }));
+    getRun().then((run) => { const on = !!(run && run.active && run.current && run.current.tabId === tabId && !run.current.done); reply({ auto: on, want: on ? [run.current.query, run.current.name].filter(Boolean) : [], near: on ? run.current.near || null : null }); });
     return true;
   }
   if (msg.type === "aw:start") {

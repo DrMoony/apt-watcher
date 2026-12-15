@@ -23,14 +23,28 @@ MAX_BODY = 6_000_000
 HEADER = "X-AW-Ext"  # 이 헤더가 있어야 쓴다. 일반 웹 페이지는 이 헤더를 붙인 요청을 보낼 수 없다 (CORS 사전 확인에서 막힘)
 
 
-def watch_list(cfg: Dict, ids: Dict) -> List[Dict]:
-    """기록할 단지. 단지번호를 아직 모르면 no 없이 검색어(query)만 준다."""
+def done_today(root: Path) -> set:
+    """오늘 이미 저장한 단지번호 (다시 돌릴 때 같은 단지를 또 읽지 않으려고)."""
+    d = root / dt.date.today().isoformat()
+    return {p.name.split("-")[0] for p in d.glob("*.json")} if d.is_dir() else set()
+
+
+def watch_list(cfg: Dict, ids: Dict, done: Optional[set] = None) -> List[Dict]:
+    """기록할 단지. 단지번호를 아직 모르면 no 없이 검색어(query)만 준다. done에 든 번호는 뺀다."""
     out = []
+    known = lambda c: [str(x) for x in c.get("naver_ids", [])] or ([ids[c["id"]]["no"]] if c["id"] in ids else [])  # noqa: E731
     for c in cfg.get("complexes", []):
-        nos = [str(x) for x in c.get("naver_ids", [])] or ([ids[c["id"]]["no"]] if c["id"] in ids else [])
+        nos = known(c)
         query = c.get("naver_query") or re.sub(r"\(.*?\)", "", c.get("label", "")).strip()
         for no in nos or [None]:
-            out.append({"id": c["id"], "name": c.get("label", ""), "no": no, "query": query})
+            if no and done and no in done:
+                continue
+            row = {"id": c["id"], "name": c.get("label", ""), "no": no, "query": query}
+            if not no:  # 검색이 안 될 때 지도에서 찾아볼 수 있게, 같은 지역에서 번호를 아는 단지를 모두 알려 준다
+                near = [known(o)[0] for o in cfg.get("complexes", []) if o is not c and o.get("region") == c.get("region") and known(o)]
+                if near:
+                    row["near"] = near
+            out.append(row)
     return out
 
 
@@ -56,17 +70,35 @@ class Receiver:
         now = dt.datetime.now()
         day = now.date().isoformat()
         payload["localDate"] = day
+        nearby = payload.pop("nearby", None) or {}
         with self.lock:
+            ids = asks.load_ids(self.root)
+            before = json.dumps(ids, sort_keys=True)
+            # 지도에 같이 뜬 주변 단지 가운데 이름이 똑같은 관심 단지가 있으면 그 번호도 기억한다
+            for o in self.cfg.get("complexes", []):
+                if o.get("naver_ids") or o["id"] in ids:
+                    continue
+                want = {report.norm_name(x) for x in [o.get("label", ""), o.get("naver_query", "")] + list(o.get("apt_names", []))} - {""}
+                hit = next((n for n in nearby if report.norm_name(n) in want), None)
+                if hit and str(nearby[hit]).isdigit():
+                    ids[o["id"]] = {"no": str(nearby[hit]), "name": hit}
+            c = next((c for c in self.cfg.get("complexes", []) if c["id"] == payload.get("watchId")), None)
+            good = c is None or name_ok(c, payload.get("complexName"))
+            remembered = False
+            if c and not c.get("naver_ids"):
+                if good:
+                    ids[c["id"]] = {"no": no, "name": payload.get("complexName")}
+                    remembered = True
+                elif ids.get(c["id"], {}).get("no") == no:
+                    del ids[c["id"]]  # 기억해 둔 번호가 다른 단지였다
+            if json.dumps(ids, sort_keys=True) != before:
+                self.root.mkdir(parents=True, exist_ok=True)
+                (self.root / asks.IDS_FILE).write_text(json.dumps(ids, ensure_ascii=False, indent=1), encoding="utf-8")
+            if not good:
+                raise ValueError(f"단지 이름이 다릅니다: {payload.get('complexName')}")
             d = self.root / day
             d.mkdir(parents=True, exist_ok=True)
             (d / f"{no}-{now:%H%M%S}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
-            remembered = False
-            c = next((c for c in self.cfg.get("complexes", []) if c["id"] == payload.get("watchId")), None)
-            if c and not c.get("naver_ids") and name_ok(c, payload.get("complexName")):
-                ids = asks.load_ids(self.root)
-                ids[c["id"]] = {"no": no, "name": payload.get("complexName")}
-                (self.root / asks.IDS_FILE).write_text(json.dumps(ids, ensure_ascii=False, indent=1), encoding="utf-8")
-                remembered = True
         return {"ok": True, "n": len(arts), "remembered": remembered, "nameOk": bool(c is None or name_ok(c, payload.get("complexName")))}
 
     def done(self, summary: Dict) -> None:
@@ -117,7 +149,7 @@ def make_handler(rc: Receiver):
 
         def do_GET(self):
             if self.path == "/watch":
-                return self._send(200, {"watch": watch_list(rc.cfg, asks.load_ids(rc.root))})
+                return self._send(200, {"watch": watch_list(rc.cfg, asks.load_ids(rc.root), done_today(rc.root))})
             self._send(404, {"error": "없는 주소"})
 
         def do_POST(self):
