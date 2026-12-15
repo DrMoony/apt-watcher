@@ -122,6 +122,17 @@ def p25(prices: List[float]) -> Optional[float]:
     return statistics.quantiles(sorted(prices), n=4, method="inclusive")[0]
 
 
+LOWS_KEPT = 5     # 가장 싼 매물 몇 건의 가격을 요약에 같이 싣는다 (가격만, 동·층·설명 없음)
+MIN_FOR_P10 = 10  # 매물이 이보다 적으면 하위 10% 지점은 최저가와 거의 같아서 내지 않는다
+
+
+def p10(prices: List[float]) -> Optional[float]:
+    """하위 10% 지점 가격 (선형 보간). 최저가 바로 위, 실제로 살 만한 가장 싼 매물대를 본다."""
+    if len(prices) < MIN_FOR_P10:
+        return None
+    return round(statistics.quantiles(sorted(prices), n=10, method="inclusive")[0])
+
+
 def low_avg(prices: List[float]) -> Optional[float]:
     """싼 쪽 25% 매물(올림)의 평균 가격."""
     if len(prices) < MIN_FOR_P25:
@@ -132,13 +143,13 @@ def low_avg(prices: List[float]) -> Optional[float]:
 
 def _summary(prices: List[float]) -> Dict:
     prices = sorted(prices)
-    return {"min": prices[0], "p25": p25(prices), "lowAvg": low_avg(prices),
-            "median": statistics.median(prices), "n": len(prices)}
+    return {"min": prices[0], "p10": p10(prices), "p25": p25(prices), "lowAvg": low_avg(prices),
+            "median": statistics.median(prices), "n": len(prices), "lows": prices[:LOWS_KEPT]}
 
 
 def watch_series(snaps: List[Dict], complex_cfg: Optional[Dict], w: report.Watch,
                  keep_prices: int = 2) -> List[Dict]:
-    """평형 하나의 날짜별 최저·하위25% 지점·싼 쪽 25% 평균·중앙 호가와 매물 수.
+    """평형 하나의 날짜별 최저·하위10% 지점·하위25% 지점·싼 쪽 25% 평균·중앙 호가와 매물 수.
 
     저층이나 세 낀 매물이 있으면 그것을 뺀 값도 `f`에 같이 넣고, 뺀 건수를 `ex`에 적는다.
     분포 그래프용 개별 가격(prices)은 최근 기록 하나와 그보다 4주 이상 앞선 기록 하나에만 넣는다
@@ -155,7 +166,7 @@ def watch_series(snaps: List[Dict], complex_cfg: Optional[Dict], w: report.Watch
                 and w.area_min <= float(a["area"]) <= w.area_max]
         arts = _dedupe(arts)
         if not arts:
-            out.append({"date": s["_date"], "min": None, "p25": None, "lowAvg": None, "median": None, "n": 0})
+            out.append({"date": s["_date"], "min": None, "p10": None, "p25": None, "lowAvg": None, "median": None, "n": 0})
             continue
         row = {"date": s["_date"], **_summary([a["price"] for a in arts])}
         row["_prices"] = sorted(a["price"] for a in arts)
