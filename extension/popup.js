@@ -1,70 +1,70 @@
 const app = document.getElementById("app");
 const el = (tag, attrs = {}, text) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
 const eok = (m) => (m / 10000).toFixed(2) + "억";
-const pad = (n) => String(n).padStart(2, "0");
-const localDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const localTime = (d) => `${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-// 호가 기록은 비공개 저장소(asks)에 쓰고, 공개 저장소(dash)에는 대시보드 다시 만들기만 요청한다.
-const ASKS_DEFAULT = "DrMoony/apt-watcher-asks", DASH_DEFAULT = "DrMoony/apt-watcher";
-const settings = () => new Promise((r) => chrome.storage.local.get({ token: "", repo: ASKS_DEFAULT, dash: DASH_DEFAULT, branch: "main", debug: true }, (v) => {
-  if (v.repo === DASH_DEFAULT) v.repo = ASKS_DEFAULT; // 예전 설정(공개 저장소에 저장)을 비공개 저장소로 옮김
-  r(v);
-}));
-async function requestRebuild(cfg) {
-  try {
-    const res = await fetch(`https://api.github.com/repos/${cfg.dash}/actions/workflows/pages.yml/dispatches`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
-      body: JSON.stringify({ ref: "main", inputs: { asks_only: true } }),
-    });
-    return res.status === 204;
-  } catch (e) { return false; }
-}
-
-function dedupe(articles) {
-  const seen = new Map();
-  for (const a of articles) { const k = [a.dong || "", a.floor || "", a.area || "", a.price].join("|"); if (!seen.has(k)) seen.set(k, a); }
-  return [...seen.values()];
-}
-function b64(str) {
-  const bytes = new TextEncoder().encode(str);
-  let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-}
+const dedupe = AW.dedupe;
+const hm = (ms) => { const d = new Date(ms); return `${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 
 async function save(snap, cfg, statusEl, btn) {
   btn.disabled = true; statusEl.className = "sub"; statusEl.textContent = "저장 중…";
-  const now = new Date();
-  const payload = {
-    version: 1, capturedAt: now.toISOString(), localDate: localDate(now), url: snap.url,
-    complexNo: snap.complexNo, complexName: snap.complexName,
-    articles: snap.articles.map(({ id, price, area, floor, floors, dong, confirmed, same }) => ({ id, price, area, floor, floors, dong, confirmed, same })),
-  };
-  if (cfg.debug) payload.samples = snap.samples;
-  const path = `asks/${payload.localDate}/${snap.complexNo || "unknown"}-${localTime(now)}.json`;
   try {
-    if (cfg.repo === cfg.dash) throw new Error("호가 기록은 공개 저장소에 저장하지 않습니다. 옵션에서 비공개 저장소를 지정하세요");
-    const res = await fetch(`https://api.github.com/repos/${cfg.repo}/contents/${path}`, {
-      method: "PUT",
-      headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
-      body: JSON.stringify({ message: `호가 ${snap.complexName || snap.complexNo} ${payload.localDate}`, content: b64(JSON.stringify(payload, null, 1)), branch: cfg.branch }),
-    });
-    if (!res.ok) {
-      const t = await res.text();
-      throw new Error(res.status === 401 ? "토큰이 틀렸거나 만료됐습니다" : res.status === 403 || res.status === 404 ? `토큰에 ${cfg.repo} 쓰기 권한이 없습니다 (Contents: Read and write)` : `HTTP ${res.status} ${t.slice(0, 120)}`);
-    }
-    const rebuilt = await requestRebuild(cfg);
+    const n = await AWStore.saveSnapshot(snap, cfg);
+    const rebuilt = await AWStore.requestRebuild(cfg);
     statusEl.className = "ok";
-    statusEl.textContent = `저장했습니다 (${payload.articles.length}건). ` + (rebuilt ? "대시보드를 다시 만드는 중입니다 (1~2분)." : "대시보드 갱신 요청은 실패해서 내일 아침 수집 때 반영됩니다 (토큰에 apt-watcher의 Actions 권한 필요).");
+    statusEl.textContent = `저장했습니다 (${n}건). ` + (rebuilt ? "대시보드를 다시 만드는 중입니다 (1~2분)." : "대시보드 갱신 요청은 실패해서 내일 아침 수집 때 반영됩니다 (토큰에 apt-watcher의 Actions 권한 필요).");
   } catch (e) {
     statusEl.className = "err"; statusEl.textContent = "저장 실패: " + e.message; btn.disabled = false;
   }
 }
 
-function render(snap, cfg, tabId) {
+// 자동 기록: 목록에 넣은 단지를 차례로 열어 한 번에 기록한다
+function renderAuto(snap, cfg, watch, st) {
+  const box = el("div", { class: "auto" });
+  const local = !cfg.token; // 토큰이 없으면 맥미니 서버가 가진 관심 단지 목록으로 돈다
+  box.append(el("h2", {}, local ? "자동 기록 · 맥미니 목록" : `자동 기록 · 단지 ${watch.length}곳`));
+  if (!local && snap && snap.complexNo) {
+    const on = watch.some((w) => String(w.no) === String(snap.complexNo));
+    const t = el("button", { type: "button" }, on ? "이 단지를 목록에서 빼기" : "이 단지를 목록에 추가");
+    t.addEventListener("click", async () => {
+      const next = on ? watch.filter((w) => String(w.no) !== String(snap.complexNo)) : watch.concat([{ no: String(snap.complexNo), name: snap.complexName || "" }]);
+      await AWStore.setWatch(next); location.reload();
+    });
+    box.append(t);
+  }
+  const run = st && st.run, last = st && st.lastRun;
+  if (run && run.active) {
+    const done = run.results.length, total = done + run.queue.length + (run.current && !run.current.done ? 1 : 0);
+    box.append(el("p", { class: "sub" }, `기록하는 중입니다 (${done}/${total}). 새로 뜬 창은 끝나면 닫힙니다.`));
+    const stop = el("button", { type: "button" }, "멈추기");
+    stop.addEventListener("click", () => chrome.runtime.sendMessage({ type: "aw:stop" }, () => window.close()));
+    box.append(stop);
+  } else {
+    const go = el("button", { class: "primary", type: "button" }, "목록 전체 기록");
+    go.disabled = !!cfg.token && !watch.length; // 토큰이 없으면 맥미니 서버의 목록으로 돈다
+    go.addEventListener("click", () => chrome.runtime.sendMessage({ type: "aw:start", source: "manual" }, (r) => {
+      if (r && !r.ok) { box.append(el("p", { class: "err" }, r.reason)); return; }
+      window.close();
+    }));
+    box.append(go);
+    if (!local && !watch.length) box.append(el("p", { class: "sub" }, "네이버 부동산에서 단지를 열고 이 창의 '이 단지를 목록에 추가'를 누르면 들어갑니다."));
+  }
+  if (last) {
+    const ok = last.results.filter((r) => r.ok), bad = last.results.filter((r) => !r.ok);
+    let line = `지난 기록 ${hm(last.at)}: ${ok.length}곳 저장`;
+    if (bad.length) line += `, ${bad.length}곳 실패 (${bad.map((r) => `${r.name || r.no}: ${r.reason}`).join(" / ")})`;
+    if (last.skipped) line += `, ${last.skipped}곳은 열지 않음`;
+    if (last.error) line += `. ${last.error}`;
+    box.append(el("p", { class: bad.length || last.error ? "note" : "sub" }, line));
+    const part = ok.filter((r) => r.complete === false);
+    if (part.length) box.append(el("p", { class: "note" }, `목록을 끝까지 읽었는지 확인하지 못한 단지: ${part.map((r) => r.name || r.no).join(", ")}`));
+  }
+  app.append(box);
+}
+
+function render(snap, cfg, tabId, watch, st) {
   app.replaceChildren();
   if (!snap) {
-    app.append(el("h1", {}, "호가 기록"), el("p", { class: "sub" }, "네이버 부동산의 아파트 단지 페이지에서 눌러 주세요. 방금 설치했다면 그 페이지를 새로고침해야 합니다."));
+    app.append(el("h1", {}, "호가 기록"), el("p", { class: "sub" }, "한 단지만 저장하려면 네이버 부동산의 아파트 단지 페이지에서 눌러 주세요. 방금 설치했다면 그 페이지를 새로고침해야 합니다."));
+    renderAuto(null, cfg, watch, st);
     return;
   }
   app.append(el("h1", {}, snap.complexName || "단지명 확인 안 됨"));
@@ -95,25 +95,22 @@ function render(snap, cfg, tabId) {
   const row = el("div", { class: "row" });
   const saveBtn = el("button", { class: "primary", type: "button" }, "저장");
   const resetBtn = el("button", { type: "button" }, "비우기");
-  if (!cfg.token) {
-    saveBtn.disabled = true;
-    const a = el("a", { href: "#" }, "설정에서 GitHub 토큰을 넣어 주세요");
-    a.addEventListener("click", (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); });
-    status.append(a);
-  }
+  if (!cfg.token) status.textContent = "GitHub 토큰 없이 맥미니 서버로 저장합니다.";
   if (!snap.articles.length) saveBtn.disabled = true;
   saveBtn.addEventListener("click", () => save(snap, cfg, status, saveBtn));
   resetBtn.addEventListener("click", () => chrome.tabs.sendMessage(tabId, { type: "aw:reset" }, () => window.close()));
   row.append(saveBtn, resetBtn);
   app.append(row, status);
+  renderAuto(snap, cfg, watch, st);
 }
 
 (async () => {
-  const cfg = await settings();
+  const cfg = await AWStore.settings(), watch = await AWStore.getWatch();
+  const st = await new Promise((r) => chrome.runtime.sendMessage({ type: "aw:status" }, (v) => r(chrome.runtime.lastError ? null : v)));
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab) return render(null, cfg);
+  if (!tab) return render(null, cfg, null, watch, st);
   chrome.tabs.sendMessage(tab.id, { type: "aw:get" }, (snap) => {
-    if (chrome.runtime.lastError) return render(null, cfg);
-    render(snap, cfg, tab.id);
+    if (chrome.runtime.lastError) return render(null, cfg, null, watch, st);
+    render(snap, cfg, tab.id, watch, st);
   });
 })();

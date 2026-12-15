@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.aptwatch.asksrecv</string>
+  <!-- 익스텐션의 호가 기록을 받아 호가 저장소 폴더에 쓰고 GitHub에 올리는 로컬 서버 (127.0.0.1:8766) -->
+  <!-- 설치할 때 두 경로를 실제 폴더로 바꾼다 (README "자동 기록") -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-c</string>
+    <string>cd "__APTWATCH_DIR__" &amp;&amp; exec /usr/bin/python3 -m aptwatch --config config.example.json asks-serve --repo "__ASKS_DIR__"</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>60</integer>
+  <key>StandardOutPath</key>
+  <string>__HOME__/Library/Logs/aptwatch-asksrecv.log</string>
+  <key>StandardErrorPath</key>
+  <string>__HOME__/Library/Logs/aptwatch-asksrecv.log</string>
+</dict>
+</plist>

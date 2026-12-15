@@ -414,6 +414,106 @@ class AskPercentileTest(unittest.TestCase):
         self.assertEqual([("prices" in x) for x in s], [True, False, True])
 
 
+class AskLowQuarterTest(unittest.TestCase):
+    W = report.Watch(id="x-84", label="x", lawd_cd="1", apt_names=["x"], area_min=83.5, area_max=86)
+
+    def _series(self, arts):
+        from aptwatch import asks
+        return asks.watch_series([{"_date": "2026-12-15", "complexName": "x", "articles": arts}], {"label": "x"}, self.W)[0]
+
+    def test_low_avg_is_mean_of_cheapest_quarter(self):
+        from aptwatch import asks
+        self.assertIsNone(asks.low_avg([1, 2, 3]))
+        self.assertEqual(asks.low_avg([200000, 210000, 220000, 230000]), 200000)          # 4건 → 가장 싼 1건
+        self.assertEqual(asks.low_avg([200000, 210000, 220000, 230000, 240000]), 205000)  # 5건 → 올림해서 2건 평균
+
+    def test_same_home_listed_by_several_agents(self):
+        a = {"price": 240000, "area": 84.9, "floor": "12", "dong": "101동"}
+        row = self._series([a, dict(a, price=242000), dict(a, price=260000),   # 2% 안쪽은 한 집, 26억은 같은 층의 다른 집
+                            dict(a, floor="고", price=250000), dict(a, floor="고", price=250000),  # 층이 '고'면 가격까지 같아야 묶음
+                            dict(a, floor="고", price=251000)])
+        self.assertEqual(row["n"], 4)
+        self.assertEqual(row["min"], 240000)
+
+    def test_low_floor_and_tenant_listings_reported_separately(self):
+        from aptwatch import asks
+        self.assertTrue(asks.is_low_floor("저")); self.assertTrue(asks.is_low_floor("3")); self.assertFalse(asks.is_low_floor("4"))
+        self.assertFalse(asks.is_low_floor("중")); self.assertFalse(asks.is_low_floor(None))
+        self.assertTrue(asks.is_tenant({"desc": "전세안고 매매, 갭 9억"}))
+        self.assertTrue(asks.is_tenant({"tags": ["세끼고", "대단지"]}))
+        self.assertFalse(asks.is_tenant({"desc": "세입자 이사 예정, 즉시 입주 가능"}))
+        self.assertFalse(asks.is_tenant({"desc": "올수리 로얄동"}))
+        arts = [{"price": 200000, "area": 84.9, "floor": "1", "dong": "1"},
+                {"price": 210000, "area": 84.9, "floor": "9", "dong": "2", "desc": "세안고"},
+                {"price": 230000, "area": 84.9, "floor": "10", "dong": "3"},
+                {"price": 235000, "area": 84.9, "floor": "11", "dong": "4"},
+                {"price": 240000, "area": 84.9, "floor": "12", "dong": "5"},
+                {"price": 250000, "area": 84.9, "floor": "13", "dong": "6"}]
+        row = self._series(arts)
+        self.assertEqual((row["n"], row["min"]), (6, 200000))
+        self.assertEqual(row["ex"], {"low": 1, "tenant": 1})
+        self.assertEqual((row["f"]["n"], row["f"]["min"], row["f"]["p25"], row["f"]["lowAvg"]), (4, 230000, 233750, 230000))
+        clean = self._series(arts[2:])
+        self.assertNotIn("f", clean)   # 뺄 매물이 없으면 전체 값 하나만
+
+
+class AsksReceiverTest(unittest.TestCase):
+    CFG = {"complexes": [
+        {"id": "helio", "label": "헬리오시티", "lawd_cd": "11710", "apt_names": ["헬리오시티"]},
+        {"id": "ath", "label": "올림픽선수촌", "naver_query": "올림픽선수기자촌", "lawd_cd": "11710", "apt_names": ["올림픽선수기자촌1단지"]},
+        {"id": "els", "label": "잠실엘스", "lawd_cd": "11710", "apt_names": ["잠실엘스"], "naver_ids": ["22627"]}]}
+
+    def test_watch_list_and_remembered_ids(self):
+        import tempfile
+        from aptwatch import asks, asks_recv
+        with tempfile.TemporaryDirectory() as tmp:
+            rc = asks_recv.Receiver(self.CFG, Path(tmp), "x/y", push=False)
+            w = asks_recv.watch_list(self.CFG, asks.load_ids(rc.root))
+            self.assertEqual([(x["id"], x["no"], x["query"]) for x in w],
+                             [("helio", None, "헬리오시티"), ("ath", None, "올림픽선수기자촌"), ("els", "22627", "잠실엘스")])
+            art = {"id": "1", "price": 250000, "area": 84.9, "floor": "12"}
+            r = rc.save({"complexNo": "111515", "complexName": "헬리오시티", "watchId": "helio", "articles": [art]})
+            self.assertEqual((r["n"], r["remembered"]), (1, True))
+            # 이름이 다르면 저장하지 않는다 (엉뚱한 단지로 간 경우). 지도에 같이 뜬 관심 단지 번호는 기억한다
+            with self.assertRaises(ValueError):
+                rc.save({"complexNo": "999", "complexName": "전혀다른아파트", "watchId": "ath", "articles": [art],
+                         "nearby": {"올림픽선수기자촌": "634", "헬리오시티상가": "5"}})
+            self.assertEqual(asks.load_ids(rc.root), {"helio": {"no": "111515", "name": "헬리오시티"}, "ath": {"no": "634", "name": "올림픽선수기자촌"}})
+            self.assertEqual(sum(1 for _ in rc.root.rglob("999-*.json")), 0)
+            self.assertEqual(asks_recv.watch_list(self.CFG, asks.load_ids(rc.root))[0]["no"], "111515")
+            with self.assertRaises(ValueError):
+                rc.save({"complexNo": "../x", "articles": [art]})
+            with self.assertRaises(ValueError):
+                rc.save({"complexNo": "1", "articles": []})
+            # 기억한 번호로 대시보드가 연결하고, 기억 파일·결과 파일은 호가 기록으로 읽지 않는다
+            rc.done({"results": []})
+            snaps = asks.load_snapshots(rc.root)
+            self.assertEqual(len(snaps), 1)
+            cx = asks.with_ids(self.CFG["complexes"], rc.root)
+            self.assertEqual(cx[0]["naver_ids"], ["111515"])
+            self.assertTrue(asks.matches(snaps[0], cx[0]))
+
+    def test_http_requires_extension_header(self):
+        import json as _json, tempfile, threading, urllib.error, urllib.request
+        from http.server import ThreadingHTTPServer
+        from aptwatch import asks_recv
+        with tempfile.TemporaryDirectory() as tmp:
+            rc = asks_recv.Receiver(self.CFG, Path(tmp), "x/y", push=False)
+            httpd = ThreadingHTTPServer(("127.0.0.1", 0), asks_recv.make_handler(rc))
+            threading.Thread(target=httpd.serve_forever, daemon=True).start()
+            base = f"http://127.0.0.1:{httpd.server_address[1]}"
+            try:
+                self.assertEqual(len(_json.load(urllib.request.urlopen(base + "/watch"))["watch"]), 3)
+                body = _json.dumps({"complexNo": "1", "articles": [{"price": 1}]}).encode()
+                with self.assertRaises(urllib.error.HTTPError) as e:
+                    urllib.request.urlopen(urllib.request.Request(base + "/snapshot", data=body))
+                self.assertEqual(e.exception.code, 403)
+                ok = urllib.request.urlopen(urllib.request.Request(base + "/snapshot", data=body, headers={"X-AW-Ext": "1"}))
+                self.assertTrue(_json.load(ok)["ok"])
+            finally:
+                httpd.shutdown()
+
+
 class RebTest(unittest.TestCase):
     ROWS = [{"지역명": "서울", "기준일자": "2026-11-24", "매매수급지수": "88.4", "지역코드": "11"},
             {"지역명": "동남권", "기준일자": "2026-11-24", "매매수급지수": "85.1", "지역코드": "1171"},
@@ -510,5 +610,6 @@ class AsksTest(unittest.TestCase):
         import shutil, subprocess
         if not shutil.which("node"):
             self.skipTest("node 없음")
-        r = subprocess.run(["node", str(Path(__file__).parent / "extension_parse.test.js")], capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stderr)
+        for name in ("extension_parse.test.js", "extension_auto.test.js"):
+            r = subprocess.run(["node", str(Path(__file__).parent / name)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
