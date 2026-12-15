@@ -108,10 +108,14 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
     for w in report.load_watches(cfg):
         c = by_id.get(w.complex_id)
         if c is None:
+            settings = cfg_by_id.get(w.complex_id) or {}
+            naver_id = next((str(n) for n in settings.get("naver_ids", [])
+                             if str(n).isascii() and str(n).isdigit()), None)
             c = {"id": w.complex_id, "label": w.complex_label, "region": w.region or "기타",
                  "favorite": w.complex_id in favs, "watches": [],
+                 "naverId": naver_id, "lawd": str(w.lawd_cd),
                  # KB 단지 번호. 시세는 저장하지 않고, 보는 사람의 브라우저가 펼칠 때 KB에서 직접 받는다.
-                 "kbId": (cfg_by_id.get(w.complex_id) or {}).get("kb_id")}
+                 "kbId": settings.get("kb_id")}
             by_id[w.complex_id] = c
             complexes.append(c)
         series = asks.watch_series(snaps, cfg_by_id.get(w.complex_id), w)
@@ -153,6 +157,8 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
         "volume": {"months": vol_months, "districts": districts, "counts": volume,
                    "incompleteFrom": vol_months[-2]},
         "supply": supply_block(conn, cfg, today),
+        # 추가 지표는 {label, unit, points: [[YYYY-MM-DD, 숫자], ...]} 형태로 넣는다.
+        "macro": [],
         "asksUnmatched": asks.unmatched(snaps, cfg_complexes)[-10:],
     }
 
