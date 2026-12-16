@@ -29,7 +29,7 @@
     {"id": "singeumho-xi", "kb_id": 30760, "label": "신금호파크자이", "region": "금호·행당", "lawd_cd": "11200", "apt_names": ["신금호파크자이"]},
     {"id": "geumho-parkhills", "kb_id": 31450, "label": "e편한세상금호파크힐스", "region": "금호·행당", "lawd_cd": "11200", "apt_names": ["이편한세상금호파크힐스"]},
     {"id": "hi-river", "kb_id": 22271, "label": "래미안하이리버", "region": "금호·행당", "lawd_cd": "11200", "apt_names": ["래미안하이리버"]},
-    {"id": "seoulsup-prugio", "kb_id": 15069, "label": "서울숲푸르지오", "naver_query": "금호동4가 서울숲푸르지오", "region": "금호·행당", "lawd_cd": "11200", "apt_names": ["서울숲푸르지오"], "_note": "금호동4가 340, 2007년. 2차(2012년)는 다른 단지"},
+    {"id": "seoulsup-prugio", "kb_id": 15069, "label": "서울숲푸르지오", "naver_query": "서울숲푸르지오1차", "region": "금호·행당", "lawd_cd": "11200", "apt_names": ["서울숲푸르지오"], "_note": "금호동4가 340, 2007년. 2차(2012년)는 다른 단지"},
     {"id": "geumho-byucksan", "kb_id": 1768, "label": "벽산(금호동)", "naver_query": "금호동1가 벽산", "region": "금호·행당", "lawd_cd": "11200", "apt_names": [], "apt_seqs": ["11200-32"], "_note": "금호동1가 633. 성동구에 벽산이 세 곳이라 단지일련번호로 고른다"}
   ]
 }
