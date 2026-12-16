@@ -257,10 +257,11 @@ def watch_series(snaps: List[Dict], complex_cfg: Optional[Dict], w: report.Watch
             a["_days"] = 1 + max((streaks.get(k, 0) for k in keys), default=0)
             for k in keys:
                 current[k] = a["_days"]
+        ads = len(arts)  # 중복을 묶기 전 광고 수. KB 매물 수와 견줘 덜 읽혔는지 본다
         # 중복 광고도 파일에 먼저 나온 항목 대신 같은 기준으로 대표를 고른다.
         arts.sort(key=lambda a: _priority(a, day))
         arts = _dedupe(arts)
-        row = {"date": s["_date"], "rawCount": len(s["articles"])}
+        row = {"date": s["_date"], "rawCount": len(s["articles"]), "ads": ads}
         if s.get("complete") is False:
             row["partial"] = True
         if not arts:

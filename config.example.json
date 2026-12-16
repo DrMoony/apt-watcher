@@ -7,7 +7,8 @@
   "districts": [
     {"lawd_cd": "11710", "name": "송파구"},
     {"lawd_cd": "11740", "name": "강동구"},
-    {"lawd_cd": "41450", "name": "하남시"}
+    {"lawd_cd": "41450", "name": "하남시"},
+    {"lawd_cd": "11200", "name": "성동구"}
   ],
   "complexes": [
     {"id": "gracium", "kb_id": 34391, "label": "고덕그라시움", "region": "고덕", "lawd_cd": "11740", "apt_names": ["고덕그라시움"]},
@@ -21,8 +22,14 @@
     {"id": "els", "kb_id": 15617, "label": "잠실엘스", "region": "잠실", "lawd_cd": "11710", "apt_names": ["잠실엘스"]},
     {"id": "ricenz", "kb_id": 15524, "label": "리센츠", "region": "잠실", "lawd_cd": "11710", "apt_names": ["리센츠"]},
     {"id": "trizium", "kb_id": 14988, "label": "트리지움", "naver_query": "잠실동 트리지움", "region": "잠실", "lawd_cd": "11710", "apt_names": ["트리지움"]},
-    {"id": "jamsil-raemian-ipark", "label": "잠실래미안아이파크", "region": "잠실", "lawd_cd": "11710", "apt_names": ["잠실래미안아이파크"]},
+    {"id": "jamsil-raemian-ipark", "kb_id": 1306363, "label": "잠실래미안아이파크", "region": "잠실", "lawd_cd": "11710", "apt_names": ["잠실래미안아이파크"]},
     {"id": "misa-paragon", "kb_id": 42252, "label": "미사역파라곤", "region": "미사", "lawd_cd": "41450", "apt_names": ["미사역파라곤"], "types": ["84"], "areas": {"84": {"min": 102.0, "max": 104.0, "label": "103㎡"}}, "_note": "전용 103·108·117㎡만 있음. 거래가 가장 많은 103㎡를 주력 평형으로 봄"},
-    {"id": "misa-hoban", "kb_id": 37781, "label": "미사역호반써밋", "region": "미사", "lawd_cd": "41450", "apt_names": ["미사역호반써밋"], "_note": "망월동 1127. 전용 99~100㎡가 대부분", "types": ["84"], "areas": {"84": {"min": 99.0, "max": 100.5, "label": "100㎡"}}}
+    {"id": "misa-hoban", "kb_id": 37781, "label": "미사역호반써밋", "region": "미사", "lawd_cd": "41450", "apt_names": ["미사역호반써밋"], "_note": "망월동 1127. 전용 99~100㎡가 대부분", "types": ["84"], "areas": {"84": {"min": 99.0, "max": 100.5, "label": "100㎡"}}},
+    {"id": "hanshin-thehue", "kb_id": 1759, "label": "서울숲한신더휴(행당한신)", "naver_query": "서울숲한신더휴", "region": "금호·행당", "lawd_cd": "11200", "apt_names": ["서울숲 한신 더 휴"], "_note": "행당동 349, 2003년. 예전 이름 행당한신"},
+    {"id": "singeumho-xi", "kb_id": 30760, "label": "신금호파크자이", "region": "금호·행당", "lawd_cd": "11200", "apt_names": ["신금호파크자이"]},
+    {"id": "geumho-parkhills", "kb_id": 31450, "label": "e편한세상금호파크힐스", "region": "금호·행당", "lawd_cd": "11200", "apt_names": ["이편한세상금호파크힐스"]},
+    {"id": "hi-river", "kb_id": 22271, "label": "래미안하이리버", "region": "금호·행당", "lawd_cd": "11200", "apt_names": ["래미안하이리버"]},
+    {"id": "seoulsup-prugio", "kb_id": 15069, "label": "서울숲푸르지오", "naver_query": "서울숲푸르지오1차", "region": "금호·행당", "lawd_cd": "11200", "apt_names": ["서울숲푸르지오"], "_note": "금호동4가 340, 2007년. 2차(2012년)는 다른 단지"},
+    {"id": "geumho-byucksan", "kb_id": 1768, "label": "벽산(금호동)", "naver_query": "금호동1가 벽산", "region": "금호·행당", "lawd_cd": "11200", "apt_names": [], "apt_seqs": ["11200-32"], "_note": "금호동1가 633. 성동구에 벽산이 세 곳이라 단지일련번호로 고른다"}
   ]
 }

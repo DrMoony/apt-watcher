@@ -379,6 +379,25 @@ class CollectBreakerTest(unittest.TestCase):
             self.assertEqual(n, 4)
 
 
+class NewDistrictTest(unittest.TestCase):
+    def test_backfills_district_without_trades(self):
+        import argparse, tempfile
+        from unittest import mock
+        from aptwatch import cli, molit
+        calls = []
+        def empty(key, lawd, ym, **kw):
+            calls.append(lawd)
+            return molit.MonthResult(lawd_cd=lawd, deal_ym=ym)
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"MOLIT_SERVICE_KEY": "k"}), \
+                mock.patch.object(molit, "fetch_month", empty):
+            cfg = {"db_path": tmp + "/t.db", "districts": [{"lawd_cd": "11200"}]}
+            cli.cmd_collect(argparse.Namespace(ym=None, months=None, raw_keep_days=None), cfg)
+            self.assertEqual(len(calls), 24)
+            calls.clear()
+            cli.cmd_collect(argparse.Namespace(ym=["202612"], months=None, raw_keep_days=None), cfg)
+            self.assertEqual(len(calls), 1)
+
+
 class HistoryTest(unittest.TestCase):
     def test_month_range_and_iso_day(self):
         from aptwatch import cli, web

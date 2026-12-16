@@ -7,9 +7,9 @@ const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "../web/index.html"), "utf8");
 const script = html.split("<script>")[1].split("</script>")[0];
 const context = vm.createContext({ document: { getElementById: () => null } });
-const { state, askStats, tradeMedian, askBase, money, gapChange } = vm.runInContext(
+const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck } = vm.runInContext(
   script.slice(0, script.indexOf("(function theme()")) +
-  "\n({ state, askStats, tradeMedian, askBase, money, gapChange })", context);
+  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck })", context);
 state.data = { today: "2026-12-16" };
 const prior = { date: "2026-12-15", min: 220000, n: 4, rawCount: 200, f: null, x: {min: 220000, n: 4} };
 const now = { date: state.data.today, min: 225000, n: 3, rawCount: 40, cheapest: {delta: 5000} };
@@ -51,4 +51,11 @@ watch.asks[0].date = "2026-12-14";
 assert.equal(askStats(watch).delta, null);
 assert.equal(askStats(watch).widening, null);
 assert.equal(askStats(watch).countDelta, null);
+const kb = { lo: 275000, ads: 321 };
+assert.equal(kbCheck({ ads: 335 }, { min: 250000 }, kb).diff, -25000);
+assert.equal(kbCheck({ ads: 335 }, { min: 250000 }, kb).short, false);
+assert.equal(kbCheck({ ads: 13 }, { min: 250000 }, kb).short, true);
+assert.equal(kbCheck({ ads: 1 }, { min: 250000 }, { lo: 275000, ads: 11 }).short, false); // 원래 매물이 적은 평형
+assert.equal(kbCheck({ src: "kb", ads: 13 }, { min: 1 }, kb), null);
+assert.equal(kbCheck({ ads: 5 }, null, { none: true }), null);
 console.log("dashboard tests ok");
