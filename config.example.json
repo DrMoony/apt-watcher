@@ -7,7 +7,8 @@
   "districts": [
     {"lawd_cd": "11710", "name": "송파구"},
     {"lawd_cd": "11740", "name": "강동구"},
-    {"lawd_cd": "41450", "name": "하남시"}
+    {"lawd_cd": "41450", "name": "하남시"},
+    {"lawd_cd": "11200", "name": "성동구"}
   ],
   "complexes": [
     {"id": "gracium", "kb_id": 34391, "label": "고덕그라시움", "region": "고덕", "lawd_cd": "11740", "apt_names": ["고덕그라시움"]},

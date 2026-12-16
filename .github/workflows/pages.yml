@@ -36,6 +36,8 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      TZ: Asia/Seoul   # 대시보드 기준일을 한국 날짜로 (UTC면 아침에 만든 화면이 어제 날짜로 나온다)
     steps:
       - uses: actions/checkout@v4
 

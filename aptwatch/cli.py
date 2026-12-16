@@ -61,6 +61,9 @@ def month_range(start: str, end: str) -> List[str]:
     return out
 
 
+NEW_DISTRICT_MONTHS = 24
+
+
 def cmd_collect(args, cfg) -> int:
     conn = db.connect(db_path(cfg))
     today = dt.date.today()
@@ -72,12 +75,16 @@ def cmd_collect(args, cfg) -> int:
         months = month_range(args.from_ym, args.to_ym or today.strftime("%Y%m"))
     else:
         months = args.ym or report.recent_months(today, args.months or cfg.get("refresh_months", 3))
+    explicit = bool(getattr(args, "from_ym", None) or args.ym)
     lean = bool(getattr(args, "lean", False))
     failures = 0
     down = 0  # 연속 연결 실패 수. data.go.kr이 멈춘 날 재시도로 수십 분을 쓰지 않도록 끊는다.
     for d in cfg["districts"]:
         lawd = str(d["lawd_cd"])
-        for ym in months:
+        todo = months
+        if not explicit and not conn.execute("SELECT 1 FROM trade WHERE lawd_cd=? LIMIT 1", (lawd,)).fetchone():
+            todo = report.recent_months(today, max(NEW_DISTRICT_MONTHS, len(months)))  # 새로 넣은 구는 지난 기록부터 채운다
+        for ym in todo:
             if down >= 2:
                 db.log_failure(conn, lawd, ym, today.isoformat(), "data.go.kr 응답 없음: 연속 실패로 건너뜀")
                 failures += 1
