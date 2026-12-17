@@ -7,9 +7,9 @@ const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "../web/index.html"), "utf8");
 const script = html.split("<script>")[1].split("</script>")[0];
 const context = vm.createContext({ document: { getElementById: () => null } });
-const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap } = vm.runInContext(
+const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks } = vm.runInContext(
   script.slice(0, script.indexOf("(function theme()")) +
-  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap })", context);
+  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks })", context);
 state.data = { today: "2026-12-16" };
 const prior = { date: "2026-12-15", min: 220000, n: 4, rawCount: 200, f: null, x: {min: 220000, n: 4} };
 const now = { date: state.data.today, min: 225000, n: 3, rawCount: 40, cheapest: {delta: 5000} };
@@ -67,7 +67,9 @@ const spans = [cheap, rich].map((w) => spanStats(w, 3));
 assert.equal(spans[0].now.n, 1); assert.equal(spans[0].prev.n, 3); assert.equal(spans[1].now.n, 6);
 const avg = marketAverage(spans.concat(spanStats({ trades: [] }, 3)));
 assert.equal(avg.n, 7);
-assert.equal(Math.round(avg.unit * 84), Math.round(1900000 / 7));
+assert.equal(Math.round(avg.avg), Math.round((1 * 100000 + 6 * 300000) / 7)); // 거래량 × 실거래가 ÷ 전체 거래량
+assert.equal(Math.round(avg.raw), Math.round((avg.avg / 180000 - 1) * 100));
+assert.deepEqual(Array.from(riseMarks({ trades: [{ date: "2026-05-03", price: 12, area: 1 }, { date: "2026-05-01", price: 10, area: 1 }, { date: "2026-05-04", price: 11, area: 1 }, { date: "2026-12-04", price: 20, area: 1 }] }), (m) => m.up), [true, false]);
 assert.ok(avg.change === null || Math.abs(avg.change) < 1e-9);
 const fx = monthEffects([cheap, rich], ["202608", "202612"]);
 assert.ok(Math.abs(fx.month[0] - fx.month[1]) < 1e-6);
