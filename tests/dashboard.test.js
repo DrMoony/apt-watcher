@@ -7,9 +7,9 @@ const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "../web/index.html"), "utf8");
 const script = html.split("<script>")[1].split("</script>")[0];
 const context = vm.createContext({ document: { getElementById: () => null } });
-const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck } = vm.runInContext(
+const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap } = vm.runInContext(
   script.slice(0, script.indexOf("(function theme()")) +
-  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck })", context);
+  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap })", context);
 state.data = { today: "2026-12-16" };
 const prior = { date: "2026-12-15", min: 220000, n: 4, rawCount: 200, f: null, x: {min: 220000, n: 4} };
 const now = { date: state.data.today, min: 225000, n: 3, rawCount: 40, cheapest: {delta: 5000} };
@@ -58,4 +58,20 @@ assert.equal(kbCheck({ ads: 13 }, { min: 250000 }, kb).short, true);
 assert.equal(kbCheck({ ads: 1 }, { min: 250000 }, { lo: 275000, ads: 11 }).short, false); // 원래 매물이 적은 평형
 assert.equal(kbCheck({ src: "kb", ads: 13 }, { min: 1 }, kb), null);
 assert.equal(kbCheck({ ads: 5 }, null, { none: true }), null);
+// 거래량 반영 평균: 비싼 단지만 많이 팔려도 같은 단지 가격이 그대로면 변화율은 0
+const deals = (price, dates) => dates.map((date) => ({ date, price, area: 84 }));
+const cheap = { trades: deals(100000, ["2026-12-01", "2026-08-01", "2026-08-02", "2026-08-03"]) };
+const rich = { trades: deals(300000, ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-08-01", "2026-08-02"])
+  .concat([{ date: "2026-12-07", price: 900000, area: 84, cancelled: true }]) };
+const spans = [cheap, rich].map((w) => spanStats(w, 3));
+assert.equal(spans[0].now.n, 1); assert.equal(spans[0].prev.n, 3); assert.equal(spans[1].now.n, 6);
+const avg = marketAverage(spans.concat(spanStats({ trades: [] }, 3)));
+assert.equal(avg.n, 7);
+assert.equal(Math.round(avg.unit * 84), Math.round(1900000 / 7));
+assert.ok(avg.change === null || Math.abs(avg.change) < 1e-9);
+const fx = monthEffects([cheap, rich], ["202608", "202612"]);
+assert.ok(Math.abs(fx.month[0] - fx.month[1]) < 1e-6);
+const tiles = treemap([{ value: 6 }, { value: 0 }, { value: 3 }, { value: 1 }], 0, 0, 100, 50);
+assert.equal(tiles.length, 3);
+tiles.forEach((r) => { assert.ok(Math.abs(r.w * r.h - r.item.value * 500) < 1e-6); assert.ok(r.x + r.w <= 100.001 && r.y + r.h <= 50.001); });
 console.log("dashboard tests ok");
