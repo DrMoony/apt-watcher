@@ -97,30 +97,77 @@ def is_tenant(a: Dict) -> bool:
     return bool(_TENANT.search(text)) and not _VACANT.search(text)
 
 
-def _dedupe(arts: List[Dict]) -> List[Dict]:
-    """같은 집을 여러 중개사가 올린 경우를 한 집으로 묶는다.
+def _third(a: Dict) -> str:
+    """네이버의 저·중·고 표기(총층의 1/3씩)로 맞춘 층. 중개사마다 "2층"과 "저"로 다르게 적는다."""
+    floor = str(a.get("floor") or "").strip()
+    n, total = _positive_int(floor), _positive_int(a.get("floors"))
+    if not n:
+        return floor[:1]
+    if not total or n > total:
+        return floor
+    return "저" if n * 3 <= total else "중" if n * 3 <= total * 2 else "고"
 
-    동과 층(숫자)이 모두 있으면 같은 동·층·면적에서 가격 차이 2% 안쪽을 한 집으로 보고 가장 싼 값을 남긴다.
-    층이 저·중·고로만 나오거나 동이 없으면 서로 다른 집일 수 있어 가격까지 같을 때만 묶는다.
+
+def _one_home(group: List[Dict]) -> Dict:
+    """한 집으로 확인된 광고들에서 가장 싼 광고를 대표로 삼고, 층 숫자와 세 낀 표시를 채운다."""
+    base = dict(min(group, key=lambda a: a["price"]))
+    floors = [a["floor"] for a in group if _positive_int(a.get("floor"))]
+    if floors:
+        base["floor"] = floors[0]
+    tied = [a for a in group if a["price"] == base["price"]]
+    if "_days" in base:
+        base["_days"] = max(a["_days"] for a in tied)
+    tenant = next((a for a in tied if is_tenant(a)), None)
+    if tenant and not is_tenant(base):
+        base["desc"] = f'{base.get("desc") or ""} {tenant.get("desc") or ""}'.strip()
+    return base
+
+
+def _naver_groups(arts: List[Dict]) -> List[Dict]:
+    """네이버가 알려준 "같은 매물 N건"과 실제로 모인 광고 수가 N으로 맞으면 값이 달라도 한 집으로 묶는다."""
+    groups: Dict = {}
+    for a in arts:
+        groups.setdefault((str(a.get("dong") or "").strip(), _third(a), a.get("area"), _positive_int(a.get("same"))), []).append(a)
+    out = []
+    for (dong, _, _, same), group in groups.items():
+        floors = {str(a["floor"]) for a in group if _positive_int(a.get("floor"))}
+        if dong and same and same > 1 and len(group) == same and len(floors) <= 1:
+            out.append(_one_home(group))
+        else:
+            out.extend(group)
+    return out
+
+
+def _dedupe(arts: List[Dict]) -> List[Dict]:
+    """같은 집을 여러 중개사가 올린 경우를 한 집으로 묶는다. 규칙만 쓰고 LLM은 쓰지 않는다.
+
+    1) 네이버의 같은 매물 수로 확인되는 묶음을 먼저 합친다.
+    2) 동과 층(숫자)이 모두 있으면 같은 동·층·면적에서 가격 차이 2% 안쪽을 한 집으로 본다.
+    3) 층이 저·중·고로만 나오거나 동이 없으면 서로 다른 집일 수 있어 가격까지 같을 때만 묶는다.
     """
     exact, buckets = {}, {}
-    for a in arts:
+    for a in _naver_groups(arts):
         dong, floor = str(a.get("dong") or "").strip(), str(a.get("floor") or "").strip()
         if dong and floor.isdigit():
             buckets.setdefault((dong, floor, round(float(a["area"]))), []).append(a)
         else:
-            exact.setdefault((dong, floor, a.get("area"), a.get("price")), a)
-    out = list(exact.values())
+            exact.setdefault((dong, floor, a.get("area"), a.get("price")), []).append(a)
+    homes = []
     for group in buckets.values():
         group.sort(key=lambda a: a["price"])
-        base = None
+        part: List[Dict] = []
         for a in group:
-            if base is None or a["price"] > base["price"] * (1 + SAME_HOME_PCT):
-                base = dict(a)
-                out.append(base)
-            elif is_tenant(a) and not is_tenant(base):
-                base["desc"] = f'{base.get("desc") or ""} {a.get("desc") or ""}'.strip()
-    return out
+            if part and a["price"] > part[0]["price"] * (1 + SAME_HOME_PCT):
+                homes.append(_one_home(part))
+                part = []
+            part.append(a)
+        homes.append(_one_home(part))
+    # "저"로만 적은 광고가 층 숫자를 적은 광고와 동·면적·가격이 같으면 같은 집이다
+    known = {(str(a["dong"]).strip(), _third(a), a.get("area"), a["price"]) for a in homes}
+    for (dong, floor, area, price), group in exact.items():
+        if not (dong and floor and (dong, floor[:1], area, price) in known):
+            homes.append(_one_home(group))
+    return homes
 
 
 MIN_FOR_P25 = 4  # 매물이 이보다 적으면 하위 25%를 내지 않는다

@@ -266,7 +266,7 @@ class WebTest(unittest.TestCase):
             api = _json.loads(urllib.request.urlopen(base + "/api/dashboard").read())
             self.assertEqual(api["totalTrades"], 1)
             page = urllib.request.urlopen(base + "/").read().decode()
-            self.assertIn("실거래 감시", page)
+            self.assertIn("아파트 호가", page)
             with self.assertRaises(urllib.error.HTTPError):
                 urllib.request.urlopen(base + "/../config.json")
 
@@ -614,6 +614,23 @@ class AsksTest(unittest.TestCase):
         (d / f"{no}-{t.replace(':', '')}.json").write_text(_json.dumps(
             {"version": 1, "capturedAt": f"{date}T{t}Z", "localDate": date, "complexNo": no,
              "complexName": name, "articles": arts}, ensure_ascii=False), encoding="utf-8")
+
+    def test_naver_same_count_groups_one_home(self):
+        from aptwatch import asks
+        ad = {"area": 84, "dong": "109동", "floor": "중", "floors": 30, "same": 3}
+        three = [dict(ad, id=str(i), price=p) for i, p in enumerate((245000, 250000, 255000))]
+        self.assertEqual([a["price"] for a in asks._dedupe(three)], [245000])
+        self.assertEqual(len(asks._dedupe(three[:2])), 2)  # 모인 수가 다르면 묶지 않는다
+        mixed = [dict(three[0], floor="15"), three[1], three[2]]
+        self.assertEqual([(a["price"], a["floor"]) for a in asks._dedupe(mixed)], [(245000, "15")])
+        two_homes = [dict(three[0], floor="15"), dict(three[1], floor="16"), three[2]]
+        self.assertEqual(len(asks._dedupe(two_homes)), 3)
+
+    def test_floor_word_joins_floor_number_at_same_price(self):
+        from aptwatch import asks
+        a = {"area": 59, "dong": "127동", "floors": 15, "price": 179000, "same": 1}
+        self.assertEqual(len(asks._dedupe([dict(a, id="1", floor="1"), dict(a, id="2", floor="저")])), 1)
+        self.assertEqual(len(asks._dedupe([dict(a, id="1", floor="1"), dict(a, id="2", floor="고")])), 2)
 
     def test_series_by_name_and_dedupe(self):
         import tempfile
