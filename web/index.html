@@ -32,6 +32,9 @@
   --up-text: #d92f3f;
   --down-text: #1b64da;
   --accent-soft: #e8f3ff;
+  --tile-mid: #66707c;
+  --tile-up: #cf2d3c;
+  --tile-down: #1b64da;
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
@@ -57,6 +60,7 @@
     --up-text: #f66570;
     --down-text: #6cabff;
     --accent-soft: #1f2f47;
+  --tile-mid: #44444f;
   }
 }
 :root[data-theme="dark"] {
@@ -82,6 +86,7 @@
   --up-text: #f66570;
   --down-text: #6cabff;
   --accent-soft: #1f2f47;
+  --tile-mid: #44444f;
 }
 * { box-sizing: border-box; }
 body {
@@ -280,6 +285,20 @@ small.down, .move.down { color: var(--down-text); }
 .row small.up, .row small.down { font-weight: 600; }
 .row small.up { color: var(--up-text); }
 .row small.down { color: var(--down-text); }
+.average b { display: block; font-size: 36px; line-height: 1.25; letter-spacing: -.04em; }
+.average p { margin: 0; font-size: 15px; color: var(--text-secondary); }
+.average { margin: 18px 0 20px; }
+.tiles { position: relative; }
+.tiles h3 { position: absolute; margin: 0; padding: 0 2px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--text-secondary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tile { position: absolute; border: 2px solid var(--bg); border-radius: 8px; padding: 4px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; font: inherit; line-height: 1.2; color: #fff; cursor: pointer; background: color-mix(in srgb, var(--pole) var(--mix), var(--tile-mid)); }
+.tile.none { background: var(--surface-2); color: var(--text-secondary); }
+.tile b { font-weight: 700; letter-spacing: -.03em; word-break: break-all; }
+.tile:hover { filter: brightness(1.1); }
+.tile:focus-visible { outline: 2px solid var(--text-primary); outline-offset: -3px; }
+.scale { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 12px; color: var(--text-secondary); }
+.scale i { flex: 0 0 120px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--tile-down), var(--tile-mid), var(--tile-up)); }
+.quiet { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 0; font-size: 13px; color: var(--text-secondary); }
 .fold { margin-top: 28px; border-top: 8px solid var(--surface-2); padding-top: 14px; }
 .fold > summary { cursor: pointer; font-size: 15px; font-weight: 600; padding: 8px 0; list-style: none; display: flex; justify-content: space-between; }
 .fold > summary::-webkit-details-marker { display: none; }
@@ -347,7 +366,7 @@ body.detail header.top { display: none; }
 const EMBEDDED = /*__APTWATCH_DATA__*/null;
 const NS = "http://www.w3.org/2000/svg";
 const macroState = { region: "서울", unit: "usd", range: "all" };
-const state = { data: null, watch: null, open: null, tab: "list", months: "all", region: "전체", type: "84", favOnly: false, recentN: 40, askMode: "all", order: "region" };
+const state = { data: null, watch: null, open: null, tab: "market", span: 3, tint: "trade", months: "all", region: "전체", type: "84", favOnly: false, recentN: 40, askMode: "all", order: "region" };
 
 /* ---------- 작은 도우미 ---------- */
 const slotVar = (i) => `var(--series-${(i % 8) + 1})`;
@@ -520,11 +539,11 @@ function chip(text, on, onClick, cls = "") {
 function renderBar(root, d) {
   const bar = el("div", { class: "bar" });
   const tabs = el("div", { class: "tabs", role: "tablist" });
-  [["list", "호가"], ["recent", "실거래"], ["compare", "비교"], ["sp500", "S&P"]].forEach(([k, t]) => {
+  [["market", "시장"], ["list", "호가"], ["recent", "실거래"], ["compare", "비교"], ["sp500", "S&P"]].forEach(([k, t]) => {
     if (k === "sp500" && !d.sp500) return;
     const b = el("button", { type: "button", role: "tab", "aria-selected": String(state.tab === k) }, t);
     b.addEventListener("click", () => {
-      state.tab = k; remember("tab", k); render(); window.scrollTo({ top: 0 });
+      state.tab = k; remember("view", k); render(); window.scrollTo({ top: 0 });
       if (k !== "sp500") startKbList();
     });
     tabs.append(b);
@@ -548,7 +567,7 @@ function renderBar(root, d) {
   ["전체", ...d.regions].forEach((r) => f.append(chip(r, state.region === r, () => { state.region = r; remember("region", r); render(); })));
   bar.append(f);
   root.append(bar);
-  if (state.tab !== "list") root.append(picks([typePick()]));
+  if (state.tab !== "list" && state.tab !== "market") root.append(picks([typePick()]));
 }
 function pick(label, options, current, onPick) {
   const box = el("select", {"aria-label": label});
@@ -1687,6 +1706,215 @@ function renderVolume(root, d) {
     v.districts.map((_, i) => i + 1)));
 }
 
+/* ---------- 시장: 타일과 거래량 반영 평균 ---------- */
+const TILE_MIN = 3; // 두 기간 모두 이만큼은 거래돼야 오르내림을 색으로 칠한다
+const TINTS = {
+  trade: { label: "실거래가 변화", cap: 10 },
+  ask: { label: "어제보다 호가", cap: 3 },
+  gap: { label: "실거래보다 호가", cap: 15 },
+};
+const goodTrades = (w) => w.trades.filter((t) => !t.cancelled && !t.direct && !t.suspect && t.area);
+// 오늘부터 months개월, 그리고 바로 앞 같은 길이의 기간. 석 달은 다른 화면의 90일과 맞춘다.
+function spanStats(w, months) {
+  const days = Math.round(months * 30.4) - (months === 3 ? 1 : 0), today = state.data.today;
+  const mid = dayBefore(today, days), from = dayBefore(today, days * 2);
+  const sum = (list) => {
+    const price = list.reduce((a, t) => a + t.price, 0), area = list.reduce((a, t) => a + t.area, 0);
+    return { n: list.length, price, area, avg: list.length ? price / list.length : null, unit: area ? price / area : null };
+  };
+  const list = goodTrades(w);
+  return { now: sum(list.filter((t) => t.date > mid && t.date <= today)), prev: sum(list.filter((t) => t.date > from && t.date <= mid)) };
+}
+// 거래가 많은 단지일수록 크게 반영한 평균(총액 ÷ 총면적)과, 같은 단지끼리만 견준 변화율(%)
+function marketAverage(spans) {
+  const sum = (k) => spans.reduce((a, s) => a + s.now[k], 0), n = sum("n");
+  let weight = 0, log = 0;
+  for (const { now, prev } of spans) {
+    if (!now.n || !prev.n) continue;
+    const k = now.n * prev.n / (now.n + prev.n);
+    weight += k; log += k * Math.log(now.unit / prev.unit);
+  }
+  return { n, unit: n ? sum("price") / sum("area") : null, prevN: spans.reduce((a, s) => a + s.prev.n, 0),
+    change: weight >= TILE_MIN ? (Math.exp(log / weight) - 1) * 100 : null };
+}
+// 달마다 팔린 단지가 달라 평균이 튀는 것을 막는다: 단지별 높낮이를 뺀 달별 흐름(로그)을 구한다.
+function monthEffects(watches, months) {
+  const rows = [], index = new Map(months.map((m, i) => [m, i]));
+  watches.forEach((w, k) => goodTrades(w).forEach((t) => {
+    const m = index.get(t.date.slice(0, 7).replace("-", ""));
+    if (m != null) rows.push({ k, m, y: Math.log(t.price / t.area) });
+  }));
+  let month = months.map(() => 0), home = watches.map(() => 0);
+  const n = months.map(() => 0);
+  rows.forEach((r) => n[r.m]++);
+  const means = (size, key, value) => {
+    const total = Array(size).fill(0), count = Array(size).fill(0);
+    rows.forEach((r) => { total[r[key]] += value(r); count[r[key]]++; });
+    return total.map((v, i) => count[i] ? v / count[i] : 0);
+  };
+  for (let i = 0; i < 200; i++) {
+    home = means(watches.length, "k", (r) => r.y - month[r.m]);
+    month = means(months.length, "m", (r) => r.y - home[r.k]);
+  }
+  const rolling = months.map((_, i) => {
+    let a = 0, c = 0;
+    for (let j = Math.max(0, i - 2); j <= i; j++) { a += month[j] * n[j]; c += n[j]; }
+    return c >= TILE_MIN ? a / c : null;
+  });
+  return { n, month, rolling };
+}
+// 넓이가 value에 비례하고 되도록 정사각형에 가까운 칸으로 나눈다 (squarified treemap)
+function treemap(items, x, y, w, h) {
+  const out = [], rest = items.filter((i) => i.value > 0).sort((a, b) => b.value - a.value);
+  let left = rest.reduce((a, i) => a + i.value, 0);
+  while (rest.length) {
+    const side = Math.min(w, h), scale = w * h / left;
+    const worst = (row, s) => Math.max(...row.map((i) => Math.max(side * side * i.value / (s * s * scale), s * s * scale / (side * side * i.value))));
+    const row = [rest.shift()];
+    let sum = row[0].value;
+    while (rest.length && worst([...row, rest[0]], sum + rest[0].value) <= worst(row, sum)) { sum += rest[0].value; row.push(rest.shift()); }
+    const thick = sum * scale / side;
+    let at = 0;
+    for (const i of row) {
+      const len = side * i.value / sum;
+      out.push(w >= h ? { item: i, x, y: y + at, w: thick, h: len } : { item: i, x: x + at, y, w: len, h: thick });
+      at += len;
+    }
+    if (w >= h) { x += thick; w -= thick; } else { y += thick; h -= thick; }
+    left -= sum;
+  }
+  return out;
+}
+function tileValue(x) {
+  const { now, prev } = x.span, ask = x.stats;
+  if (state.tint === "trade") return now.n >= TILE_MIN && prev.n >= TILE_MIN ? (now.unit / prev.unit - 1) * 100 : null;
+  if (state.tint === "ask") return ask.today && ask.delta != null && !ask.warning && ask.b?.min ? ask.delta / (ask.b.min - ask.delta) * 100 : null;
+  return now.n >= TILE_MIN && ask.b?.min != null ? (ask.b.min / now.avg - 1) * 100 : null;
+}
+const pct = (v) => Math.abs(v) < .05 ? "0%" : sign(v) + Math.abs(v).toFixed(1) + "%";
+function renderTile(box, x, rect) {
+  const title = x.c.label.replace(/\(.*\)/, ""), area = state.type === "all" ? x.w.areaLabel.replace("㎡", "") : "";
+  const name = title + (area && " " + area);
+  const v = x.value, cap = TINTS[state.tint].cap, text = v == null ? (state.tint === "ask" ? "기록 없음" : "거래 적음") : pct(v);
+  const btn = el("button", { type: "button", class: "tile" + (v == null ? " none" : ""),
+    "aria-label": `${x.w.label}, ${text}, 거래 ${x.span.now.n}건` });
+  Object.assign(btn.style, { left: rect.x + "px", top: rect.y + "px", width: rect.w + "px", height: rect.h + "px" });
+  if (v != null) {
+    btn.style.setProperty("--pole", v > 0 ? "var(--tile-up)" : "var(--tile-down)");
+    btn.style.setProperty("--mix", Math.min(100, Math.abs(v) / cap * 100).toFixed(0) + "%");
+  }
+  const w = rect.w - 14, h = rect.h - 12;
+  // 한 줄로 들어가는 크기를 먼저 찾고, 없으면 작은 글자로 여러 줄을 쓴다.
+  for (const [size, most] of w < 28 ? [] : [18, 17, 16, 15, 14, 13, 12, 11].map((v) => [v, 1]).concat([[12, 2], [11, 3], [10, 3]])) {
+    const lines = Math.ceil(name.length * size * .9 / w), sub = Math.max(10, size - 2);
+    if (lines > most) continue;
+    const showValue = lines * size * 1.2 + sub * 1.2 <= h && w >= text.length * sub * (v == null ? .95 : .62);
+    if (!showValue && (size > 10 || lines * size * 1.2 > h)) continue;
+    const label = el("b", {}, title); if (area) label.append(" ", el("span", {style: "white-space: nowrap"}, area)); label.style.fontSize = size + "px"; btn.append(label);
+    if (showValue) { const value = el("span", {}, text); value.style.fontSize = sub + "px"; btn.append(value); }
+    break;
+  }
+  const { now, prev } = x.span;
+  btn.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") showTip(e, x.w.label, [
+    { label: TINTS[state.tint].label, value: text },
+    { label: `최근 ${SPAN_NAME[state.span]} 평균`, value: now.n ? `${eokShort(Math.round(now.avg / 1000) * 1000)} (${now.n}건)` : "거래 없음" },
+    { label: "그 전 같은 기간", value: prev.n ? `${eokShort(Math.round(prev.avg / 1000) * 1000)} (${prev.n}건)` : "거래 없음" },
+    { label: "최저호가", value: price(x.stats.b?.min) }]); });
+  btn.addEventListener("pointerleave", hideTip);
+  btn.addEventListener("click", () => openDetail(x.w.id));
+  box.append(btn);
+}
+const SPAN_NAME = { 3: "3개월", 6: "6개월", 12: "1년" };
+function renderTiles(root, d) {
+  const items = visibleComplexes().flatMap((c) => visibleTypes(c).map((w) => ({ c, w, span: spanStats(w, state.span), stats: askStats(w) })));
+  if (!items.length) { root.append(el("p", { class: "headline" }, state.favOnly ? "즐겨찾기한 단지가 없어요" : "조건에 맞는 단지가 없어요")); return; }
+  items.forEach((x) => { x.value = tileValue(x); });
+  const size = state.type === "59" ? 59 : 84, all = marketAverage(items.map((x) => x.span)), name = SPAN_NAME[state.span];
+  const head = el("div", { class: "average" });
+  head.append(el("p", {}, `최근 ${name} 평균 실거래가`), el("b", {}, all.n ? eokShort(Math.round(all.unit * size / 1000) * 1000) : "거래 없음"));
+  if (all.change != null) head.append(el("span", { class: "move " + tone(all.change) },
+    Math.abs(all.change) < .05 ? `그 전 ${name}과 같아요` : `그 전 ${name}보다 ${Math.abs(all.change).toFixed(1)}% ${all.change > 0 ? "올랐어요" : "내렸어요"}`));
+  if (all.n) head.append(el("p", {}, `${size}㎡로 환산, 거래 ${all.n}건${all.n < 10 ? "뿐이라 참고만 하세요" : ""}`));
+  root.append(head, picks([typePick(),
+    pick("기간", Object.entries(SPAN_NAME).map(([k, v]) => [k, "최근 " + v]), String(state.span), (v) => { state.span = +v; remember("span", +v); }),
+    pick("타일 색", Object.entries(TINTS).map(([k, v]) => [k, v.label]), state.tint, (v) => { state.tint = v; remember("tint", v); })]));
+
+  const box = el("div", { class: "tiles" });
+  root.append(box);
+  const width = box.clientWidth, height = all.n ? 520 : 0, HEAD = 18;
+  box.style.height = height + "px";
+  const groups = d.regions.map((r) => ({ r, list: items.filter((x) => x.c.region === r) }))
+    .map((g) => ({ ...g, value: g.list.reduce((a, x) => a + x.span.now.n, 0) }));
+  for (const { item: g, ...a } of treemap(groups, 0, 0, width, height)) {
+    const title = el("h3", {}, g.r);
+    Object.assign(title.style, { left: a.x + "px", top: a.y + "px", width: a.w + "px" });
+    box.append(title);
+    treemap(g.list.map((x) => ({ x, value: x.span.now.n })), a.x, a.y + HEAD, a.w, Math.max(1, a.h - HEAD))
+      .forEach(({ item, ...rect }) => renderTile(box, item.x, rect));
+  }
+  const cap = TINTS[state.tint].cap, scale = el("div", { class: "scale" });
+  scale.append(document.createTextNode(`−${cap}%`), el("i"), document.createTextNode(`+${cap}%`), el("span", {}, "클수록 거래가 많아요"));
+  if (all.n) root.append(scale);
+  const quiet = items.filter((x) => !x.span.now.n);
+  if (quiet.length) {
+    const line = el("div", { class: "quiet" });
+    line.append(el("span", {}, `${name} 동안 거래 없음`));
+    quiet.forEach((x) => line.append(chip(state.type === "all" ? x.w.label : x.c.label, false, () => openDetail(x.w.id))));
+    root.append(line);
+  }
+  renderAverageChart(root, items.map((x) => x.w), all, size);
+  root.append(tableView("표로 보기", ["단지", TINTS[state.tint].label, "거래", "평균", "최저호가"],
+    [...items].sort((a, b) => b.span.now.n - a.span.now.n).map((x) => ({ cells: [x.w.label, x.value == null ? "자료 적음" : pct(x.value),
+      x.span.now.n + "건", x.span.now.n ? eok(x.span.now.avg) : "없음", price(x.stats.b?.min)] })), [1, 2, 3, 4]));
+}
+function renderAverageChart(root, watches, all, size) {
+  const months = allMonths(), fx = monthEffects(watches, months);
+  // 차트 높이는 위의 평균 실거래가에 맞춘다.
+  let a = 0, c = 0;
+  for (let i = months.length - state.span; i < months.length; i++) { a += fx.month[i] * fx.n[i]; c += fx.n[i]; }
+  if (!all.n || !c) return;
+  const base = Math.log(all.unit * size) - a / c;
+  const pts = months.map((ym, i) => ({ ym, n: fx.n[i], v: fx.rolling[i] == null ? null : Math.exp(base + fx.rolling[i]) }));
+  const known = pts.filter((p) => p.v != null);
+  if (known.length < 6) return;
+  const panel = el("section", { class: "panel" });
+  panel.append(el("h2", {}, "2019년부터 평균 실거래가"),
+    el("p", { class: "lead" }, "비싼 단지가 많이 팔린 달에 평균이 튀지 않도록 단지 구성을 맞춘 3개월 평균이에요."));
+  const box = el("div", { class: "chart" });
+  panel.append(box); root.append(panel);
+  const f = frame(box, 220, { t: 12, r: 10, b: 10, l: 48 });
+  f.svg.setAttribute("aria-label", "단지 구성을 맞춘 3개월 평균 실거래가");
+  const lo = Math.min(...known.map((p) => p.v)), hi = Math.max(...known.map((p) => p.v)), gap = (hi - lo) * .08 || 1000;
+  const yOf = (v) => f.m.t + f.ih - (v - lo + gap) / (hi - lo + gap * 2) * f.ih;
+  yAxis(f, lo - gap, hi + gap, (v) => Math.round(v / 1000) / 10 + "억");
+  const band = f.iw / months.length, xAt = (i) => f.m.l + band * (i + .5);
+  let path = "", pen = false;
+  pts.forEach((p, i) => { if (p.v == null) { pen = false; return; } path += `${pen ? "L" : "M"}${xAt(i)},${yOf(p.v)}`; pen = true; });
+  f.svg.append(svgEl("path", { d: path, fill: "none", stroke: "var(--series-1)", "stroke-width": 2, "stroke-linejoin": "round" }));
+  const g = frame(box, 110, { t: 20, r: 10, b: 26, l: 48 });
+  g.svg.setAttribute("aria-label", "월별 거래량");
+  const title = svgEl("text", { x: g.m.l, y: 12, fill: "var(--text-secondary)", "font-size": 12 }); title.textContent = "월별 거래량";
+  g.svg.append(title);
+  const top = Math.max(...fx.n), step = niceStep(top, 3);
+  yAxis(g, 0, top, (v) => v + "건", Math.max(1, step));
+  xMonthAxis(g, months, (ym) => xAt(months.indexOf(ym)));
+  const late = state.data.volume.incompleteFrom;
+  pts.forEach((p, i) => g.svg.append(svgEl("rect", { x: xAt(i) - Math.max(1, band - 2) / 2, width: Math.max(1, band - 2),
+    y: g.m.t + g.ih * (1 - p.n / top), height: g.ih * p.n / top, fill: "var(--series-1)", "fill-opacity": p.ym >= late ? .35 : .8 })));
+  for (const part of [f, g]) {
+    const cross = svgEl("line", { y1: part.m.t, y2: part.m.t + part.ih, stroke: "var(--text-tertiary)", visibility: "hidden" });
+    const hit = svgEl("rect", { x: part.m.l, y: 0, width: part.iw, height: part.height, fill: "transparent" });
+    hit.addEventListener("pointermove", (e) => {
+      const r = part.svg.getBoundingClientRect(), i = Math.max(0, Math.min(pts.length - 1, Math.floor(((e.clientX - r.left) * part.width / r.width - part.m.l) / band)));
+      cross.setAttribute("x1", xAt(i)); cross.setAttribute("x2", xAt(i)); cross.setAttribute("visibility", "visible");
+      showTip(e, "20" + ymLabel(pts[i].ym) + (pts[i].ym >= late ? " 집계 중" : ""), [{ label: "평균", value: pts[i].v == null ? "거래 적음" : eok(pts[i].v) }, { label: "거래", value: pts[i].n + "건" }]);
+    });
+    hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+    part.svg.append(cross, hit);
+  }
+  panel.append(el("p", { class: "meta" }, "연한 막대는 아직 신고가 덜 끝난 달이에요."));
+}
+
 /* ---------- 알림 ---------- */
 function renderAlerts(root, d) {
   const favIds = new Set(d.complexes.filter((c) => c.favorite).flatMap((c) => c.watches.map((w) => w.id)));
@@ -2020,13 +2248,14 @@ function render() {
   renderHeader(d);
   if (!d.regions.includes(state.region)) state.region = "전체";
   renderBar(app, d);
-  const detail = state.tab === "list" && state.open && findWatch(state.open);
+  const detail = ["list", "market"].includes(state.tab) && state.open && findWatch(state.open);
   document.body.classList.toggle("detail", !!detail);
   if (detail) { app.replaceChildren(); renderDetailPage(app); return; }
   if (state.tab === "sp500") { renderMacro(app, d.sp500); foldNotes(app); return; }
   if (!d.totalTrades && !allWatches().some(({w}) => asksOf(w).length)) { renderEmpty(app, "아직 수집된 거래가 없어요.", true); return; }
   if (!d.complexes.length) { renderEmpty(app, "config.json에 관심 단지(complexes)가 없어요."); return; }
-  if (state.tab === "list") { renderAlerts(app, d); renderList(app, d); }
+  if (state.tab === "market") renderTiles(app, d);
+  else if (state.tab === "list") { renderAlerts(app, d); renderList(app, d); }
   else if (state.tab === "recent") renderRecent(app, d);
   else {
     const regions = state.region === "전체" ? d.regions : [state.region];
@@ -2067,12 +2296,14 @@ function render() {
     const r = get("region"); if (typeof r === "string") state.region = r;
     const t = get("type"); if (["all", "84", "59"].includes(t)) state.type = t;
     state.favOnly = get("favOnly") === true;
-    const tb = get("tab"); if (["list", "recent", "compare", "sp500"].includes(tb)) state.tab = tb;
+    const sp = get("span"); if ([3, 6, 12].includes(sp)) state.span = sp;
+    const ti = get("tint"); if (TINTS[ti]) state.tint = ti;
+    const tb = get("view"); if (["market", "list", "recent", "compare", "sp500"].includes(tb)) state.tab = tb;
   } catch (e) {}
   try {
     state.data = await load();
     if (EMBEDDED) applyLocalFavs(state.data);
-    if (!state.data.sp500 && state.tab === "sp500") state.tab = "list";
+    if (!state.data.sp500 && state.tab === "sp500") state.tab = "market";
   } catch (e) {
     renderEmpty(document.getElementById("app"), "데이터를 불러오지 못했어요. " + e.message);
     return;
