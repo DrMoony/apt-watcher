@@ -1713,10 +1713,12 @@ const TINTS = {
   ask: { label: "어제보다 호가", cap: 3 },
   gap: { label: "실거래보다 호가", cap: 15 },
 };
+const tintCap = () => state.tint === "trade" && state.span === 12 ? 30 : TINTS[state.tint].cap;
 const goodTrades = (w) => w.trades.filter((t) => !t.cancelled && !t.direct && !t.suspect && t.area);
 // 오늘부터 months개월, 그리고 바로 앞 같은 길이의 기간. 석 달은 다른 화면의 90일과 맞춘다.
+const spanDays = (months) => Math.round(months * 30.4) - (months === 3 ? 1 : 0);
 function spanStats(w, months) {
-  const days = Math.round(months * 30.4) - (months === 3 ? 1 : 0), today = state.data.today;
+  const days = spanDays(months), today = state.data.today;
   const mid = dayBefore(today, days), from = dayBefore(today, days * 2);
   const sum = (list) => {
     const price = list.reduce((a, t) => a + t.price, 0), area = list.reduce((a, t) => a + t.area, 0);
@@ -1725,7 +1727,7 @@ function spanStats(w, months) {
   const list = goodTrades(w);
   return { now: sum(list.filter((t) => t.date > mid && t.date <= today)), prev: sum(list.filter((t) => t.date > from && t.date <= mid)) };
 }
-// 거래가 많은 단지일수록 크게 반영한 평균(총액 ÷ 총면적)과, 같은 단지끼리만 견준 변화율(%)
+// 거래량 × 실거래가 ÷ 전체 거래량(avg)과 그 변화율(raw), 같은 단지끼리만 견준 변화율(change). 단위 %
 function marketAverage(spans) {
   const sum = (k) => spans.reduce((a, s) => a + s.now[k], 0), n = sum("n");
   let weight = 0, log = 0;
@@ -1734,8 +1736,19 @@ function marketAverage(spans) {
     const k = now.n * prev.n / (now.n + prev.n);
     weight += k; log += k * Math.log(now.unit / prev.unit);
   }
-  return { n, unit: n ? sum("price") / sum("area") : null, prevN: spans.reduce((a, s) => a + s.prev.n, 0),
+  const prevN = spans.reduce((a, s) => a + s.prev.n, 0), prevPrice = spans.reduce((a, s) => a + s.prev.price, 0);
+  const avg = n ? sum("price") / n : null;
+  return { n, avg, prevN, raw: n && prevN ? (avg / (prevPrice / prevN) - 1) * 100 : null,
     change: weight >= TILE_MIN ? (Math.exp(log / weight) - 1) * 100 : null };
+}
+// 거래마다 같은 단지·평형의 바로 앞 거래(180일 안)보다 ㎡당 비싸게 팔렸는지. 비교할 앞 거래가 없으면 뺀다.
+function riseMarks(w) {
+  const list = goodTrades(w).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0), out = [];
+  for (let i = 1; i < list.length; i++) {
+    const t = list[i], p = list[i - 1];
+    if (dateMs(t.date) - dateMs(p.date) <= 180 * 86400000) out.push({ date: t.date, up: t.price / t.area > p.price / p.area });
+  }
+  return out;
 }
 // 달마다 팔린 단지가 달라 평균이 튀는 것을 막는다: 단지별 높낮이를 뺀 달별 흐름(로그)을 구한다.
 function monthEffects(watches, months) {
@@ -1795,7 +1808,7 @@ const pct = (v) => Math.abs(v) < .05 ? "0%" : sign(v) + Math.abs(v).toFixed(1) +
 function renderTile(box, x, rect) {
   const title = x.c.label.replace(/\(.*\)/, ""), area = state.type === "all" ? x.w.areaLabel.replace("㎡", "") : "";
   const name = title + (area && " " + area);
-  const v = x.value, cap = TINTS[state.tint].cap, text = v == null ? (state.tint === "ask" ? "기록 없음" : "거래 적음") : pct(v);
+  const v = x.value, cap = tintCap(), text = v == null ? (state.tint === "ask" ? "기록 없음" : "거래 적음") : pct(v);
   const btn = el("button", { type: "button", class: "tile" + (v == null ? " none" : ""),
     "aria-label": `${x.w.label}, ${text}, 거래 ${x.span.now.n}건` });
   Object.assign(btn.style, { left: rect.x + "px", top: rect.y + "px", width: rect.w + "px", height: rect.h + "px" });
@@ -1829,12 +1842,21 @@ function renderTiles(root, d) {
   const items = visibleComplexes().flatMap((c) => visibleTypes(c).map((w) => ({ c, w, span: spanStats(w, state.span), stats: askStats(w) })));
   if (!items.length) { root.append(el("p", { class: "headline" }, state.favOnly ? "즐겨찾기한 단지가 없어요" : "조건에 맞는 단지가 없어요")); return; }
   items.forEach((x) => { x.value = tileValue(x); });
-  const size = state.type === "59" ? 59 : 84, all = marketAverage(items.map((x) => x.span)), name = SPAN_NAME[state.span];
+  const all = marketAverage(items.map((x) => x.span)), name = SPAN_NAME[state.span];
+  const moved = (v) => Math.abs(v) < .05 ? "같아요" : `${Math.abs(v).toFixed(1)}% ${v > 0 ? "올랐어요" : "내렸어요"}`;
   const head = el("div", { class: "average" });
-  head.append(el("p", {}, `최근 ${name} 평균 실거래가`), el("b", {}, all.n ? eokShort(Math.round(all.unit * size / 1000) * 1000) : "거래 없음"));
-  if (all.change != null) head.append(el("span", { class: "move " + tone(all.change) },
-    Math.abs(all.change) < .05 ? `그 전 ${name}과 같아요` : `그 전 ${name}보다 ${Math.abs(all.change).toFixed(1)}% ${all.change > 0 ? "올랐어요" : "내렸어요"}`));
-  if (all.n) head.append(el("p", {}, `${size}㎡로 환산, 거래 ${all.n}건${all.n < 10 ? "뿐이라 참고만 하세요" : ""}`));
+  head.append(el("p", {}, `최근 ${name} 평균 실거래가`), el("b", {}, all.n ? eokShort(Math.round(all.avg / 1000) * 1000) : "거래 없음"));
+  if (all.raw != null) head.append(el("span", { class: "move " + tone(all.raw) }, `그 전 ${name}보다 ${moved(all.raw)}`));
+  if (all.change != null) head.append(el("p", {}, `같은 단지끼리 비교하면 ${moved(all.change)}`));
+  if (all.n && all.n < 10) head.append(el("p", {}, `거래가 ${all.n}건뿐이라 참고만 하세요`));
+  const days = spanDays(state.span), start = dayBefore(d.today, days), yearAgo = dayBefore(start, 365);
+  const marks = items.flatMap((x) => riseMarks(x.w)).filter((t) => t.date > start);
+  const past = items.reduce((n, x) => n + goodTrades(x.w).filter((t) => t.date > yearAgo && t.date <= start).length, 0) * days / 365;
+  const facts = el("dl", { class: "facts" });
+  const fact = (k, v, note) => { const row = el("div"), dd = el("dd", {}, v); dd.append(el("small", {}, note)); row.append(el("dt", {}, k), dd); facts.append(row); };
+  if (past >= 5) fact("거래량", all.n + "건", `그 전 1년 평균의 ${Math.round(all.n / past * 100)}%`);
+  if (marks.length >= 10) fact("직전 거래보다 비싸게 팔림", Math.round(marks.filter((t) => t.up).length / marks.length * 100) + "%", `${marks.length}건 중 ${marks.filter((t) => t.up).length}건`);
+  if (facts.children.length) head.append(facts);
   root.append(head, picks([typePick(),
     pick("기간", Object.entries(SPAN_NAME).map(([k, v]) => [k, "최근 " + v]), String(state.span), (v) => { state.span = +v; remember("span", +v); }),
     pick("타일 색", Object.entries(TINTS).map(([k, v]) => [k, v.label]), state.tint, (v) => { state.tint = v; remember("tint", v); })]));
@@ -1852,7 +1874,7 @@ function renderTiles(root, d) {
     treemap(g.list.map((x) => ({ x, value: x.span.now.n })), a.x, a.y + HEAD, a.w, Math.max(1, a.h - HEAD))
       .forEach(({ item, ...rect }) => renderTile(box, item.x, rect));
   }
-  const cap = TINTS[state.tint].cap, scale = el("div", { class: "scale" });
+  const cap = tintCap(), scale = el("div", { class: "scale" });
   scale.append(document.createTextNode(`−${cap}%`), el("i"), document.createTextNode(`+${cap}%`), el("span", {}, "클수록 거래가 많아요"));
   if (all.n) root.append(scale);
   const quiet = items.filter((x) => !x.span.now.n);
@@ -1862,57 +1884,80 @@ function renderTiles(root, d) {
     quiet.forEach((x) => line.append(chip(state.type === "all" ? x.w.label : x.c.label, false, () => openDetail(x.w.id))));
     root.append(line);
   }
-  renderAverageChart(root, items.map((x) => x.w), all, size);
+  renderAverageChart(root, items.map((x) => x.w), all);
   root.append(tableView("표로 보기", ["단지", TINTS[state.tint].label, "거래", "평균", "최저호가"],
     [...items].sort((a, b) => b.span.now.n - a.span.now.n).map((x) => ({ cells: [x.w.label, x.value == null ? "자료 적음" : pct(x.value),
       x.span.now.n + "건", x.span.now.n ? eok(x.span.now.avg) : "없음", price(x.stats.b?.min)] })), [1, 2, 3, 4]));
 }
-function renderAverageChart(root, watches, all, size) {
+function renderAverageChart(root, watches, all) {
   const months = allMonths(), fx = monthEffects(watches, months);
   // 차트 높이는 위의 평균 실거래가에 맞춘다.
   let a = 0, c = 0;
   for (let i = months.length - state.span; i < months.length; i++) { a += fx.month[i] * fx.n[i]; c += fx.n[i]; }
   if (!all.n || !c) return;
-  const base = Math.log(all.unit * size) - a / c;
-  const pts = months.map((ym, i) => ({ ym, n: fx.n[i], v: fx.rolling[i] == null ? null : Math.exp(base + fx.rolling[i]) }));
+  const base = Math.log(all.avg) - a / c;
+  const pts = months.map((ym, i) => ({ ym, n: fx.n[i], v: fx.rolling[i] == null ? null : Math.exp(base + fx.rolling[i]), raw: null, rise: null }));
+  const ym = (t) => t.date.slice(0, 7).replace("-", ""), add = (o, k, v) => { (o[k] ??= []).push(v); };
+  const prices = {}, rises = {};
+  watches.forEach((w) => { goodTrades(w).forEach((t) => add(prices, ym(t), t.price)); riseMarks(w).forEach((t) => add(rises, ym(t), +t.up)); });
+  const mean3 = (o, i, min) => { const l = months.slice(Math.max(0, i - 2), i + 1).flatMap((m) => o[m] || []); return l.length >= min ? l.reduce((x, y) => x + y, 0) / l.length : null; };
+  pts.forEach((p, i) => { p.raw = mean3(prices, i, TILE_MIN); p.rise = mean3(rises, i, 10); });
   const known = pts.filter((p) => p.v != null);
   if (known.length < 6) return;
   const panel = el("section", { class: "panel" });
   panel.append(el("h2", {}, "2019년부터 평균 실거래가"),
-    el("p", { class: "lead" }, "비싼 단지가 많이 팔린 달에 평균이 튀지 않도록 단지 구성을 맞춘 3개월 평균이에요."));
+    el("p", { class: "lead" }, "두 선이 벌어지면 가격보다 팔린 단지가 바뀐 영향이 커요."));
+  const legend = el("div", { class: "legend" });
+  const key = (color, w) => [svgEl("line", { x1: 0, x2: 16, y1: 6, y2: 6, stroke: color, "stroke-width": w })];
+  legendItem(legend, key("var(--series-1)", 2.5), "거래량 반영 평균");
+  legendItem(legend, key("var(--muted-mark)", 2), "같은 단지 기준");
+  panel.append(legend);
   const box = el("div", { class: "chart" });
   panel.append(box); root.append(panel);
   const f = frame(box, 220, { t: 12, r: 10, b: 10, l: 48 });
-  f.svg.setAttribute("aria-label", "단지 구성을 맞춘 3개월 평균 실거래가");
-  const lo = Math.min(...known.map((p) => p.v)), hi = Math.max(...known.map((p) => p.v)), gap = (hi - lo) * .08 || 1000;
+  f.svg.setAttribute("aria-label", "거래량을 반영한 3개월 평균 실거래가와 같은 단지 기준 평균");
+  const both = known.flatMap((p) => p.raw == null ? [p.v] : [p.v, p.raw]), lo = Math.min(...both), hi = Math.max(...both), gap = (hi - lo) * .08 || 1000;
   const yOf = (v) => f.m.t + f.ih - (v - lo + gap) / (hi - lo + gap * 2) * f.ih;
   yAxis(f, lo - gap, hi + gap, (v) => Math.round(v / 1000) / 10 + "억");
   const band = f.iw / months.length, xAt = (i) => f.m.l + band * (i + .5);
-  let path = "", pen = false;
-  pts.forEach((p, i) => { if (p.v == null) { pen = false; return; } path += `${pen ? "L" : "M"}${xAt(i)},${yOf(p.v)}`; pen = true; });
-  f.svg.append(svgEl("path", { d: path, fill: "none", stroke: "var(--series-1)", "stroke-width": 2, "stroke-linejoin": "round" }));
+  const line = (part, k, y, color, width) => {
+    let path = "", pen = false;
+    pts.forEach((p, i) => { if (p[k] == null) { pen = false; return; } path += `${pen ? "L" : "M"}${xAt(i)},${y(p[k])}`; pen = true; });
+    part.svg.append(svgEl("path", { d: path, fill: "none", stroke: color, "stroke-width": width, "stroke-linejoin": "round" }));
+  };
+  line(f, "v", yOf, "var(--muted-mark)", 1.8);
+  line(f, "raw", yOf, "var(--series-1)", 2.2);
+  const caption = (part, text) => { const t = svgEl("text", { x: part.m.l, y: 12, fill: "var(--text-secondary)", "font-size": 12 }); t.textContent = text; part.svg.append(t); };
+  const u = frame(box, 130, { t: 24, r: 10, b: 10, l: 48 }), yRise = (v) => u.m.t + u.ih * (1 - Math.max(0, Math.min(1, (v - .2) / .6)));
+  u.svg.setAttribute("aria-label", "직전 거래보다 비싸게 팔린 비율");
+  caption(u, "직전 거래보다 비싸게 팔린 비율");
+  [20, 80].forEach((v) => { const t = svgEl("text", { x: u.m.l - 8, y: yRise(v / 100) + 4, "text-anchor": "end", fill: "var(--text-secondary)", "font-size": 11 }); t.textContent = v + "%"; u.svg.append(t); });
+  u.svg.append(svgEl("line", { x1: u.m.l, x2: u.m.l + u.iw, y1: yRise(.5), y2: yRise(.5), stroke: "var(--text-tertiary)", "stroke-dasharray": "3 3" }));
+  const halfway = svgEl("text", { x: u.m.l - 8, y: yRise(.5) + 4, "text-anchor": "end", fill: "var(--text-secondary)", "font-size": 11 }); halfway.textContent = "50%"; u.svg.append(halfway);
+  line(u, "rise", yRise, "var(--series-1)", 2);
   const g = frame(box, 110, { t: 20, r: 10, b: 26, l: 48 });
   g.svg.setAttribute("aria-label", "월별 거래량");
-  const title = svgEl("text", { x: g.m.l, y: 12, fill: "var(--text-secondary)", "font-size": 12 }); title.textContent = "월별 거래량";
-  g.svg.append(title);
+  caption(g, "월별 거래량");
   const top = Math.max(...fx.n), step = niceStep(top, 3);
   yAxis(g, 0, top, (v) => v + "건", Math.max(1, step));
   xMonthAxis(g, months, (ym) => xAt(months.indexOf(ym)));
   const late = state.data.volume.incompleteFrom;
   pts.forEach((p, i) => g.svg.append(svgEl("rect", { x: xAt(i) - Math.max(1, band - 2) / 2, width: Math.max(1, band - 2),
     y: g.m.t + g.ih * (1 - p.n / top), height: g.ih * p.n / top, fill: "var(--series-1)", "fill-opacity": p.ym >= late ? .35 : .8 })));
-  for (const part of [f, g]) {
+  for (const part of [f, u, g]) {
     const cross = svgEl("line", { y1: part.m.t, y2: part.m.t + part.ih, stroke: "var(--text-tertiary)", visibility: "hidden" });
     const hit = svgEl("rect", { x: part.m.l, y: 0, width: part.iw, height: part.height, fill: "transparent" });
     hit.addEventListener("pointermove", (e) => {
       const r = part.svg.getBoundingClientRect(), i = Math.max(0, Math.min(pts.length - 1, Math.floor(((e.clientX - r.left) * part.width / r.width - part.m.l) / band)));
       cross.setAttribute("x1", xAt(i)); cross.setAttribute("x2", xAt(i)); cross.setAttribute("visibility", "visible");
-      showTip(e, "20" + ymLabel(pts[i].ym) + (pts[i].ym >= late ? " 집계 중" : ""), [{ label: "평균", value: pts[i].v == null ? "거래 적음" : eok(pts[i].v) }, { label: "거래", value: pts[i].n + "건" }]);
+      showTip(e, "20" + ymLabel(pts[i].ym) + (pts[i].ym >= late ? " 집계 중" : ""), [{ label: "거래량 반영 평균", value: pts[i].raw == null ? "거래 적음" : eok(pts[i].raw) },
+        { label: "같은 단지 기준", value: pts[i].v == null ? "거래 적음" : eok(pts[i].v) },
+        { label: "직전보다 비싸게", value: pts[i].rise == null ? "거래 적음" : Math.round(pts[i].rise * 100) + "%" }, { label: "거래", value: pts[i].n + "건" }]);
     });
     hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
     part.svg.append(cross, hit);
   }
-  panel.append(el("p", { class: "meta" }, "연한 막대는 아직 신고가 덜 끝난 달이에요."));
+  panel.append(el("p", { class: "meta" }, "선은 3개월 평균이에요. 연한 막대는 아직 신고가 덜 끝난 달이에요."));
 }
 
 /* ---------- 알림 ---------- */
