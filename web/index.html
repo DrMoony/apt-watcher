@@ -290,10 +290,12 @@ small.down, .move.down { color: var(--down-text); }
 .average { margin: 18px 0 20px; }
 .tiles { position: relative; }
 .tiles h3 { position: absolute; margin: 0; padding: 0 2px; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--text-secondary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.tile { position: absolute; border: 2px solid var(--bg); border-radius: 8px; padding: 4px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
+.tile { position: absolute; border: 2px solid var(--bg); border-radius: 8px; padding: 2px; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center; font: inherit; line-height: 1.2; color: #fff; cursor: pointer; background: color-mix(in srgb, var(--pole) var(--mix), var(--tile-mid)); }
 .tile.none { background: var(--surface-2); color: var(--text-secondary); }
-.tile b { font-weight: 700; letter-spacing: -.03em; word-break: break-all; }
+.tile strong, .tile > span { white-space: nowrap; }
+.tile strong { font-weight: 700; letter-spacing: -.02em; }
+.tile b { font-weight: 600; letter-spacing: -.03em; word-break: break-all; }
 .tile:hover { filter: brightness(1.1); }
 .tile:focus-visible { outline: 2px solid var(--text-primary); outline-offset: -3px; }
 .scale { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 12px; color: var(--text-secondary); }
@@ -1809,21 +1811,28 @@ function renderTile(box, x, rect) {
   const title = x.c.label.replace(/\(.*\)/, ""), area = state.type === "all" ? x.w.areaLabel.replace("㎡", "") : "";
   const name = title + (area && " " + area);
   const v = x.value, cap = tintCap(), text = v == null ? (state.tint === "ask" ? "기록 없음" : "거래 적음") : pct(v);
+  // 변화율이 가리키는 바로 그 가격: 실거래 기준이면 기간 평균, 호가 기준이면 최저호가
+  const won = state.tint === "trade" ? x.span.now.avg : x.stats.b?.min, cost = won == null ? "" : eokShort(Math.round(won / 1000) * 1000);
   const btn = el("button", { type: "button", class: "tile" + (v == null ? " none" : ""),
-    "aria-label": `${x.w.label}, ${text}, 거래 ${x.span.now.n}건` });
+    "aria-label": `${x.w.label}, ${cost || "가격 없음"}, ${text}, 거래 ${x.span.now.n}건` });
   Object.assign(btn.style, { left: rect.x + "px", top: rect.y + "px", width: rect.w + "px", height: rect.h + "px" });
   if (v != null) {
     btn.style.setProperty("--pole", v > 0 ? "var(--tile-up)" : "var(--tile-down)");
     btn.style.setProperty("--mix", Math.min(100, Math.abs(v) / cap * 100).toFixed(0) + "%");
   }
-  const w = rect.w - 14, h = rect.h - 12;
+  const w = rect.w - 9, h = rect.h - 8;
   // 한 줄로 들어가는 크기를 먼저 찾고, 없으면 작은 글자로 여러 줄을 쓴다.
-  for (const [size, most] of w < 28 ? [] : [18, 17, 16, 15, 14, 13, 12, 11].map((v) => [v, 1]).concat([[12, 2], [11, 3], [10, 3]])) {
-    const lines = Math.ceil(name.length * size * .9 / w), sub = Math.max(10, size - 2);
+  for (const [size, most] of w < 24 ? [] : [18, 17, 16, 15, 14, 13, 12, 11].map((v) => [v, 1]).concat([[12, 2], [11, 3], [10, 4]])) {
+    const lines = Math.ceil(name.length * size * .9 / w), sub = Math.max(10, size - 3);
     if (lines > most) continue;
-    const showValue = lines * size * 1.2 + sub * 1.2 <= h && w >= text.length * sub * (v == null ? .95 : .62);
-    if (!showValue && (size > 10 || lines * size * 1.2 > h)) continue;
+    const wide = (t, px) => [...t].reduce((n, ch) => n + (ch > "ㄱ" || ch === "%" ? .9 : ch === "." ? .3 : .62), 0) * px <= w;
+    const left = h - lines * size * 1.2, big = size > 10 ? size + 1 : 10;
+    const showCost = cost && wide(cost, big) && left >= big * 1.2, showValue = wide(text, sub) && left >= sub * 1.2 + (showCost ? big * 1.2 : 0);
+    // 글자를 줄여서라도 가격과 변화율을 함께 보이고, 그래도 좁으면 가격, 이름 순으로 남긴다.
+    if (size > 10 && !(showValue && (showCost || !cost))) continue;
+    if (left < 0) continue;
     const label = el("b", {}, title); if (area) label.append(" ", el("span", {style: "white-space: nowrap"}, area)); label.style.fontSize = size + "px"; btn.append(label);
+    if (showCost) { const c = el("strong", {}, cost); c.style.fontSize = big + "px"; btn.append(c); }
     if (showValue) { const value = el("span", {}, text); value.style.fontSize = sub + "px"; btn.append(value); }
     break;
   }
@@ -1863,19 +1872,22 @@ function renderTiles(root, d) {
 
   const box = el("div", { class: "tiles" });
   root.append(box);
-  const width = box.clientWidth, height = all.n ? 520 : 0, HEAD = 18;
+  const traded = items.filter((x) => x.span.now.n).length;
+  const width = box.clientWidth, height = all.n ? Math.max(520, Math.min(1100, traded * (width < 500 ? 38 : 20))) : 0, HEAD = 18;
+  // 거래가 아주 적어도 이름과 가격은 읽히도록 최소 크기를 둔다.
+  const bulk = (x) => x.span.now.n ? Math.max(x.span.now.n, all.n / (traded * 2.2)) : 0;
   box.style.height = height + "px";
   const groups = d.regions.map((r) => ({ r, list: items.filter((x) => x.c.region === r) }))
-    .map((g) => ({ ...g, value: g.list.reduce((a, x) => a + x.span.now.n, 0) }));
+    .map((g) => ({ ...g, value: g.list.reduce((a, x) => a + bulk(x), 0) }));
   for (const { item: g, ...a } of treemap(groups, 0, 0, width, height)) {
     const title = el("h3", {}, g.r);
     Object.assign(title.style, { left: a.x + "px", top: a.y + "px", width: a.w + "px" });
     box.append(title);
-    treemap(g.list.map((x) => ({ x, value: x.span.now.n })), a.x, a.y + HEAD, a.w, Math.max(1, a.h - HEAD))
+    treemap(g.list.map((x) => ({ x, value: bulk(x) })), a.x, a.y + HEAD, a.w, Math.max(1, a.h - HEAD))
       .forEach(({ item, ...rect }) => renderTile(box, item.x, rect));
   }
   const cap = tintCap(), scale = el("div", { class: "scale" });
-  scale.append(document.createTextNode(`−${cap}%`), el("i"), document.createTextNode(`+${cap}%`), el("span", {}, "클수록 거래가 많아요"));
+  scale.append(document.createTextNode(`−${cap}%`), el("i"), document.createTextNode(`+${cap}%`), el("span", {}, state.tint === "trade" ? "가격은 평균 실거래가" : "가격은 최저호가"));
   if (all.n) root.append(scale);
   const quiet = items.filter((x) => !x.span.now.n);
   if (quiet.length) {
