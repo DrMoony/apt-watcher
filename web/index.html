@@ -323,6 +323,9 @@ body.detail header.top { display: none; }
 .offer .seg strong { display: block; font-size: 15px; }
 .offer + .legend, .offer ~ .legend { margin: 22px 0 4px; }
 .facts { margin: 22px 0 0; }
+.panel .facts { margin: 4px 0 0; }
+.signal tr.now td { font-weight: 650; color: var(--text-primary); }
+.signal .tag { margin-left: 6px; background: var(--series-1); color: var(--surface-1); }
 .facts div { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; }
 .facts dt { color: var(--text-secondary); font-size: 15px; flex: none; }
 .facts dd { margin: 0; text-align: right; font-size: 15px; font-weight: 600; }
@@ -1896,10 +1899,87 @@ function renderTiles(root, d) {
     quiet.forEach((x) => line.append(chip(state.type === "all" ? x.w.label : x.c.label, false, () => openDetail(x.w.id))));
     root.append(line);
   }
+  renderFlowSignal(root, items.map((x) => x.w));
+  renderAbsorb(root, items.map((x) => x.w));
   renderAverageChart(root, items.map((x) => x.w), all);
   root.append(tableView("표로 보기", ["단지", TINTS[state.tint].label, "거래", "평균", "최저호가"],
     [...items].sort((a, b) => b.span.now.n - a.span.now.n).map((x) => ({ cells: [x.w.label, x.value == null ? "자료 적음" : pct(x.value),
       x.span.now.n + "건", x.span.now.n ? eok(x.span.now.avg) : "없음", price(x.stats.b?.min)] })), [1, 2, 3, 4]));
+}
+// 거래대금(그달 실거래가 합)과 같은 단지 가격 흐름을 겹쳐 네 칸으로 나눈다.
+// 칸 0: 거래대금↑ 가격↑, 1: 거래대금↑ 가격↓, 2: 거래대금↓ 가격↑, 3: 거래대금↓ 가격↓
+// 거래대금↑ = 최근 석 달 합이 그 전 1년의 석 달 평균보다 큼, 가격↑ = 같은 단지 기준 3개월 평균이 석 달 전보다 높음
+function flowSignal(watches, months) {
+  const fx = monthEffects(watches, months), index = new Map(months.map((m, i) => [m, i])), value = months.map(() => 0);
+  watches.forEach((w) => goodTrades(w).forEach((t) => { const m = index.get(t.date.slice(0, 7).replace("-", "")); if (m != null) value[m] += t.price; }));
+  const at = (i) => {
+    if (i < 14 || fx.rolling[i] == null || fx.rolling[i - 3] == null) return null;
+    const year = value.slice(i - 14, i - 2).reduce((a, b) => a + b, 0) / 4;
+    return year ? { money: (value[i] + value[i - 1] + value[i - 2]) / year, move: fx.rolling[i] - fx.rolling[i - 3] } : null;
+  };
+  const cell = (x) => (x.money > 1 ? 0 : 2) + (x.move > 0 ? 0 : 1);
+  const last = months.length - 2; // 이번 달은 거래가 덜 들어와 지난달까지로 본다
+  const rows = [0, 1, 2, 3].map(() => ({ n: 0, up: 0, sum: 0 }));
+  for (let i = 14; i + 3 <= last; i++) {
+    const x = at(i);
+    if (!x || fx.rolling[i + 3] == null) continue;
+    const r = rows[cell(x)], after = fx.rolling[i + 3] - fx.rolling[i];
+    r.n++; r.up += after > 0; r.sum += after;
+  }
+  const now = at(last);
+  return now ? { month: months[last], now, cell: cell(now), rows } : null;
+}
+function renderFlowSignal(root, watches) {
+  const s = flowSignal(watches, allMonths());
+  if (!s || s.rows.reduce((a, r) => a + r.n, 0) < 20) return;
+  const move = (Math.exp(s.now.move) - 1) * 100;
+  const panel = el("section", { class: "panel" });
+  panel.append(el("h2", {}, "거래대금으로 본 흐름"), el("p", { class: "lead" },
+    `${+s.month.slice(4)}월까지 석 달 거래대금은 그 전 1년 평균의 ${Math.round(s.now.money * 100)}%이고, 같은 단지 가격은 석 달 전보다 ${Math.abs(move) < .05 ? "그대로예요" : Math.abs(move).toFixed(1) + "% " + (move > 0 ? "올랐어요" : "내렸어요")}.`));
+  const names = ["거래대금 ↑ 가격 ↑", "거래대금 ↑ 가격 ↓", "거래대금 ↓ 가격 ↑", "거래대금 ↓ 가격 ↓"];
+  const table = el("table", { class: "signal" }), head = el("tr");
+  [["최근 석 달", ""], ["횟수", "num"], ["석 달 뒤 오름", "num"], ["평균", "num"]].forEach(([t, c]) => head.append(el("th", { class: c }, t)));
+  table.append(head);
+  s.rows.forEach((r, i) => {
+    const tr = el("tr", { class: i === s.cell ? "now" : r.n ? "" : "dim" }), name = el("td", {}, names[i]);
+    if (i === s.cell) name.append(el("span", { class: "tag" }, "지금"));
+    const avg = r.n ? (Math.exp(r.sum / r.n) - 1) * 100 : null;
+    tr.append(name, el("td", { class: "num" }, r.n + "번"), el("td", { class: "num" }, r.n ? r.up + "번" : "–"),
+      el("td", { class: "num " + (avg == null ? "" : tone(avg)) }, avg == null ? "–" : pct(avg)));
+    table.append(tr);
+  });
+  const wrap = el("div", { class: "table-wrap" });
+  wrap.append(table);
+  panel.append(wrap, el("p", { class: "meta" }, "거래대금은 거래량에 실거래가를 곱한 값이에요. 2019년부터 지금 보이는 단지로 센 지난 결과라 앞으로도 같다는 뜻은 아니에요."));
+  root.append(panel);
+}
+// 호가 소진: 어제 있던 매물이 오늘 빠졌는지, 최저가 매물이 빠진 뒤 다음 최저가가 어디였는지
+function absorbStats(watches, days = 7) {
+  const today = state.data.today, from = dayBefore(today, days), seen = new Set();
+  const s = { out: 0, add: 0, up: 0, same: 0, down: 0, homes: 0, sold: 0 };
+  for (const w of watches) {
+    const asks = w.asks || [];
+    asks.filter((r) => r.date > from && r.out != null).forEach((r) => {
+      seen.add(r.date); s.out += r.out; s.add += r.in;
+      if (r.gone?.to != null) { const d = r.gone.to - r.gone.from; d > 0 ? s.up++ : d < 0 ? s.down++ : s.same++; }
+    });
+    const last = asks.at(-1);
+    if (last?.n) { s.homes += last.n; s.sold += goodTrades(w).filter((t) => t.date > dayBefore(today, 90)).length; }
+  }
+  return seen.size ? { ...s, days: seen.size } : null;
+}
+function renderAbsorb(root, watches) {
+  const s = absorbStats(watches);
+  if (!s) return;
+  const panel = el("section", { class: "panel" }), facts = el("dl", { class: "facts" });
+  const fact = (k, v, note) => { const row = el("div"), dd = el("dd", {}, v); if (note) dd.append(el("small", {}, note)); row.append(el("dt", {}, k), dd); facts.append(row); };
+  panel.append(el("h2", {}, "호가 소진"), el("p", { class: "lead" }, "어제 있던 매물이 오늘 빠졌는지 매일 세요. 빠진 매물은 팔렸거나 거둬들인 거라 거래와 꼭 같지는 않아요."));
+  fact(`최근 ${s.days}일 빠진 매물`, s.out + "채", `새로 나온 매물 ${s.add}채`);
+  const gone = s.up + s.same + s.down;
+  fact("최저가 매물이 빠진 뒤", gone ? `${gone}번` : "아직 없어요", gone ? `다음 최저가 오름 ${s.up} · 그대로 ${s.same} · 내림 ${s.down}` : "");
+  if (s.sold) fact("지금 매물이 다 팔리려면", `약 ${Math.round(s.homes / (s.sold / 3))}개월`, `매물 ${s.homes}채 ÷ 최근 석 달 월평균 거래 ${(s.sold / 3).toFixed(1)}건`);
+  panel.append(facts, el("p", { class: "meta" }, "12월 15일부터 매일 쌓이고 있어요."));
+  root.append(panel);
 }
 function renderAverageChart(root, watches, all) {
   const months = allMonths(), fx = monthEffects(watches, months);

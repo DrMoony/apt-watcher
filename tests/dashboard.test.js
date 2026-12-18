@@ -7,9 +7,9 @@ const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "../web/index.html"), "utf8");
 const script = html.split("<script>")[1].split("</script>")[0];
 const context = vm.createContext({ document: { getElementById: () => null } });
-const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks } = vm.runInContext(
+const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats } = vm.runInContext(
   script.slice(0, script.indexOf("(function theme()")) +
-  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks })", context);
+  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats })", context);
 state.data = { today: "2026-12-16" };
 const prior = { date: "2026-12-15", min: 220000, n: 4, rawCount: 200, f: null, x: {min: 220000, n: 4} };
 const now = { date: state.data.today, min: 225000, n: 3, rawCount: 40, cheapest: {delta: 5000} };
@@ -77,3 +77,26 @@ const tiles = treemap([{ value: 6 }, { value: 0 }, { value: 3 }, { value: 1 }], 
 assert.equal(tiles.length, 3);
 tiles.forEach((r) => { assert.ok(Math.abs(r.w * r.h - r.item.value * 500) < 1e-6); assert.ok(r.x + r.w <= 100.001 && r.y + r.h <= 50.001); });
 console.log("dashboard tests ok");
+
+// 거래대금 신호: 앞쪽은 거래가 많고 값이 오르다가, 끝에서 거래가 줄고 값이 내리면 "거래대금↓ 가격↓" 칸
+{
+  const months = Array.from({ length: 24 }, (_, i) => `${2024 + Math.floor(i / 12)}${String(i % 12 + 1).padStart(2, "0")}`);
+  const trades = months.flatMap((m, i) => Array.from({ length: i < 18 ? 3 : 1 }, () =>
+    ({ date: `${m.slice(0, 4)}-${m.slice(4)}-10`, price: i < 18 ? 100 + i : 118 - (i - 17) * 2, area: 1 })));
+  const s = flowSignal([{ trades }], months);
+  assert.equal(s.month, "202511");
+  assert.equal(s.cell, 3);
+  assert.ok(s.now.money < 1 && s.now.move < 0);
+  assert.equal(s.rows.reduce((a, r) => a + r.n, 0), 6); // 14번째 달부터 석 달 뒤를 알 수 있는 19번째 달까지
+  assert.ok(s.rows[0].n > 0);
+}
+// 호가 소진: 최근 7일만 센다
+{
+  state.data = { today: "2026-12-18" };
+  const w = { trades: [{ date: "2026-12-01", price: 1, area: 1 }, { date: "2026-11-01", price: 1, area: 1 }, { date: "2026-12-10", price: 1, area: 1 }],
+    asks: [{ date: "2026-12-01", n: 9, out: 5, in: 5 }, { date: "2026-12-16", n: 9, out: 1, in: 2 },
+      { date: "2026-12-17", n: 10, out: 2, in: 3, gone: { from: 100, to: 110 } }, { date: "2026-12-18", n: 12, out: 0, in: 2, gone: { from: 110, to: 105 } }] };
+  const a = absorbStats([w]);
+  assert.deepEqual([a.days, a.out, a.add, a.up, a.down, a.same, a.homes, a.sold], [3, 3, 7, 1, 1, 0, 12, 3]);
+  assert.equal(absorbStats([{ trades: [], asks: [{ date: "2026-12-18", n: 3 }] }]), null);
+}
