@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from . import asks, db, macro, reb, report
+from . import asks, db, macro, places, reb, report
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 HISTORY_MONTHS = 24          # 구별 거래량 막대 개수
@@ -89,6 +89,14 @@ def watch_block(conn: sqlite3.Connection, w: report.Watch, today: dt.date,
     }
 
 
+def _town(p: Optional[Dict]) -> Optional[Dict]:
+    if not p:
+        return None
+    keep = ("name", "walk", "min", "crossings")
+    return {"lat": p["lat"], "lon": p["lon"],
+            "schools": {k: {f: v[f] for f in keep if f in v} for k, v in p.get("schools", {}).items()}}
+
+
 def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict:
     # 차트 기간: history_from과 DB에 있는 가장 이른 달 중 늦은 쪽부터 이번 달까지
     first = conn.execute("SELECT MIN(deal_ym) FROM trade").fetchone()[0] or today.strftime("%Y%m")
@@ -97,6 +105,7 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
     vol_months = months[-HISTORY_MONTHS:]
     min_trades = cfg.get("min_trades", 3)
     favs = db.favorites(conn)
+    town = places.load().get("complexes", {})
 
     asks_root = Path(cfg.get("asks_dir") or (Path(__file__).resolve().parent.parent / "asks"))
     snaps = asks.load_snapshots(asks_root)
@@ -115,7 +124,9 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
                  "favorite": w.complex_id in favs, "watches": [],
                  "naverId": naver_id, "lawd": str(w.lawd_cd),
                  # KB 단지 번호. 시세는 저장하지 않고, 보는 사람의 브라우저가 펼칠 때 KB에서 직접 받는다.
-                 "kbId": settings.get("kb_id")}
+                 "kbId": settings.get("kb_id"),
+                 # 걸어서 가는 학교 거리와 지도 링크용 위치 (places/neighborhood.json)
+                 "places": _town(town.get(w.complex_id))}
             by_id[w.complex_id] = c
             complexes.append(c)
         series = asks.watch_series(snaps, cfg_by_id.get(w.complex_id), w)

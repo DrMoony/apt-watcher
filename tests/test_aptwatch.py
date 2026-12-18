@@ -433,6 +433,34 @@ class AskPercentileTest(unittest.TestCase):
         self.assertEqual([("prices" in x) for x in s], [True, False, True])
 
 
+class PlacesTest(unittest.TestCase):
+    def test_crossings_count_once_per_place(self):
+        from aptwatch import places
+        fake = [
+            {"type": "node", "id": 1, "lat": 37.5, "lon": 127.0, "tags": {"highway": "crossing", "crossing": "traffic_signals"}},
+            # 같은 횡단보도의 길: 경로가 두 지점을 지나고 위치가 1번과 같다
+            {"type": "way", "id": 9, "tags": {"footway": "crossing"}, "nodes": [1, 2],
+             "geometry": [{"lat": 37.5, "lon": 127.0}, {"lat": 37.50005, "lon": 127.0}]},
+            # 경로가 한 지점만 스친 횡단보도 길은 건넌 게 아니다
+            {"type": "way", "id": 8, "tags": {"footway": "crossing"}, "nodes": [3, 4],
+             "geometry": [{"lat": 37.51, "lon": 127.0}, {"lat": 37.5101, "lon": 127.0}]},
+        ]
+        orig = places.overpass
+        places.overpass = lambda q: fake
+        try:
+            self.assertEqual(places.crossings([1, 2, 3]), {"n": 1, "signals": 1})
+            self.assertEqual(places.crossings([]), {"n": 0, "signals": 0})
+        finally:
+            places.overpass = orig
+
+    def test_town_block_keeps_public_fields(self):
+        from aptwatch import web
+        t = web._town({"lat": 1, "lon": 2, "source": "x", "schools": {"elem": {"name": "a", "walk": 100, "min": 2, "air": 80,
+                                                                                "lat": 1, "lon": 2, "crossings": {"n": 0, "signals": 0}}}})
+        self.assertEqual(t, {"lat": 1, "lon": 2, "schools": {"elem": {"name": "a", "walk": 100, "min": 2, "crossings": {"n": 0, "signals": 0}}}})
+        self.assertIsNone(web._town(None))
+
+
 class AskAbsorbTest(unittest.TestCase):
     def test_gone_and_new_homes(self):
         from aptwatch import asks
