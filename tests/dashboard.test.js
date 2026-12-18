@@ -7,9 +7,9 @@ const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "../web/index.html"), "utf8");
 const script = html.split("<script>")[1].split("</script>")[0];
 const context = vm.createContext({ document: { getElementById: () => null } });
-const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats } = vm.runInContext(
+const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap } = vm.runInContext(
   script.slice(0, script.indexOf("(function theme()")) +
-  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats })", context);
+  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap })", context);
 state.data = { today: "2026-12-16" };
 const prior = { date: "2026-12-15", min: 220000, n: 4, rawCount: 200, f: null, x: {min: 220000, n: 4} };
 const now = { date: state.data.today, min: 225000, n: 3, rawCount: 40, cheapest: {delta: 5000} };
@@ -100,3 +100,9 @@ console.log("dashboard tests ok");
   assert.deepEqual([a.days, a.out, a.add, a.up, a.down, a.same, a.homes, a.sold], [3, 3, 7, 1, 1, 0, 12, 3]);
   assert.equal(absorbStats([{ trades: [], asks: [{ date: "2026-12-18", n: 3 }] }]), null);
 }
+
+// 동네: 학교 이름 줄이기, 지도 링크
+assert.equal(schoolName("서울가락초등학교"), "가락초");
+assert.equal(schoolName("서울고등학교"), "서울고");
+assert.equal(schoolName("해누리중학교"), "해누리중");
+assert.equal(naverMap("헬리오시티"), "https://map.naver.com/p/search/%ED%97%AC%EB%A6%AC%EC%98%A4%EC%8B%9C%ED%8B%B0");

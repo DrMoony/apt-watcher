@@ -154,6 +154,14 @@ header.top h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
 .tip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface-1); color: var(--text-primary);
   border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; min-width: 120px;
   box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; font-variant-numeric: tabular-nums; }
+.pop { position: fixed; z-index: 11; width: 280px; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.16); font-size: 13px; }
+.pop h3 { margin: 0 0 4px; font-size: 15px; }
+.pop .facts, .town .facts { margin: 0; }
+.pop .facts div { padding: 6px 0; }
+.pop .facts dt, .pop .facts dd { font-size: 13px; }
+.pop .facts dd small { font-size: 12px; }
+.facts dd a { color: var(--series-1); text-decoration: none; }
 .tip .t-head { color: var(--text-secondary); margin-bottom: 4px; }
 .tip .t-row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .tip .t-row .k { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); }
@@ -366,6 +374,7 @@ body.detail header.top { display: none; }
   <footer id="foot"></footer>
 </div>
 <div class="tip" id="tip" role="tooltip"></div>
+<div id="pop" class="pop" hidden></div>
 
 <script>
 const EMBEDDED = /*__APTWATCH_DATA__*/null;
@@ -462,6 +471,56 @@ function showTip(evt, head, rows) {
   tip.style.top = Math.max(8, y) + "px";
 }
 function hideTip() { tip.style.display = "none"; }
+
+/* ---------- 동네: 거리뷰·학교·학원 ---------- */
+const SCHOOLS = [["elem", "초등학교"], ["middle", "중학교"], ["high", "고등학교"]];
+const schoolName = (n) => n.replace(/^서울(?=.+초등학교$)/, "").replace(/초등학교$/, "초").replace(/중학교$/, "중").replace(/고등학교$/, "고");
+// 네이버 지도는 다른 화면 안에 넣을 수 없어(X-Frame-Options) 검색 결과로 연다. 단지 장소에서 거리뷰를 누르면 된다.
+const naverMap = (q) => `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
+const placeName = (c) => c.label.replace(/\(.*\)/, "").trim();
+function townFacts(c) {
+  const p = c.places;
+  if (!p) return null;
+  const facts = el("dl", { class: "facts" });
+  const fact = (k, v, note) => { const row = el("div"), dd = el("dd"); dd.append(v); if (note) dd.append(el("small", {}, note)); row.append(el("dt", {}, k), dd); facts.append(row); };
+  const out = (name, href) => el("a", { href, target: "_blank", rel: "noopener noreferrer" }, name + " ↗");
+  fact("거리뷰", out("네이버 지도", naverMap(placeName(c))));
+  for (const [k, label] of SCHOOLS) {
+    const s = p.schools?.[k];
+    if (!s) continue;
+    let note = `${s.walk.toLocaleString()}m`;
+    const x = k === "elem" && s.crossings;
+    if (x) note += x.n ? `, 횡단보도 ${x.n}곳 추정` + (x.signals ? ` (신호등 ${x.signals})` : "") : ", 횡단보도 없음 추정";
+    fact(label, `${schoolName(s.name)} 걸어서 ${s.min}분`, note);
+  }
+  fact("학원", out("지도에서 보기", naverMap(placeName(c) + " 주변 학원")));
+  return facts;
+}
+const townNote = "단지 가운데에서 가장 가까운 학교까지 걸은 거리예요. 배정 학교와 다를 수 있고, 횡단보도는 OpenStreetMap 표시로 셌어요.";
+// 마우스를 올리면 뜨는 팝오버. 링크를 누를 수 있게 팝오버 위에 있는 동안은 닫지 않는다.
+const pop = document.getElementById("pop");
+let popTimer = null, popFor = null;
+const canHover = () => globalThis.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+function attachTown(target, c) {
+  if (!c.places || !pop || !canHover()) return;
+  target.addEventListener("mouseenter", () => { clearTimeout(popTimer); popTimer = setTimeout(() => showTown(target, c), 250); });
+  target.addEventListener("mouseleave", () => { clearTimeout(popTimer); popTimer = setTimeout(hideTown, 200); });
+}
+function showTown(target, c) {
+  if (popFor !== c.id) {
+    pop.replaceChildren(el("h3", {}, c.label), townFacts(c), el("p", { class: "meta" }, townNote));
+    popFor = c.id;
+  }
+  pop.hidden = false;
+  const r = target.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  let x = r.right + 8, y = r.top;
+  if (x + w > window.innerWidth - 8) x = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)), y = r.bottom + 6;
+  if (y + h > window.innerHeight - 8) y = Math.max(8, (x === r.right + 8 ? r.bottom : r.top - 6) - h);
+  pop.style.left = x + "px"; pop.style.top = y + "px";
+}
+function hideTown() { if (pop) { pop.hidden = true; } }
+pop?.addEventListener("mouseenter", () => clearTimeout(popTimer));
+pop?.addEventListener("mouseleave", () => { popTimer = setTimeout(hideTown, 200); });
 
 /* ---------- 서버 ---------- */
 async function load() {
@@ -977,6 +1036,7 @@ function watchRow(w, c, wrap, stats) {
   btn.append(delta ? el("small", {class: tone(delta)}, `${money(delta)} ${delta > 0 ? "올랐어요" : "내렸어요"}`) :
     el("small", {}, gap == null ? "" : gap ? `실거래보다 ${Math.abs(gap) < 10000 ? money(gap) : price(Math.abs(gap))} ${gap > 0 ? "높음" : "낮음"}` : "실거래와 같음"));
   btn.addEventListener("click", () => openDetail(w.id));
+  attachTown(btn, c);
   wrap.append(btn);
 }
 let listY = 0;
@@ -1526,6 +1586,8 @@ function renderDetail(panel, w, c) {
   const trend = roll.map((m) => [xOf(dateMs(ymDate(m.ym, "15"))), yOf(m.rolling3)]);
   if (trend.length > 1) f.svg.append(svgEl("path", { d: "M" + trend.map((p) => p.join(",")).join("L"), fill: "none", stroke: color, "stroke-width": 2.6, "stroke-linejoin": "round", "stroke-linecap": "round", "pointer-events": "none" }));
 
+  const facts = townFacts(c);
+  if (facts) { const town = fold("동네", "townOpen"); town.classList.add("town"); town.append(facts, el("p", { class: "meta" }, townNote)); panel.append(town); }
   panel.append(more);
   if (more.open) renderAskDist(more, w, color); // 접혀 있으면 폭을 잴 수 없어 펼칠 때 그린다
   renderKb(more, c, w, panel);
@@ -1847,6 +1909,7 @@ function renderTile(box, x, rect) {
     { label: "최저호가", value: price(x.stats.b?.min) }]); });
   btn.addEventListener("pointerleave", hideTip);
   btn.addEventListener("click", () => openDetail(x.w.id));
+  attachTown(btn, x.c);
   box.append(btn);
 }
 const SPAN_NAME = { 3: "3개월", 6: "6개월", 12: "1년" };
@@ -2379,6 +2442,7 @@ function renderEmpty(root, msg, withHint) {
   root.append(box);
 }
 function render() {
+  hideTown();
   const d = state.data, app = document.getElementById("app");
   hideTip();
   app.replaceChildren();
