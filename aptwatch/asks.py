@@ -108,9 +108,23 @@ def _third(a: Dict) -> str:
     return "저" if n * 3 <= total else "중" if n * 3 <= total * 2 else "고"
 
 
+def _ident(a: Dict) -> set:
+    """가격과 상관없이 같은 집을 알아보는 키: 매물번호, 그리고 동·층(숫자)·면적."""
+    if "_ids" in a:
+        return a["_ids"]
+    keys = set()
+    if a.get("id"):
+        keys.add(("id", str(a["id"])))
+    dong, floor = str(a.get("dong") or "").strip(), _positive_int(a.get("floor"))
+    if dong and floor:
+        keys.add(("home", dong, floor, float(a["area"])))
+    return keys
+
+
 def _one_home(group: List[Dict]) -> Dict:
     """한 집으로 확인된 광고들에서 가장 싼 광고를 대표로 삼고, 층 숫자와 세 낀 표시를 채운다."""
     base = dict(min(group, key=lambda a: a["price"]))
+    base["_ids"] = set().union(*(_ident(a) for a in group))
     floors = [a["floor"] for a in group if _positive_int(a.get("floor"))]
     if floors:
         base["floor"] = floors[0]
@@ -316,6 +330,18 @@ def watch_series(snaps: List[Dict], complex_cfg: Optional[Dict], w: report.Watch
             history.pop(source, None)
             continue
         row.update(_summary(arts, day, prev))
+        # 호가 소진: 어제 있던 집이 오늘 빠졌는지, 최저가 집이 빠진 뒤 다음 최저가가 어디인지.
+        # 빠진 매물은 팔렸거나 내린 것이라 거래와 같지는 않다. 덜 읽힌 날은 세지 않는다.
+        homes = [_ident(a) for a in arts]
+        row["_homes"] = homes
+        row["_cheap"] = set().union(*(h for a, h in zip(arts, homes) if a["price"] == row["min"]))
+        if prev.get("_homes") is not None and not row.get("partial") and not prev.get("partial"):
+            now_keys = set().union(*homes)
+            old_keys = set().union(*prev["_homes"])
+            row["out"] = sum(1 for h in prev["_homes"] if h and not h & now_keys)
+            row["in"] = sum(1 for h in homes if h and not h & old_keys)
+            if prev["_cheap"] and not prev["_cheap"] & now_keys:
+                row["gone"] = {"from": prev["min"], "to": row["min"]}
         row["_prices"] = sorted(a["price"] for a in arts)
         low = [a for a in arts if is_low_floor(a.get("floor"))]
         tenant = [a for a in arts if is_tenant(a) and not is_low_floor(a.get("floor"))]
@@ -345,6 +371,8 @@ def watch_series(snaps: List[Dict], complex_cfg: Optional[Dict], w: report.Watch
             if older:
                 keep.add(id(older[-1]))
     for x in out:
+        x.pop("_homes", None)
+        x.pop("_cheap", None)
         prices = x.pop("_prices", None)
         if id(x) in keep and prices:
             x["prices"] = prices

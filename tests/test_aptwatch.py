@@ -433,6 +433,27 @@ class AskPercentileTest(unittest.TestCase):
         self.assertEqual([("prices" in x) for x in s], [True, False, True])
 
 
+class AskAbsorbTest(unittest.TestCase):
+    def test_gone_and_new_homes(self):
+        from aptwatch import asks
+        w = report.Watch(id="x-84", label="x", lawd_cd="1", apt_names=["x"], area_min=83.5, area_max=86)
+        def snap(day, arts, complete=True):
+            return {"_date": day, "complexName": "x", "complete": complete, "articles": [
+                {"id": i, "price": p, "area": 84.9, "floor": f, "dong": "101"} for i, p, f in arts]}
+        s = asks.watch_series([
+            snap("2026-12-15", [(1, 200000, "3"), (2, 210000, "7"), (3, 220000, "9")]),
+            # 최저가 집(1)이 빠지고, 2는 다른 중개사 광고로 남고, 3은 값을 내려도 같은 집, 4는 새 매물
+            snap("2026-12-16", [(9, 210000, "7"), (3, 215000, "9"), (4, 230000, "12")]),
+            snap("2026-12-17", [(9, 210000, "7")], complete=False),
+            snap("2026-12-18", [(9, 210000, "7")]),
+        ], {"label": "x"}, w)
+        self.assertNotIn("out", s[0])
+        self.assertEqual((s[1]["out"], s[1]["in"], s[1]["gone"]), (1, 1, {"from": 200000, "to": 210000}))
+        self.assertNotIn("out", s[2])  # 덜 읽힌 날과 그다음 날은 세지 않는다
+        self.assertNotIn("out", s[3])
+        self.assertFalse(any(k.startswith("_") for x in s for k in x))
+
+
 class AskLowQuarterTest(unittest.TestCase):
     W = report.Watch(id="x-84", label="x", lawd_cd="1", apt_names=["x"], area_min=83.5, area_max=86)
 
