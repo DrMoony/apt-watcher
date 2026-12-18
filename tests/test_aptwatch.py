@@ -433,6 +433,14 @@ class AskPercentileTest(unittest.TestCase):
         self.assertEqual([("prices" in x) for x in s], [True, False, True])
 
 
+class BoundedReadTest(unittest.TestCase):
+    def test_slow_read_falls_back(self):
+        import time
+        from aptwatch import asks_recv
+        self.assertEqual(asks_recv.bounded(lambda: {"a": 1}, {}), ({"a": 1}, True))
+        self.assertEqual(asks_recv.bounded(lambda: time.sleep(1) or 1, "old", seconds=0.05), ("old", False))
+
+
 class PlacesTest(unittest.TestCase):
     def test_crossings_count_once_per_place(self):
         from aptwatch import places
