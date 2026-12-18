@@ -12,12 +12,27 @@
     <string>Google Chrome</string>
     <string>https://new.land.naver.com/#aw-run</string>
   </array>
+  <!-- 07:05에 못 돌았거나 일부 단지가 빠졌으면 08:05·10:05에 남은 단지만 다시 읽는다 (서버가 오늘 저장한 단지를 뺀 목록을 준다) -->
   <key>StartCalendarInterval</key>
-  <dict>
-    <key>Hour</key>
-    <integer>7</integer>
-    <key>Minute</key>
-    <integer>5</integer>
-  </dict>
+  <array>
+    <dict>
+      <key>Hour</key>
+      <integer>7</integer>
+      <key>Minute</key>
+      <integer>5</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>8</integer>
+      <key>Minute</key>
+      <integer>5</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>10</integer>
+      <key>Minute</key>
+      <integer>5</integer>
+    </dict>
+  </array>
 </dict>
 </plist>

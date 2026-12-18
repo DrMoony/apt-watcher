@@ -18,7 +18,7 @@
   // 맥미니 서버가 주는 목록(설정 파일의 관심 단지). 서버가 없으면 null.
   async function localWatch() {
     try {
-      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 3000);
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 20000); // 서버는 2초 안에 답하게 돼 있지만, 맥이 막 깨어났을 때를 위해 넉넉히
       const res = await fetch(`${LOCAL}/watch`, { signal: ctl.signal });
       return res.ok ? (await res.json()).watch : null;
     } catch (e) { return null; }

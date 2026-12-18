@@ -23,6 +23,15 @@ MAX_BODY = 6_000_000
 HEADER = "X-AW-Ext"  # 이 헤더가 있어야 쓴다. 일반 웹 페이지는 이 헤더를 붙인 요청을 보낼 수 없다 (CORS 사전 확인에서 막힘)
 
 
+def bounded(fn, default, seconds: float = 2.0):
+    """파일 읽기가 멈춰도(외장·드라이브 폴더가 잠시 응답하지 않을 때) seconds 안에 답한다. (값, 제때 읽었는지)"""
+    box: Dict = {}
+    t = threading.Thread(target=lambda: box.setdefault("v", fn()), daemon=True)
+    t.start()
+    t.join(seconds)
+    return (box["v"], True) if "v" in box else (default, False)
+
+
 def _count(path: Path) -> Tuple[int, bool]:
     try:
         d = json.loads(path.read_text(encoding="utf-8"))
@@ -85,6 +94,7 @@ class Receiver:
         self.cfg, self.repo, self.dash_repo, self.push = cfg, repo, dash_repo, push
         self.root = repo / "asks"
         self.lock = threading.Lock()
+        self.last_ids: Dict = {}
 
     def save(self, payload: Dict) -> Dict:
         arts = payload.get("articles")
@@ -173,7 +183,15 @@ def make_handler(rc: Receiver):
 
         def do_GET(self):
             if self.path == "/watch":
-                return self._send(200, {"watch": watch_list(rc.cfg, asks.load_ids(rc.root), done_today(rc.root))})
+                # 12-19 아침에 단지번호 파일 읽기가 1시간 넘게 멈춰 익스텐션(제한 시간 있음)이 그날 기록을 포기했다.
+                # 늦으면 마지막으로 읽은 번호와 "오늘 한 것 없음"으로 바로 답하고, 남는 차이는 다음 실행이 메운다.
+                ids, fresh = bounded(lambda: asks.load_ids(rc.root), getattr(rc, "last_ids", {}))
+                if fresh:
+                    rc.last_ids = ids
+                done, fresh_done = bounded(lambda: done_today(rc.root), set())
+                if not (fresh and fresh_done):
+                    print("목록 파일 읽기가 늦어 기억해 둔 값으로 답함", flush=True)
+                return self._send(200, {"watch": watch_list(rc.cfg, ids, done)})
             self._send(404, {"error": "없는 주소"})
 
         def do_POST(self):
