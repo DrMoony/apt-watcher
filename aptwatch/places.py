@@ -1,4 +1,4 @@
-"""단지 주변 정보: 걸어서 가는 초·중·고 거리와 초등학교 가는 길의 횡단보도.
+"""단지 주변 정보: 학교 배정 후보와 도보 거리·횡단보도 추정.
 
 키 없이 쓰는 공공 자료만 쓴다.
 - 학교 위치: OpenStreetMap (Overpass API)
@@ -16,11 +16,12 @@ import urllib.request
 from pathlib import Path
 from typing import Dict, List, Optional
 
-UA = "apt-watcher-script"
-OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")
+UA = "apt-watcher-script (+https://github.com/DrMoony/apt-watcher)"
+OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter")
 ROUTE = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/"
 OUT = Path(__file__).resolve().parent.parent / "places" / "neighborhood.json"
 WALK_M_PER_MIN = 67  # 시속 4km
+_CROSSING_WAY_RETRY_AT = 0.0
 
 # 단지 대표 위치(위도, 경도)와 근거. OSM 단지 경계의 중심, 없으면 단지 안 상가·출입구 지점 근처.
 COMPLEXES: Dict[str, tuple] = {
@@ -32,9 +33,9 @@ COMPLEXES: Dict[str, tuple] = {
     "athletes": (37.51419, 127.13378, "OSM way 올림픽선수기자촌2단지"),
     "helio": (37.49740, 127.10742, "OSM way 송파헬리오시티"),
     "parkrio": (37.52094, 127.10996, "OSM way 잠실 파크리오"),
-    "els": (37.51450, 127.08150, "OSM 잠실엘스 출입구 지점들의 가운데"),
-    "ricenz": (37.51433, 127.08849, "OSM relation 잠실 리센츠"),
-    "trizium": (37.50969, 127.08955, "OSM relation 잠실 트리지움"),
+    "els": (37.5132837, 127.0797575, "OSM relation/6114967 주거영역 대표점(학교 부지 제외)"),
+    "ricenz": (37.5131070, 127.0903352, "OSM relation/6114968 주거영역 대표점(학교 부지 제외)"),
+    "trizium": (37.5107136, 127.0916137, "OSM relation/6114970 주거영역 대표점(학교 부지 제외)"),
     "jamsil-raemian-ipark": (37.51823, 127.11110, "OSM way 잠실래미안아이파크"),
     "misa-paragon": (37.56437, 127.19386, "OSM way 미사역파라곤아파트"),
     "misa-hoban": (37.56495, 127.19612, "OSM way 미사역호반써밋"),
@@ -62,14 +63,14 @@ DONGS: Dict[str, tuple] = {
 }
 
 
-def _get(url: str, data: Optional[bytes] = None) -> Dict:
+def _get(url: str, data: Optional[bytes] = None, timeout: int = 120, attempts: int = 4) -> Dict:
     req = urllib.request.Request(url, data=data, headers={"User-Agent": UA})
-    for attempt in range(4):
+    for attempt in range(attempts):
         try:
-            with urllib.request.urlopen(req, timeout=120) as r:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.load(r)
         except Exception:
-            if attempt == 3:
+            if attempt == attempts - 1:
                 raise
             time.sleep(10 * (attempt + 1))
 
@@ -80,7 +81,11 @@ def overpass(query: str) -> List[Dict]:
     for i, url in enumerate(OVERPASS):
         time.sleep(2)
         try:
-            return _get(url, body)["elements"]
+            # Small queries also work as GET, avoiding repeatedly retrying a
+            # busy POST gateway. Keep large node lists in the request body.
+            if len(body) < 7500:
+                return _get(url + "?" + body.decode(), timeout=45, attempts=1)["elements"]
+            return _get(url, body, timeout=45, attempts=1)["elements"]
         except Exception:
             if i == len(OVERPASS) - 1:
                 raise
@@ -127,9 +132,25 @@ def crossings(nodes: List[int]) -> Dict:
     """경로가 지나는 횡단보도 수. 같은 횡단보도의 양 끝·가운데 지점은 한 번만 센다."""
     if not nodes:
         return {"n": 0, "signals": 0}
+    global _CROSSING_WAY_RETRY_AT
     ids = ",".join(map(str, nodes))
-    els = overpass(f'[out:json][timeout:90];node(id:{ids})->.r;'
-                   f'(node.r["highway"="crossing"];way(bn.r)["footway"="crossing"];way(bn.r)["highway"="crossing"];);out tags geom;')
+    els, partial = None, False
+    if time.monotonic() >= _CROSSING_WAY_RETRY_AT:
+        try:
+            els = overpass(f'[out:json][timeout:30];node(id:{ids})->.r;'
+                           f'(node.r["highway"="crossing"];way(bn.r)["footway"="crossing"];way(bn.r)["highway"="crossing"];);out tags geom;')
+        except Exception:
+            # Do not repeatedly wait on an unavailable Overpass service for
+            # every school. The official node API supplies a marked lower bound.
+            _CROSSING_WAY_RETRY_AT = time.monotonic() + 900
+    if els is None:
+        partial, els = True, []
+        positive = list(dict.fromkeys(n for n in nodes if n > 0))
+        for offset in range(0, len(positive), 500):
+            chunk = ",".join(map(str, positive[offset:offset + 500]))
+            data = _get("https://api.openstreetmap.org/api/0.6/nodes.json?nodes=" + chunk,
+                        timeout=30, attempts=1)
+            els.extend(e for e in data["elements"] if e.get("tags", {}).get("highway") == "crossing")
     route = set(nodes)
     places, signals = [], []
     def add(p, signal):
@@ -138,7 +159,8 @@ def crossings(nodes: List[int]) -> Dict:
             signals.append(signal)
     for e in els:
         t = e.get("tags", {})
-        signal = t.get("crossing") == "traffic_signals" or t.get("crossing_ref") == "traffic_signals"
+        signal = (t.get("crossing") == "traffic_signals" or t.get("crossing_ref") == "traffic_signals"
+                  or t.get("crossing:signals") == "yes")
         if e["type"] == "node":
             add((e["lat"], e["lon"]), signal)
         else:
@@ -146,7 +168,10 @@ def crossings(nodes: List[int]) -> Dict:
             on = [g for n, g in zip(e.get("nodes", []), e.get("geometry", [])) if n in route]
             if len(on) >= 2:
                 add((on[0]["lat"], on[0]["lon"]), signal)
-    return {"n": len(places), "signals": sum(signals)}
+    result = {"n": len(places), "signals": sum(signals)}
+    if partial:
+        result["partial"] = True
+    return result
 
 
 def build(ids: Optional[List[str]] = None) -> Dict:
@@ -155,11 +180,29 @@ def build(ids: Optional[List[str]] = None) -> Dict:
     for cid, (lat, lon, source) in COMPLEXES.items():
         if (ids and cid not in ids) or (not ids and cid in data["complexes"]):
             continue
-        near = schools_near(lat, lon)
-        entry = {"lat": lat, "lon": lon, "source": source, "schools": {}}
+        old = data["complexes"].get(cid, {})
+        entry = {**old, "lat": lat, "lon": lon, "source": source, "schools": {}}
+        allocation = old.get("school_zones", {})
+        if allocation and (old.get("lat"), old.get("lon")) != (lat, lon):
+            allocation = {}
+            entry.pop("school_zones", None)
+            entry.pop("allocation_checked", None)
+        near = None if allocation else schools_near(lat, lon)
         for key, _ in LEVELS:
+            if key in allocation:
+                from .schoolroutes import collect_level
+                route = collect_level((lat, lon), allocation[key])
+                if route.get("complete") and route.get("school"):
+                    entry["schools"][key] = {**route["school"], "basis": "zone_candidate"}
+                    allocation[key].pop("route_pending", None)
+                elif key in old.get("schools", {}):
+                    entry["schools"][key] = {**old["schools"][key], "basis": "previous"}
+                    allocation[key]["route_pending"] = True
+                continue
+            if near is None:
+                near = schools_near(lat, lon)
             best = None
-            for s in near[key][:3]:  # 직선으로 가까운 세 곳을 걸어 보고 가장 가까운 곳
+            for s in near.get(key, [])[:3]:  # 배정 자료가 없으면 기존 가까운 학교를 유지
                 w = walk((lat, lon), (s["lat"], s["lon"]))
                 if w and (best is None or w["m"] < best["walk"]["m"]):
                     best = {**s, "walk": w}
