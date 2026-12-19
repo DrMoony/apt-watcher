@@ -93,8 +93,11 @@ def _town(p: Optional[Dict]) -> Optional[Dict]:
     if not p:
         return None
     keep = ("name", "walk", "min", "crossings")
-    return {"lat": p["lat"], "lon": p["lon"],
-            "schools": {k: {f: v[f] for f in keep if f in v} for k, v in p.get("schools", {}).items()}}
+    out = {"lat": p["lat"], "lon": p["lon"],
+           "schools": {k: {f: v[f] for f in keep if f in v} for k, v in p.get("schools", {}).items()}}
+    if p.get("academies"):
+        out["academies"] = p["academies"]
+    return out
 
 
 def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict:

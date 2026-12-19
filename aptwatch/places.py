@@ -9,6 +9,7 @@
 import datetime as dt
 import json
 import math
+import re
 import time
 import urllib.parse
 import urllib.request
@@ -45,6 +46,20 @@ COMPLEXES: Dict[str, tuple] = {
     "geumho-byucksan": (37.55254, 127.02675, "OSM way 금호벽산아파트"),
 }
 LEVELS = (("elem", "초등학교"), ("middle", "중학교"), ("high", "고등학교"))
+
+# 학원 수는 NEIS 학원·교습소 정보(키 필요)를 단지의 법정동으로 센다. 법정동은 그 단지 실거래 신고의 법정동이다.
+NEIS = "https://open.neis.go.kr/hub/acaInsTiInfo"
+SECRET = Path.home() / ".aptwatch-secrets" / "neis.env"  # NEIS_KEY=... (저장소 밖, 비공개)
+ZONES = {"11710": ("B10", "송파구"), "11740": ("B10", "강동구"), "11200": ("B10", "성동구"), "41450": ("J10", "하남시")}
+DONGS: Dict[str, tuple] = {
+    "gracium": ("11740", "고덕동"), "arteon": ("11740", "상일동"), "gd-raemian-hillstate": ("11740", "고덕동"),
+    "gd-shindonga": ("11740", "명일동"), "foreon": ("11740", "둔촌동"), "athletes": ("11710", "방이동"),
+    "helio": ("11710", "가락동"), "parkrio": ("11710", "신천동"), "els": ("11710", "잠실동"), "ricenz": ("11710", "잠실동"),
+    "trizium": ("11710", "잠실동"), "jamsil-raemian-ipark": ("11710", "신천동"), "misa-paragon": ("41450", "망월동"),
+    "misa-hoban": ("41450", "망월동"), "hanshin-thehue": ("11200", "행당동"), "singeumho-xi": ("11200", "금호동2가"),
+    "geumho-parkhills": ("11200", "금호동1가"), "hi-river": ("11200", "금호동2가"), "seoulsup-prugio": ("11200", "금호동4가"),
+    "geumho-byucksan": ("11200", "금호동1가"),
+}
 
 
 def _get(url: str, data: Optional[bytes] = None) -> Dict:
@@ -163,10 +178,83 @@ def build(ids: Optional[List[str]] = None) -> Dict:
     return data
 
 
+def neis_key() -> str:
+    import os
+    if os.environ.get("NEIS_KEY"):
+        return os.environ["NEIS_KEY"]
+    for line in SECRET.read_text().splitlines():
+        if line.startswith("NEIS_KEY="):
+            return line.split("=", 1)[1].strip()
+    raise RuntimeError(f"NEIS 키가 없어요: {SECRET}")
+
+
+def academies(office: str, zone: str, key: str) -> List[Dict]:
+    """한 구(시)의 학원·교습소 전체. 1,000건씩 넘겨 받는다."""
+    rows, page = [], 1
+    while True:
+        q = urllib.parse.urlencode({"KEY": key, "Type": "json", "pIndex": page, "pSize": 1000,
+                                    "ATPT_OFCDC_SC_CODE": office, "ADMST_ZONE_NM": zone})
+        d = _get(f"{NEIS}?{q}")
+        body = d.get("acaInsTiInfo")
+        if not body:
+            code = (d.get("RESULT") or {}).get("CODE")
+            if code == "INFO-200":  # 더 없음
+                break
+            raise RuntimeError(f"NEIS 응답 이상: {code} {(d.get('RESULT') or {}).get('MESSAGE')}")
+        part = body[1]["row"]
+        rows += part
+        if len(rows) >= body[0]["head"][0]["list_total_count"] or not part:
+            break
+        page += 1
+        time.sleep(0.5)
+    return rows
+
+
+def academy_dong(row: Dict) -> Optional[str]:
+    """도로명주소 뒤 괄호의 법정동. 예: ", 101호(장지동)" → 장지동, "(금호동2가, 래미안하이리버)" → 금호동2가"""
+    m = re.search(r"\(([^,()]*?(?:동|가))(?:[,)])", row.get("FA_RDNDA") or "")
+    return m.group(1).strip() if m else None
+
+
+def count_academies(rows: List[Dict]) -> Dict[str, Dict[str, int]]:
+    out: Dict[str, Dict[str, int]] = {}
+    for r in rows:
+        if r.get("REG_STTUS_NM") != "개원":
+            continue
+        dong = academy_dong(r)
+        if not dong:
+            continue
+        c = out.setdefault(dong, {"n": 0, "prep": 0})
+        c["n"] += 1
+        c["prep"] += r.get("REALM_SC_NM") == "입시.검정 및 보습"
+    return out
+
+
+def build_academies() -> Dict:
+    """단지마다 같은 법정동의 학원·교습소 수(개원)를 places/neighborhood.json에 넣는다."""
+    data = json.loads(OUT.read_text()) if OUT.exists() else {"complexes": {}}
+    key = neis_key()
+    counts = {}
+    for lawd, (office, zone) in ZONES.items():
+        counts[lawd] = count_academies(academies(office, zone, key))
+        print(zone, sum(c["n"] for c in counts[lawd].values()), "곳", flush=True)
+    today = dt.date.today().isoformat()
+    for cid, (lawd, dong) in DONGS.items():
+        if cid not in data["complexes"]:
+            continue
+        c = counts[lawd].get(dong, {"n": 0, "prep": 0})
+        data["complexes"][cid]["academies"] = {"dong": dong, "n": c["n"], "prep": c["prep"], "date": today}
+    OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+    return data
+
+
 def load() -> Dict:
     return json.loads(OUT.read_text()) if OUT.exists() else {}
 
 
 if __name__ == "__main__":
     import sys
-    build(sys.argv[1:] or None)
+    if sys.argv[1:] == ["academies"]:
+        build_academies()
+    else:
+        build(sys.argv[1:] or None)

@@ -461,6 +461,15 @@ class PlacesTest(unittest.TestCase):
         finally:
             places.overpass = orig
 
+    def test_academy_counts_by_dong(self):
+        from aptwatch import places
+        rows = [{"REG_STTUS_NM": "개원", "FA_RDNDA": ", 2층(가락동, 헬리오시티)", "REALM_SC_NM": "입시.검정 및 보습"},
+                {"REG_STTUS_NM": "개원", "FA_RDNDA": "(가락동)", "REALM_SC_NM": "예능(대)"},
+                {"REG_STTUS_NM": "폐원", "FA_RDNDA": "(가락동)", "REALM_SC_NM": "입시.검정 및 보습"},
+                {"REG_STTUS_NM": "개원", "FA_RDNDA": "(금호동2가)", "REALM_SC_NM": "입시.검정 및 보습"},
+                {"REG_STTUS_NM": "개원", "FA_RDNDA": "3층", "REALM_SC_NM": "입시.검정 및 보습"}]
+        self.assertEqual(places.count_academies(rows), {"가락동": {"n": 2, "prep": 1}, "금호동2가": {"n": 1, "prep": 1}})
+
     def test_town_block_keeps_public_fields(self):
         from aptwatch import web
         t = web._town({"lat": 1, "lon": 2, "source": "x", "schools": {"elem": {"name": "a", "walk": 100, "min": 2, "air": 80,

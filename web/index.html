@@ -493,10 +493,12 @@ function townFacts(c) {
     if (x) note += x.n ? `, 횡단보도 ${x.n}곳 추정` + (x.signals ? ` (신호등 ${x.signals})` : "") : ", 횡단보도 없음 추정";
     fact(label, `${schoolName(s.name)} 걸어서 ${s.min}분`, note);
   }
-  fact("학원", out("지도에서 보기", naverMap(placeName(c) + " 주변 학원")));
+  const ac = p.academies;
+  if (ac) fact("학원", `${ac.dong} ${ac.n.toLocaleString()}곳`, `입시·보습 ${ac.prep.toLocaleString()}곳`);
+  fact(ac ? "학원 지도" : "학원", out("지도에서 보기", naverMap(placeName(c) + " 주변 학원")));
   return facts;
 }
-const townNote = "단지 가운데에서 가장 가까운 학교까지 걸은 거리예요. 배정 학교와 다를 수 있고, 횡단보도는 OpenStreetMap 표시로 셌어요.";
+const townNote = "단지 가운데에서 가장 가까운 학교까지 걸은 거리예요. 배정 학교와 다를 수 있고, 횡단보도는 OpenStreetMap 표시로 셌어요. 학원은 교육청에 등록된 학원·교습소 중 같은 동에 있는 곳이에요.";
 // 마우스를 올리면 뜨는 팝오버. 링크를 누를 수 있게 팝오버 위에 있는 동안은 닫지 않는다.
 const pop = document.getElementById("pop");
 let popTimer = null, popFor = null;
