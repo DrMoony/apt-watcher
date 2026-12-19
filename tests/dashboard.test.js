@@ -7,9 +7,9 @@ const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "../web/index.html"), "utf8");
 const script = html.split("<script>")[1].split("</script>")[0];
 const context = vm.createContext({ document: { getElementById: () => null } });
-const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap } = vm.runInContext(
+const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap, schoolFacts } = vm.runInContext(
   script.slice(0, script.indexOf("(function theme()")) +
-  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap })", context);
+  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap, schoolFacts })", context);
 state.data = { today: "2026-12-16" };
 const prior = { date: "2026-12-15", min: 220000, n: 4, rawCount: 200, f: null, x: {min: 220000, n: 4} };
 const now = { date: state.data.today, min: 225000, n: 3, rawCount: 40, cheapest: {delta: 5000} };
@@ -106,3 +106,17 @@ assert.equal(schoolName("서울가락초등학교"), "가락초");
 assert.equal(schoolName("서울고등학교"), "서울고");
 assert.equal(schoolName("해누리중학교"), "해누리중");
 assert.equal(naverMap("헬리오시티"), "https://map.naver.com/p/search/%ED%97%AC%EB%A6%AC%EC%98%A4%EC%8B%9C%ED%8B%B0");
+{
+  const s = { name: "서울가락초등학교", walk: 300, min: 4, basis: "zone_candidate", crossings: {n: 0} };
+  assert.match(schoolFacts(s, {status: "estimated"}, "elem").name, /배정 추정/);
+  assert.match(schoolFacts({...s, basis: "nearest"}, {status: "estimated"}, "elem").name, /배정 확인 전/);
+  assert.match(schoolFacts(s, {status: "estimated", route_pending: true}, "elem").name, /배정 확인 전/);
+  assert.match(schoolFacts(s, {status: "pending", split: true}, "elem").name, /동에 따라 다름/);
+  assert.match(schoolFacts(s, {status: "pending", multiple: true}, "elem").name, /확인 전\/복수/);
+  assert.match(schoolFacts(s, {status: "estimated"}, "middle").name, /개별 배정 확인 전/);
+  assert.match(schoolFacts(s, {status: "pending"}, "high").name, /배정 확인 전/);
+  assert.ok(schoolFacts(s, {}, "elem").lines.includes("횡단보도 표시 없음 · 추정"));
+  assert.ok(schoolFacts({...s, crossings: null}, {}, "elem").lines.includes("횡단보도 확인 전"));
+  assert.ok(schoolFacts({...s, crossings: {n: 0, partial: true}}, {}, "elem").lines.includes("횡단보도 추가 확인 전"));
+  assert.ok(schoolFacts({...s, crossings: {n: 2, partial: true}}, {}, "elem").lines.includes("횡단보도 표시 있음 · 일부 추정"));
+}

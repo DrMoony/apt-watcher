@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>아파트 호가</title>
 <meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:,">
+<style id="leaflet-css">/*__LEAFLET_CSS__*/</style>
 <style>
 :root {
   color-scheme: light;
@@ -155,7 +157,8 @@ header.top h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
   border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; min-width: 120px;
   box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; font-variant-numeric: tabular-nums; }
 .pop { position: fixed; z-index: 11; width: 280px; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
-  border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.16); font-size: 13px; }
+  border-radius: 12px; padding: 12px 14px; box-shadow: 0 8px 28px rgba(0,0,0,.16); font-size: 13px;
+  max-height: calc(100dvh - 24px); overflow-y: auto; max-width: calc(100vw - 24px); }
 .pop h3 { margin: 0 0 4px; font-size: 15px; }
 .pop .facts, .town .facts { margin: 0; }
 .pop .facts div { padding: 6px 0; }
@@ -338,6 +341,12 @@ body.detail header.top { display: none; }
 .facts dt { color: var(--text-secondary); font-size: 15px; flex: none; }
 .facts dd { margin: 0; text-align: right; font-size: 15px; font-weight: 600; }
 .facts dd small { display: block; font-size: 13px; font-weight: 400; color: var(--text-secondary); }
+.apt-map { height: min(64dvh, 640px); min-height: 360px; width: 100%; border-radius: 14px; isolation: isolate; z-index: 0; background: var(--surface-2); }
+.map-summary { margin: 10px 0; }
+.map-list { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
+.map-list button { min-height: 44px; }
+.apt-map .leaflet-interactive:focus-visible { outline: 3px solid var(--series-1); outline-offset: 3px; }
+@media (max-width: 500px) { .apt-map { height: 56dvh; min-height: 340px; } }
 .open h4 { font-size: 18px; letter-spacing: -.02em; margin: 30px 0 4px; }
 .period { display: flex; justify-content: space-between; gap: 4px; margin-top: 8px; background: transparent; padding: 0; }
 .period button { flex: 1; padding: 8px 4px; }
@@ -375,6 +384,7 @@ body.detail header.top { display: none; }
 </div>
 <div class="tip" id="tip" role="tooltip"></div>
 <div id="pop" class="pop" hidden></div>
+<script type="text/plain" id="leaflet-code">/*__LEAFLET_JS__*/</script>
 
 <script>
 const EMBEDDED = /*__APTWATCH_DATA__*/null;
@@ -478,27 +488,59 @@ const schoolName = (n) => n.replace(/^서울(?=.+초등학교$)/, "").replace(/�
 // 네이버 지도는 다른 화면 안에 넣을 수 없어(X-Frame-Options) 검색 결과로 연다. 단지 장소에서 거리뷰를 누르면 된다.
 const naverMap = (q) => `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
 const placeName = (c) => c.label.replace(/\(.*\)/, "").trim();
+function schoolFacts(s, zone, level) {
+  const routed = s?.basis === "zone_candidate" && ["estimated", "confirmed", "pending"].includes(zone?.status) && !zone?.route_pending;
+  let status = "배정 확인 전";
+  if (routed) {
+    if (zone?.split) status = "동에 따라 다름 · 확인 전/복수";
+    else if (zone?.multiple) status = "확인 전/복수";
+    else if (zone?.boundary || zone?.status === "pending") status = "배정 확인 전";
+    else if (level === "middle") status = "학교군 후보 · 개별 배정 확인 전";
+    else status = zone?.status === "confirmed" ? "배정 확정" : "배정 추정";
+  }
+  const lines = [];
+  if (s) {
+    lines.push(`${s.walk.toLocaleString()}m · 걸어서 ${s.min}분`);
+    if (s.crossings) lines.push(s.crossings.partial ? (s.crossings.n ? "횡단보도 표시 있음 · 일부 추정" : "횡단보도 추가 확인 전") : s.crossings.n ? `횡단보도 ${s.crossings.n}곳 추정` : "횡단보도 표시 없음 · 추정");
+    else lines.push("횡단보도 확인 전");
+    if (s.crossings?.signals) lines.push(s.crossings.partial ? "신호등 표시가 있어요" : `신호등 ${s.crossings.signals}곳 추정`);
+  }
+  if (level === "high") lines.push("지원·추첨 등 배정 방식이 달라요");
+  if (!routed) lines.push(s?.basis === "previous" ? "기존 경로예요" : "가까운 학교예요");
+  if (zone?.split && !routed) lines.push("동에 따라 다름 · 확인 전/복수");
+  else if (zone?.multiple && !routed) lines.push("통학구역 확인 전/복수");
+  if (zone?.scope === "representative_point") lines.push("동별 배정은 확인 전이에요");
+  if (level === "elem" && zone?.multiple) {
+    for (const candidate of zone.candidates || []) lines.push(`후보 · ${schoolName(candidate.name)}`);
+  }
+  if (level === "middle" && zone?.zones?.length) lines.push(zone.zones.map((z) => z.name).join(" · "));
+  return { name: s ? `${schoolName(s.name)} · ${status}` : status, lines };
+}
 function townFacts(c) {
   const p = c.places;
   if (!p) return null;
   const facts = el("dl", { class: "facts" });
-  const fact = (k, v, note) => { const row = el("div"), dd = el("dd"); dd.append(v); if (note) dd.append(el("small", {}, note)); row.append(el("dt", {}, k), dd); facts.append(row); };
+  const fact = (k, v, note) => { const row = el("div"), dd = el("dd"); dd.append(v); for (const line of (Array.isArray(note) ? note : note ? [note] : [])) dd.append(el("small", {}, line)); row.append(el("dt", {}, k), dd); facts.append(row); };
   const out = (name, href) => el("a", { href, target: "_blank", rel: "noopener noreferrer" }, name + " ↗");
   fact("거리뷰", out("네이버 지도", naverMap(placeName(c))));
   for (const [k, label] of SCHOOLS) {
     const s = p.schools?.[k];
-    if (!s) continue;
-    let note = `${s.walk.toLocaleString()}m`;
-    const x = k === "elem" && s.crossings;
-    if (x) note += x.n ? `, 횡단보도 ${x.n}곳 추정` + (x.signals ? ` (신호등 ${x.signals})` : "") : ", 횡단보도 없음 추정";
-    fact(label, `${schoolName(s.name)} 걸어서 ${s.min}분`, note);
+    const zone = p.school_zones?.[k];
+    if (!s && !zone) continue;
+    const school = schoolFacts(s, zone, k);
+    fact(label, school.name, school.lines);
+  }
+  const allocation = p.school_zones?.elem;
+  if (allocation?.source) {
+    const date = allocation.zones?.[0]?.date;
+    fact("학구", out("배정 근거", allocation.source), date ? `${date} 학구도 기준` : "학구도 자료예요");
   }
   const ac = p.academies;
   if (ac) fact("학원", `${ac.dong} ${ac.n.toLocaleString()}곳`, `입시·보습 ${ac.prep.toLocaleString()}곳`);
   fact(ac ? "학원 지도" : "학원", out("지도에서 보기", naverMap(placeName(c) + " 주변 학원")));
   return facts;
 }
-const townNote = "단지 가운데에서 가장 가까운 학교까지 걸은 거리예요. 배정 학교와 다를 수 있고, 횡단보도는 OpenStreetMap 표시로 셌어요. 학원은 교육청에 등록된 학원·교습소 중 같은 동에 있는 곳이에요.";
+const townNote = "학구도는 배정을 추정하는 자료이며 실제 배정은 교육지원청에서 확인해 주세요. 단지 대표점에서 학교 대표점까지 잰 도보 경로와 OSM 횡단보도 표시는 실제 통학로와 다를 수 있어요. 학원은 교육청에 등록된 학원·교습소 중 같은 동에 있는 곳이에요.";
 // 마우스를 올리면 뜨는 팝오버. 링크를 누를 수 있게 팝오버 위에 있는 동안은 닫지 않는다.
 const pop = document.getElementById("pop");
 let popTimer = null, popFor = null;
@@ -605,7 +647,7 @@ function chip(text, on, onClick, cls = "") {
 function renderBar(root, d) {
   const bar = el("div", { class: "bar" });
   const tabs = el("div", { class: "tabs", role: "tablist" });
-  [["market", "시장"], ["list", "호가"], ["recent", "실거래"], ["compare", "비교"], ["sp500", "S&P"]].forEach(([k, t]) => {
+  [["market", "시장"], ["map", "지도"], ["list", "호가"], ["recent", "실거래"], ["compare", "비교"], ["sp500", "S&P"]].forEach(([k, t]) => {
     if (k === "sp500" && !d.sp500) return;
     const b = el("button", { type: "button", role: "tab", "aria-selected": String(state.tab === k) }, t);
     b.addEventListener("click", () => {
@@ -633,7 +675,7 @@ function renderBar(root, d) {
   ["전체", ...d.regions].forEach((r) => f.append(chip(r, state.region === r, () => { state.region = r; remember("region", r); render(); })));
   bar.append(f);
   root.append(bar);
-  if (state.tab !== "list" && state.tab !== "market") root.append(picks([typePick()]));
+  if (!["list", "market", "map"].includes(state.tab)) root.append(picks([typePick()]));
 }
 function pick(label, options, current, onPick) {
   const box = el("select", {"aria-label": label});
@@ -1915,6 +1957,106 @@ function renderTile(box, x, rect) {
   box.append(btn);
 }
 const SPAN_NAME = { 3: "3개월", 6: "6개월", 12: "1년" };
+let liveMap = null, mapSnapshot = null;
+function mapItems(complexes) {
+  return complexes.flatMap((c) => {
+    if (!Number.isFinite(c.places?.lat) || !Number.isFinite(c.places?.lon)) return [];
+    const watches = visibleTypes(c).map((w) => ({c, w, span: spanStats(w, state.span), stats: askStats(w)}));
+    // One dot per complex. With all sizes selected, use its most-traded size.
+    watches.sort((a, b) => b.span.now.n - a.span.now.n || a.w.id.localeCompare(b.w.id));
+    const x = watches[0];
+    return x ? [{...x, value: tileValue(x)}] : [];
+  });
+}
+function mapDotStyle(x, largest) {
+  const mix = x.value == null ? 0 : Math.min(100, Math.abs(x.value) / tintCap() * 100);
+  const pole = x.value > 0 ? "var(--tile-up)" : "var(--tile-down)";
+  return {radius: Math.max(5, 24 * Math.sqrt(x.span.now.n / Math.max(1, largest))),
+    fillColor: x.value == null ? "var(--tile-mid)" : `color-mix(in srgb, ${pole} ${mix.toFixed(0)}%, var(--tile-mid))`,
+    fillOpacity: 1, color: "var(--surface-1)", opacity: 1, weight: 2};
+}
+function closeMap() {
+  if (!liveMap) return;
+  try {
+    const center = liveMap.getCenter();
+    mapSnapshot = {center: [center.lat, center.lng], zoom: liveMap.getZoom(), key: liveMap._aptKey};
+  } catch (_) { /* A partially initialized map does not yet have a center. */ }
+  liveMap.remove();
+  liveMap = null;
+}
+function loadMapLibrary() {
+  if (globalThis.L) return globalThis.L;
+  const code = document.getElementById("leaflet-code")?.textContent;
+  if (!code || code.includes("/*__LEAFLET_JS__*/")) throw new Error("Map library missing");
+  const script = document.createElement("script");
+  script.textContent = code;
+  document.head.append(script);
+  if (!globalThis.L) throw new Error("Map library failed to load");
+  return globalThis.L;
+}
+function renderMap(root) {
+  root.append(picks([typePick(),
+    pick("기간", Object.entries(SPAN_NAME).map(([k, v]) => [k, "최근 " + v]), String(state.span), (v) => { state.span = +v; remember("span", +v); }),
+    pick("점 색", Object.entries(TINTS).map(([k, v]) => [k, v.label]), state.tint, (v) => { state.tint = v; remember("tint", v); })]));
+  const items = mapItems(visibleComplexes());
+  if (!items.length) { root.append(el("p", {class: "headline"}, "지도에 표시할 단지가 없어요")); return; }
+  root.append(el("p", {class: "meta map-summary"}, "점 크기는 거래량이에요."));
+  if (state.type === "all") root.append(el("p", {class: "meta"}, "단지마다 거래가 가장 많은 평형을 표시해요."));
+  const box = el("div", {class: "apt-map", role: "region", "aria-label": "아파트 위치 지도"});
+  const note = el("p", {class: "meta", role: "status"});
+  root.append(box, note);
+  const cap = tintCap(), scale = el("div", {class: "scale"});
+  scale.append(document.createTextNode(`−${cap}%`), el("i"), document.createTextNode(`+${cap}%`), el("span", {}, "회색은 변화 없음·자료 부족"));
+  root.append(scale);
+  // The ordinary button list also works when tiles/library are unavailable.
+  const list = fold("단지 목록", "mapListOpen"), buttons = el("div", {class: "map-list"});
+  items.forEach((x) => buttons.append(chip(x.w.label, false, () => openDetail(x.w.id))));
+  list.append(buttons); root.append(list);
+  try {
+    const L = loadMapLibrary();
+    const map = L.map(box, {scrollWheelZoom: false, zoomControl: false});
+    liveMap = map;
+    L.control.zoom({zoomInTitle: "확대", zoomOutTitle: "축소"}).addTo(map);
+    const key = JSON.stringify([state.region, state.type, state.favOnly, Math.round(box.clientWidth), items.map((x) => x.c.id)]);
+    map._aptKey = key;
+    const points = items.map((x) => [x.c.places.lat, x.c.places.lon]);
+    if (mapSnapshot?.key === key) map.setView(mapSnapshot.center, mapSnapshot.zoom);
+    else map.fitBounds(points, {padding: [32, 32], maxZoom: 15});
+    // Normal browser caching and Referer headers are retained. No prefetch/offline tiles.
+    if (["https:", "http:"].includes(globalThis.location?.protocol)) {
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19, updateWhenIdle: true, keepBuffer: 0,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).on("tileerror", () => { note.textContent = "배경 지도를 불러오지 못했어요. 단지 점과 목록은 볼 수 있어요."; }).addTo(map);
+    } else {
+      note.textContent = "웹 주소로 열면 배경 지도를 볼 수 있어요.";
+      map.attributionControl.addAttribution('&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors');
+    }
+    const largest = Math.max(1, ...items.map((x) => x.span.now.n));
+    // Draw small dots last so large, busy complexes do not cover their neighbors.
+    [...items].sort((a, b) => b.span.now.n - a.span.now.n).forEach((x) => {
+      const value = x.value == null ? "자료 부족" : pct(x.value);
+      const won = state.tint === "trade" ? x.span.now.avg : x.stats.b?.min;
+      const cost = won == null ? "가격 없음" : eokShort(Math.round(won / 1000) * 1000);
+      const label = `${x.w.label}, ${cost}, ${TINTS[state.tint].label} ${value}, 거래 ${x.span.now.n}건`;
+      const marker = L.circleMarker([x.c.places.lat, x.c.places.lon], mapDotStyle(x, largest)).addTo(map);
+      marker.bindTooltip(el("span", {}, `${x.w.label} · ${cost} · ${value} · ${x.span.now.n}건`));
+      marker.on("click", () => openDetail(x.w.id));
+      const target = marker.getElement();
+      if (target) {
+        target.setAttribute("tabindex", "0"); target.setAttribute("role", "button"); target.setAttribute("aria-label", label);
+        target.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openDetail(x.w.id); }
+        });
+      }
+    });
+  } catch (error) {
+    closeMap();
+    box.remove();
+    note.textContent = "지도를 열지 못했어요. 단지 목록에서 상세를 볼 수 있어요.";
+    list.open = true;
+  }
+}
 function renderTiles(root, d) {
   const items = visibleComplexes().flatMap((c) => visibleTypes(c).map((w) => ({ c, w, span: spanStats(w, state.span), stats: askStats(w) })));
   if (!items.length) { root.append(el("p", { class: "headline" }, state.favOnly ? "즐겨찾기한 단지가 없어요" : "조건에 맞는 단지가 없어요")); return; }
@@ -2444,6 +2586,7 @@ function renderEmpty(root, msg, withHint) {
   root.append(box);
 }
 function render() {
+  closeMap();
   hideTown();
   const d = state.data, app = document.getElementById("app");
   hideTip();
@@ -2451,13 +2594,14 @@ function render() {
   renderHeader(d);
   if (!d.regions.includes(state.region)) state.region = "전체";
   renderBar(app, d);
-  const detail = ["list", "market"].includes(state.tab) && state.open && findWatch(state.open);
+  const detail = ["list", "market", "map"].includes(state.tab) && state.open && findWatch(state.open);
   document.body.classList.toggle("detail", !!detail);
   if (detail) { app.replaceChildren(); renderDetailPage(app); return; }
   if (state.tab === "sp500") { renderMacro(app, d.sp500); foldNotes(app); return; }
   if (!d.totalTrades && !allWatches().some(({w}) => asksOf(w).length)) { renderEmpty(app, "아직 수집된 거래가 없어요.", true); return; }
   if (!d.complexes.length) { renderEmpty(app, "config.json에 관심 단지(complexes)가 없어요."); return; }
   if (state.tab === "market") renderTiles(app, d);
+  else if (state.tab === "map") renderMap(app);
   else if (state.tab === "list") { renderAlerts(app, d); renderList(app, d); }
   else if (state.tab === "recent") renderRecent(app, d);
   else {
@@ -2501,7 +2645,7 @@ function render() {
     state.favOnly = get("favOnly") === true;
     const sp = get("span"); if ([3, 6, 12].includes(sp)) state.span = sp;
     const ti = get("tint"); if (TINTS[ti]) state.tint = ti;
-    const tb = get("view"); if (["market", "list", "recent", "compare", "sp500"].includes(tb)) state.tab = tb;
+    const tb = get("view"); if (["market", "map", "list", "recent", "compare", "sp500"].includes(tb)) state.tab = tb;
   } catch (e) {}
   try {
     state.data = await load();

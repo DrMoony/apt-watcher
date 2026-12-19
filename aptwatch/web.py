@@ -92,11 +92,17 @@ def watch_block(conn: sqlite3.Connection, w: report.Watch, today: dt.date,
 def _town(p: Optional[Dict]) -> Optional[Dict]:
     if not p:
         return None
-    keep = ("name", "walk", "min", "crossings")
+    keep = ("name", "walk", "min", "crossings", "basis", "route_date")
     out = {"lat": p["lat"], "lon": p["lon"],
            "schools": {k: {f: v[f] for f in keep if f in v} for k, v in p.get("schools", {}).items()}}
     if p.get("academies"):
         out["academies"] = p["academies"]
+    if p.get("school_zones"):
+        keep_zone = ("status", "multiple", "split", "boundary", "scope", "zones", "source", "checked", "route_pending")
+        out["school_zones"] = {
+            level: {**{k: row[k] for k in keep_zone if k in row},
+                    "candidates": [{"id": s["id"], "name": s["name"]} for s in row.get("candidates", [])]}
+            for level, row in p["school_zones"].items()}
     return out
 
 
@@ -191,8 +197,17 @@ def supply_block(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict:
             "status": status, "info": info}
 
 
-def render_html(data: Dict) -> str:
+def html_template() -> str:
     html = (WEB_DIR / "index.html").read_text(encoding="utf-8")
+    vendor = WEB_DIR / "vendor" / "leaflet"
+    css = (vendor / "leaflet.css").read_text(encoding="utf-8")
+    script = (vendor / "leaflet.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
+    script += "\n/*\n" + (vendor / "LICENSE").read_text(encoding="utf-8") + "\n*/\n"
+    return html.replace("/*__LEAFLET_CSS__*/", css, 1).replace("/*__LEAFLET_JS__*/", script, 1)
+
+
+def render_html(data: Dict) -> str:
+    html = html_template()
     payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     return html.replace(DATA_PLACEHOLDER, payload, 1)
 
@@ -215,7 +230,7 @@ def make_handler(open_conn, cfg: Dict):
         def do_GET(self):  # noqa: N802
             path = self.path.split("?", 1)[0]
             if path in ("/", "/index.html"):
-                self._send(200, (WEB_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
+                self._send(200, html_template().encode("utf-8"), "text/html; charset=utf-8")
             elif path == "/api/dashboard":
                 conn = open_conn()
                 try:
