@@ -146,7 +146,8 @@ def route_targets(data: Dict) -> List[Dict]:
     for cid, entry in data.get("complexes", {}).items():
         for level, school in entry.get("schools", {}).items():
             out.append({"id": cid, "label": labels.get(cid, cid), "level": level, "school": school["name"],
-                        "start": [entry["lat"], entry["lon"]], "end": [school["lat"], school["lon"]]})
+                        "start": school.get("start") or [entry["lat"], entry["lon"]],
+                        "end": [school["lat"], school["lon"]]})
     return out
 
 
@@ -203,7 +204,8 @@ def apply(data: Dict, collected: Dict) -> Dict:
         school = (entry or {}).get("schools", {}).get(row["level"])
         if not school:
             continue
-        same = (school["name"] == row["school"] and [entry["lat"], entry["lon"]] == row["start"]
+        start = school.get("start") or [entry["lat"], entry["lon"]]  # route_points: complex edge nearest the school
+        same = (school["name"] == row["school"] and start == row["start"]
                 and [school["lat"], school["lon"]] == row["end"])
         if same and row.get("tmap"):
             t = row["tmap"]
