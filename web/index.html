@@ -484,7 +484,7 @@ function hideTip() { tip.style.display = "none"; }
 
 /* ---------- 동네: 거리뷰·학교·학원 ---------- */
 const SCHOOLS = [["elem", "초등학교"], ["middle", "중학교"], ["high", "고등학교"]];
-const schoolName = (n) => n.replace(/^서울(?=.+초등학교$)/, "").replace(/초등학교$/, "초").replace(/중학교$/, "중").replace(/고등학교$/, "고");
+const schoolName = (n) => n.replace(/^서울(?=.+초등학교$)/, "").replace(/대학교사범대학부속(?=(중|고등)학교$)/, "사대부").replace(/초등학교$/, "초").replace(/중학교$/, "중").replace(/고등학교$/, "고");
 // 네이버 지도는 다른 화면 안에 넣을 수 없어(X-Frame-Options) 검색 결과로 연다. 단지 장소에서 거리뷰를 누르면 된다.
 const naverMap = (q) => `https://map.naver.com/p/search/${encodeURIComponent(q)}`;
 const placeName = (c) => c.label.replace(/\(.*\)/, "").trim();
@@ -499,7 +499,12 @@ function schoolFacts(s, zone, level) {
     else status = zone?.status === "confirmed" ? "배정 확정" : "배정 추정";
   }
   const lines = [];
-  if (s) {
+  if (s?.tmap) {
+    // TMAP 보행 경로로 확인한 거리와 건너는 곳. 이 경로에는 신호등 수가 없어서 따로 적지 않는다.
+    const t = s.tmap;
+    lines.push(`${t.m.toLocaleString()}m · 걸어서 ${t.min}분`);
+    lines.push([`횡단보도 ${t.crosswalk}곳`, `육교 ${t.footbridge}곳`, ...(t.underpass ? [`지하보도 ${t.underpass}곳`] : [])].join(" · "));
+  } else if (s) {
     lines.push(`${s.walk.toLocaleString()}m · 걸어서 ${s.min}분`);
     if (s.crossings) lines.push(s.crossings.partial ? (s.crossings.n ? "횡단보도 표시 있음 · 일부 추정" : "횡단보도 추가 확인 전") : s.crossings.n ? `횡단보도 ${s.crossings.n}곳 추정` : "횡단보도 표시 없음 · 추정");
     else lines.push("횡단보도 확인 전");
@@ -516,6 +521,40 @@ function schoolFacts(s, zone, level) {
   if (level === "middle" && zone?.zones?.length) lines.push(zone.zones.map((z) => z.name).join(" · "));
   return { name: s ? `${schoolName(s.name)} · ${status}` : status, lines };
 }
+// 아들·딸에 따라 갈 수 있는 가까운 배정 후보(일반 학교만). 같은 학교면 한 줄로 합친다.
+const genderTag = (s) => s.gender && s.gender !== "공학" ? `(${s.gender})` : "";
+const pickDist = (s, walkMin) => s.tmap ? `${km(s.tmap.m)} · ${walkMin ? `도보 ${s.tmap.min}분` : `횡단보도 ${s.tmap.crosswalk}곳`}` : `직선 ${km(s.air)}`;
+function genderLines(g, prefix = "", walkMin = false, both = "아들·딸 모두 ") {
+  const line = (who, s) => `${prefix}${who}${schoolName(s.name)}${genderTag(s)} ${pickDist(s, walkMin)}`;
+  if (g.son && g.daughter && g.son.id === g.daughter.id) return [line(both, g.son)];
+  return [...(g.son ? [line("아들이면 ", g.son)] : []), ...(g.daughter ? [line("딸이면 ", g.daughter)] : [])];
+}
+function genderFacts(g, zone, level) {
+  const nearby = [g.son, g.daughter].some((s) => s?.basis === "nearby");
+  const name = nearby ? "학군 자료가 없어 가까운 학교예요" : level === "middle" ? "학교군 후보 · 개별 배정 확인 전" : "학교군 후보 · 배정 확인 전";
+  const lines = genderLines(g);
+  if (level === "high") lines.push("일반고·자공고만 골랐고 배정은 추첨이에요");
+  if (level === "middle" && zone?.zones?.length) lines.push(zone.zones.map((z) => z.name).join(" · "));
+  return { name, lines };
+}
+function applyFacts(a) {
+  if (!a || !(a.jasa || a.special)) return null;
+  const lines = [];
+  if (a.jasa) lines.push(...genderLines(a.jasa, "자사고 · ", true, ""));
+  if (a.special) lines.push(...genderLines(a.special, "특목고 · ", true, ""));
+  return { name: "지원해서 가는 학교예요", lines };
+}
+// 단지에서 직선거리로 센 등록 학원·교습소. 학원가는 입시·보습 학원이 모인 가장 가까운 곳이다.
+function academyFacts(a) {
+  if (!a || a.basis !== "radius") return null;
+  const cluster = a.cluster_m == null ? "학원가 1.5km 밖" : `학원가 ${a.cluster_m.toLocaleString()}m`;
+  const note = [];
+  const f = a.famous;
+  if (f) note.push(f.m ? `가까운 유명 학원가: ${f.name} ${km(f.m)} · 도보 ${f.min}분` : `가까운 유명 학원가: ${f.name} 직선 ${km(f.air)}`);
+  if (a.partial) note.push("일부 누락 가능");
+  return { text: `500m ${a.r500.toLocaleString()}곳 · 1km ${a.r1000.toLocaleString()}곳 · ${cluster}`, note };
+}
+const km = (m) => m >= 1000 ? `${(m / 1000).toFixed(1)}km` : `${m.toLocaleString()}m`;
 function townFacts(c) {
   const p = c.places;
   if (!p) return null;
@@ -527,20 +566,23 @@ function townFacts(c) {
     const s = p.schools?.[k];
     const zone = p.school_zones?.[k];
     if (!s && !zone) continue;
-    const school = schoolFacts(s, zone, k);
+    const g = p.gender_schools?.[k];
+    const school = g && (g.son || g.daughter) ? genderFacts(g, zone, k) : schoolFacts(s, zone, k);
     fact(label, school.name, school.lines);
   }
+  const apply = applyFacts(p.apply_schools);
+  if (apply) fact("지원 학교", apply.name, apply.lines);
   const allocation = p.school_zones?.elem;
   if (allocation?.source) {
     const date = allocation.zones?.[0]?.date;
     fact("학구", out("배정 근거", allocation.source), date ? `${date} 학구도 기준` : "학구도 자료예요");
   }
-  const ac = p.academies;
-  if (ac) fact("학원", `${ac.dong} ${ac.n.toLocaleString()}곳`, `입시·보습 ${ac.prep.toLocaleString()}곳`);
+  const ac = academyFacts(p.academies);
+  if (ac) fact("학원", ac.text, ac.note);
   fact(ac ? "학원 지도" : "학원", out("지도에서 보기", naverMap(placeName(c) + " 주변 학원")));
   return facts;
 }
-const townNote = "학구도는 배정을 추정하는 자료이며 실제 배정은 교육지원청에서 확인해 주세요. 단지 대표점에서 학교 대표점까지 잰 도보 경로와 OSM 횡단보도 표시는 실제 통학로와 다를 수 있어요. 학원은 교육청에 등록된 학원·교습소 중 같은 동에 있는 곳이에요.";
+const townNote = "학구도는 배정을 추정하는 자료라서 실제 배정은 교육지원청에서 확인해 주세요. 도보 거리와 횡단보도는 단지 대표점에서 학교 대표점까지 TMAP 보행 경로로 잰 값이라 실제 통학로와 다를 수 있어요. 남녀공학 여부와 학교 유형은 NEIS 학교 정보를 따랐어요. 학원은 교육청에 등록된 학원·교습소를 단지에서 직선거리로 센 수예요. 학원가는 입시·보습 학원이 모인 가장 가까운 곳, 유명 학원가는 대치·목동·중계·명일·방이·수내·정자 중 가장 가까운 곳까지의 거리예요.";
 // 마우스를 올리면 뜨는 팝오버. 링크를 누를 수 있게 팝오버 위에 있는 동안은 닫지 않는다.
 const pop = document.getElementById("pop");
 let popTimer = null, popFor = null;

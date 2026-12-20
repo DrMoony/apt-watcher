@@ -274,7 +274,7 @@ def count_academies(rows: List[Dict]) -> Dict[str, Dict[str, int]]:
 
 
 def build_academies() -> Dict:
-    """단지마다 같은 법정동의 학원·교습소 수(개원)를 places/neighborhood.json에 넣는다."""
+    """단지마다 같은 법정동의 학원·교습소 수(개원)를 places/neighborhood.json의 academies_dong에 넣는다."""
     data = json.loads(OUT.read_text()) if OUT.exists() else {"complexes": {}}
     key = neis_key()
     counts = {}
@@ -286,7 +286,8 @@ def build_academies() -> Dict:
         if cid not in data["complexes"]:
             continue
         c = counts[lawd].get(dong, {"n": 0, "prep": 0})
-        data["complexes"][cid]["academies"] = {"dong": dong, "n": c["n"], "prep": c["prep"], "date": today}
+        # 화면은 반경 집계(academies, aptwatch.academies_radius --apply)를 쓴다. 동 기준 수는 참고로만 따로 둔다.
+        data["complexes"][cid]["academies_dong"] = {"dong": dong, "n": c["n"], "prep": c["prep"], "date": today}
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
     return data
 
