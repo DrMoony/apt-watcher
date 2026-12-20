@@ -59,3 +59,41 @@ class AcademyRadiusTest(TestCase):
         self.assertIsNone(out["hi-river"]["academies"]["cluster_m"])
         self.assertEqual(out["unknown"], {"keep": True})
         self.assertEqual(data["complexes"]["helio"]["academies"]["dong"], "가락동")
+
+    def test_famous_center_is_densest_prep_point_inside_listed_dongs(self):
+        from aptwatch import academies_radius as ar
+        a, b, c, outside = (37.5, 127.0), (37.5005, 127.0), (37.51, 127.0), (37.5003, 127.0)
+        points = {"A": a, "B": b, "C": c, "X": outside}
+        regs = ([(("서울특별시", "강남구"), "A", True, "대치동")] * 3 +
+                [(("서울특별시", "강남구"), "B", True, "대치동")] * 2 +
+                [(("서울특별시", "강남구"), "C", True, "대치동")] * 4 +
+                [(("서울특별시", "강남구"), "X", True, "역삼동")] * 50 +
+                [(("서울특별시", "강남구"), "missing", True, "대치동")])
+        old = ar.FAMOUS
+        ar.FAMOUS = (("daechi", "대치", "서울특별시", "강남구", ("대치동",)),)
+        try:
+            (center,) = ar.famous_centers(regs, points)
+        finally:
+            ar.FAMOUS = old
+        # A (3) + B (2) lie within 300m of each other; C (4) is alone; 역삼동 is ignored
+        self.assertEqual((center["lat"], center["lon"]), a)
+        self.assertEqual((center["prep_within_m"], center["dong_registered"], center["dong_matched"]), (5, 10, 9))
+        rows = ar.famous_distances((37.509, 127.0), [center, {"id": "x", "name": "가", "lat": 37.509, "lon": 127.001}])
+        self.assertEqual([r["id"] for r in rows], ["x", "daechi"])
+
+    def test_apply_keeps_only_nearest_famous_with_matching_walk(self):
+        from aptwatch.academies_radius import apply as apply_
+        preview = {"collected": "2026-12-20", "coverage": {"서울특별시 송파구": {"registered": 1, "matched": 1}},
+                   "famous": [{"id": "bangi", "name": "방이", "lat": 37.51, "lon": 127.12},
+                              {"id": "daechi", "name": "대치", "lat": 37.5, "lon": 127.06}],
+                   "complexes": {"helio": {"radii_m": {"500": {"all": 1, "prep": 1}, "1000": {"all": 2, "prep": 1}},
+                                           "nearest_prep_cluster": None,
+                                           "famous": [{"id": "bangi", "name": "방이", "distance_m": 2124},
+                                                      {"id": "daechi", "name": "대치", "distance_m": 4300}]}}}
+        data = {"complexes": {"helio": {"lat": 37.4974, "lon": 127.1074}}}
+        walk = {"famous": "bangi", "start": [37.4974, 127.1074], "end": [37.51, 127.12], "date": "2026-12-20",
+                "tmap": {"m": 2761, "min": 36}}
+        out = apply_(data, preview, {"helio": walk})["complexes"]["helio"]["academies"]["famous"]
+        self.assertEqual(out, {"name": "방이", "air": 2124, "m": 2761, "min": 36, "date": "2026-12-20"})
+        moved = apply_(data, preview, {"helio": {**walk, "end": [0, 0]}})["complexes"]["helio"]["academies"]["famous"]
+        self.assertEqual(moved, {"name": "방이", "air": 2124})

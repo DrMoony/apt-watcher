@@ -7,9 +7,9 @@ const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "../web/index.html"), "utf8");
 const script = html.split("<script>")[1].split("</script>")[0];
 const context = vm.createContext({ document: { getElementById: () => null } });
-const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap, schoolFacts, academyFacts } = vm.runInContext(
+const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap, schoolFacts, academyFacts, genderFacts, applyFacts } = vm.runInContext(
   script.slice(0, script.indexOf("(function theme()")) +
-  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap, schoolFacts, academyFacts })", context);
+  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap, schoolFacts, academyFacts, genderFacts, applyFacts })", context);
 state.data = { today: "2026-12-16" };
 const prior = { date: "2026-12-15", min: 220000, n: 4, rawCount: 200, f: null, x: {min: 220000, n: 4} };
 const now = { date: state.data.today, min: 225000, n: 3, rawCount: 40, cheapest: {delta: 5000} };
@@ -105,6 +105,7 @@ console.log("dashboard tests ok");
 assert.equal(schoolName("서울가락초등학교"), "가락초");
 assert.equal(schoolName("서울고등학교"), "서울고");
 assert.equal(schoolName("해누리중학교"), "해누리중");
+assert.equal(schoolName("한양대학교사범대학부속고등학교"), "한양사대부고");
 assert.equal(naverMap("헬리오시티"), "https://map.naver.com/p/search/%ED%97%AC%EB%A6%AC%EC%98%A4%EC%8B%9C%ED%8B%B0");
 {
   const s = { name: "서울가락초등학교", walk: 300, min: 4, basis: "zone_candidate", crossings: {n: 0} };
@@ -128,8 +129,29 @@ assert.equal(naverMap("헬리오시티"), "https://map.naver.com/p/search/%ED%97
 }
 {
   const a = {basis: "radius", r500: 74, r1000: 1177, cluster_m: 1316, partial: false};
-  assert.deepEqual(JSON.parse(JSON.stringify(academyFacts(a))), {text: "500m 74곳 · 1km 1,177곳 · 학원가 1,316m", note: null});
-  assert.equal(academyFacts({...a, partial: true}).note, "일부 누락 가능");
+  assert.deepEqual(JSON.parse(JSON.stringify(academyFacts(a))), {text: "500m 74곳 · 1km 1,177곳 · 학원가 1,316m", note: []});
+  assert.deepEqual([...academyFacts({...a, partial: true}).note], ["일부 누락 가능"]);
+  const fa = academyFacts({...a, partial: true, famous: {name: "방이", air: 2124, m: 2761, min: 36}}).note;
+  assert.deepEqual([...fa], ["가까운 유명 학원가: 방이 2.8km · 도보 36분", "일부 누락 가능"]);
+  assert.deepEqual([...academyFacts({...a, famous: {name: "명일", air: 980}}).note], ["가까운 유명 학원가: 명일 직선 980m"]);
   assert.match(academyFacts({...a, cluster_m: null}).text, /학원가 1\.5km 밖$/);
   assert.equal(academyFacts({dong: "가락동", n: 3, prep: 1}), null);
+}
+
+{
+  // 아들·딸 배정 후보: 같은 학교면 한 줄, 다르면 두 줄. 남·여 학교만 표시를 붙인다
+  const co = {id: "a", name: "해누리중학교", gender: "공학", air: 471, basis: "zone_candidate", tmap: {m: 593, min: 8, crosswalk: 0}};
+  const same = genderFacts({son: co, daughter: co}, {zones: [{name: "강동송파3학교군"}]}, "middle");
+  assert.equal(same.name, "학교군 후보 · 개별 배정 확인 전");
+  assert.deepEqual([...same.lines], ["아들·딸 모두 해누리중 593m · 횡단보도 0곳", "강동송파3학교군"]);
+  const boy = {id: "b", name: "배재고등학교", gender: "남", air: 900, basis: "nearby"};
+  const girl = {id: "c", name: "명일여자고등학교", gender: "여", air: 700, basis: "nearby", tmap: {m: 814, min: 11, crosswalk: 0}};
+  const split = genderFacts({son: boy, daughter: girl}, {}, "high");
+  assert.equal(split.name, "학군 자료가 없어 가까운 학교예요");
+  assert.deepEqual([...split.lines], ["아들이면 배재고(남) 직선 900m", "딸이면 명일여자고(여) 814m · 횡단보도 0곳", "일반고·자공고만 골랐고 배정은 추첨이에요"]);
+  const ap = applyFacts({jasa: {son: {...boy, tmap: {m: 1364, min: 19, crosswalk: 3}}, daughter: {id: "d", name: "현대고등학교", gender: "공학", air: 8125}},
+                         special: {son: {id: "e", name: "한영외국어고등학교", gender: "공학", air: 1119, tmap: {m: 1986, min: 27}}, daughter: {id: "e", name: "한영외국어고등학교", gender: "공학", air: 1119, tmap: {m: 1986, min: 27}}}});
+  assert.equal(ap.name, "지원해서 가는 학교예요");
+  assert.deepEqual([...ap.lines], ["자사고 · 아들이면 배재고(남) 1.4km · 도보 19분", "자사고 · 딸이면 현대고 직선 8.1km", "특목고 · 한영외국어고 2.0km · 도보 27분"]);
+  assert.equal(applyFacts(undefined), null);
 }

@@ -27,12 +27,25 @@ CLUSTER_MIN = 10
 PREP = "입시.검정 및 보습"
 # The monitored districts plus nearby areas for circles that cross a border.
 AREAS = {
-    "B10": ("송파구", "강동구", "성동구", "광진구", "강남구", "동대문구", "중구", "용산구"),
+    "B10": ("송파구", "강동구", "성동구", "광진구", "강남구", "동대문구", "중구", "용산구", "양천구", "노원구"),
     "J10": ("하남시", "구리시", "남양주시", "성남시"),
 }
 PROVINCE = {"B10": "서울특별시", "J10": "경기도"}
 ADDRESS = re.compile(r"^(서울특별시|서울시|서울|경기도|경기)\s+(.+?)\s+([^\s]+)\s+(지하\s*)?(\d+)(?:\s*-\s*(\d+))?(?=\s|[,()]|$)")
 ALIASES = {"서울": "서울특별시", "서울시": "서울특별시", "경기": "경기도"}
+# Well-known academy districts. Each center is computed from the data, never typed in:
+# the matched address with the most 입시·보습 registrations within FAMOUS_RADIUS_M,
+# counting only registrations in the listed 법정동 of that district.
+FAMOUS = (
+    ("daechi", "대치", "서울특별시", "강남구", ("대치동",)),
+    ("myeongil", "명일", "서울특별시", "강동구", ("명일동",)),
+    ("bangi", "방이", "서울특별시", "송파구", ("방이동",)),
+    ("mokdong", "목동", "서울특별시", "양천구", ("목동",)),
+    ("junggye", "중계", "서울특별시", "노원구", ("중계동",)),
+    ("sunae-jeongja", "수내·정자", "경기도", "성남시", ("수내동", "정자동")),
+)
+FAMOUS_RADIUS_M = 300
+FAMOUS_TMAP = "famous-tmap.json"  # written by python -m aptwatch.tmap_routes famous
 
 
 def address_key(value):
@@ -64,7 +77,8 @@ def registered_academies():
                 address = row.get("FA_RDNMA")
                 # NEIS can return the top-level city as the zone for a city
                 # with districts. Keep the returned road address intact.
-                yield (PROVINCE[office], district), address_key(address), row.get("REALM_SC_NM") == PREP
+                yield ((PROVINCE[office], district), address_key(address), row.get("REALM_SC_NM") == PREP,
+                       places.academy_dong(row))
 
 
 def public_address_points(archive, wanted):
@@ -122,13 +136,46 @@ def measure(center, counts):
     return {"radii_m": radii, "nearest_prep_cluster": cluster}
 
 
+def famous_centers(registrations, points):
+    """Center of each named district: densest 입시·보습 address within that 법정동 set."""
+    out = []
+    for fid, name, province, district, dongs in FAMOUS:
+        prep_at, registered, matched = Counter(), 0, 0
+        for area, address, prep, dong in registrations:
+            if area != (province, district) or dong not in dongs:
+                continue
+            registered += 1
+            if address not in points:
+                continue
+            matched += 1
+            prep_at[points[address]] += prep
+        prep_points = sorted(p for p, n in prep_at.items() if n)
+        if not prep_points:
+            raise ValueError(f"No matched 입시·보습 registrations for {name}")
+        def density(p):
+            return sum(prep_at[q] for q in prep_points if places.meters(p, q) <= FAMOUS_RADIUS_M)
+        center = max(prep_points, key=density)
+        out.append({"id": fid, "name": name, "area": f"{province} {district}", "dongs": list(dongs),
+                    "lat": round(center[0], 6), "lon": round(center[1], 6),
+                    "prep_within_m": density(center), "radius_m": FAMOUS_RADIUS_M,
+                    "dong_registered": registered, "dong_matched": matched,
+                    "dong_prep_matched": sum(prep_at.values())})
+    return out
+
+
+def famous_distances(center, famous):
+    rows = [{"id": f["id"], "name": f["name"], "distance_m": round(places.meters(center, (f["lat"], f["lon"])))}
+            for f in famous]
+    return sorted(rows, key=lambda r: (r["distance_m"], r["id"]))
+
+
 def build(archive):
     registrations = list(registered_academies())
-    wanted = {address for _, address, _ in registrations if address}
+    wanted = {address for _, address, _, _ in registrations if address}
     points, conflicted, month = public_address_points(archive, wanted)
     coverage = defaultdict(Counter)
     counts = defaultdict(Counter)
-    for (province, district), address, prep in registrations:
+    for (province, district), address, prep, _ in registrations:
         row = coverage[f"{province} {district}"]
         row["registered"] += 1
         if address not in points:
@@ -143,6 +190,7 @@ def build(archive):
                 for district in districts}
     if set(coverage) != expected or any(not row["matched"] for row in coverage.values()):
         raise ValueError("NEIS registrations or address matches missing for one or more requested districts")
+    famous = famous_centers(registrations, points)
     root = places.OUT.parent.parent
     cfg = json.loads((root / "config.example.json").read_text())
     labels = {c["id"]: c["label"] for c in cfg["complexes"]}
@@ -153,9 +201,11 @@ def build(archive):
         "sources": {"registry": NEIS, "addresses": SBIZ, "address_month": month},
         "method": {"distance": "straight_line", "radii_m": list(RADII),
                    "cluster_radius_m": CLUSTER_RADIUS_M, "cluster_min_prep": CLUSTER_MIN,
-                   "cluster_search_m": CLUSTER_SEARCH_M},
+                   "cluster_search_m": CLUSTER_SEARCH_M, "famous_radius_m": FAMOUS_RADIUS_M},
+        "famous": famous,
         "coverage": dict(sorted(coverage.items())),
-        "complexes": {cid: {"label": labels[cid], **measure((lat, lon), counts)}
+        "complexes": {cid: {"label": labels[cid], **measure((lat, lon), counts),
+                            "famous": famous_distances((lat, lon), famous)}
                       for cid, (lat, lon, _) in places.COMPLEXES.items()},
     }
 
@@ -194,8 +244,26 @@ def complex_area(cid):
     return f"{PROVINCE[office]} {zone}"
 
 
-def apply(data, preview):
-    """Replace the old same-dong count with radius counts for each complex."""
+def nearest_famous(cid, entry, preview, walks):
+    """Nearest named district by straight line, with the TMAP walk if it was routed to the same points."""
+    rows = preview["complexes"][cid].get("famous") or []
+    if not rows:
+        return None
+    first = rows[0]
+    center = next(f for f in preview["famous"] if f["id"] == first["id"])
+    out = {"name": first["name"], "air": first["distance_m"]}
+    walk = (walks or {}).get(cid)
+    if (walk and walk.get("famous") == first["id"] and walk.get("tmap")
+            and walk["start"] == [entry["lat"], entry["lon"]] and walk["end"] == [center["lat"], center["lon"]]):
+        out.update(m=walk["tmap"]["m"], min=walk["tmap"]["min"], date=walk["date"])
+    return out
+
+
+def apply(data, preview, walks=None):
+    """Replace the old same-dong count with radius counts for each complex.
+
+    walks maps complex id to a TMAP walk to its nearest named district.
+    """
     result = json.loads(json.dumps(data))
     for cid, entry in result.get("complexes", {}).items():
         row = preview["complexes"].get(cid)
@@ -214,7 +282,41 @@ def apply(data, preview):
             "area": area, "match": round(match, 3), "partial": match < LOW_MATCH,
             "date": preview["collected"],
         }
+        famous = nearest_famous(cid, entry, preview, walks)
+        if famous:
+            entry["academies"]["famous"] = famous
     return result
+
+
+def famous_markdown(data, walks=None):
+    rows = ["# 유명 학원가 중심점 검토", "",
+            f"NEIS 개원 등록({data['collected']} 조회)과 공공 상가 주소 좌표({data['sources']['address_month']})를 "
+            "도로명주소로 이어 붙인 뒤, 표의 법정동에 있는 학원만 놓고 반경 "
+            f"{data['method']['famous_radius_m']}m 안에 입시·보습 등록이 가장 많이 모인 주소를 중심점으로 잡았어요. "
+            "좌표는 손으로 넣지 않았어요.", "",
+            "| 학원가 | 구·시 | 법정동 | 중심점 (위도, 경도) | 중심 300m 입시·보습 | 동 안 등록 / 좌표 연결 | 동 안 입시·보습(연결) |",
+            "|---|---|---|---|---:|---:|---:|"]
+    for f in data["famous"]:
+        rows.append(f"| {f['name']} | {f['area']} | {'·'.join(f['dongs'])} | {f['lat']:.5f}, {f['lon']:.5f} | "
+                    f"{f['prep_within_m']} | {f['dong_registered']:,} / {f['dong_matched']:,} | {f['dong_prep_matched']:,} |")
+    rows.extend(["", "단지마다 직선거리로 가장 가까운 곳을 고르고, 그곳까지만 TMAP 보행 경로로 다시 쟀어요.", "",
+                 "| 단지 | 가까운 유명 학원가 | 직선 | TMAP 도보 | 다음으로 가까운 곳 |", "|---|---|---:|---:|---|"])
+    for cid, c in data["complexes"].items():
+        first, *rest = c["famous"]
+        walk = (walks or {}).get(cid) or {}
+        t = walk.get("tmap") if walk.get("famous") == first["id"] else None
+        shown = f"{t['m']:,}m · {t['min']}분" if t else f"실패 ({walk.get('error', '미조회')})"
+        nxt = " · ".join(f"{r['name']} {r['distance_m'] / 1000:.1f}km" for r in rest[:2])
+        rows.append(f"| {c['label']} | {first['name']} | {first['distance_m']:,}m | {shown} | {nxt} |")
+    return "\n".join(rows) + "\n"
+
+
+def load_walks(out):
+    path = out / FAMOUS_TMAP
+    if not path.exists():
+        return None
+    return {r["id"]: {**r, "date": json.loads(path.read_text())["collected"]}
+            for r in json.loads(path.read_text())["routes"]}
 
 
 def main():
@@ -223,8 +325,11 @@ def main():
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     if args.apply:
-        preview = json.loads((places.OUT.parent.parent / "_preview" / "academies-radius.json").read_text())
-        places.OUT.write_text(json.dumps(apply(places.load(), preview), ensure_ascii=False, indent=1) + "\n")
+        out = places.OUT.parent.parent / "_preview"
+        preview = json.loads((out / "academies-radius.json").read_text())
+        walks = load_walks(out)
+        places.OUT.write_text(json.dumps(apply(places.load(), preview, walks), ensure_ascii=False, indent=1) + "\n")
+        (out / "famous-academy-districts.md").write_text(famous_markdown(preview, walks), encoding="utf-8")
         return
     if not args.archive:
         parser.error("archive is required unless --apply")
@@ -233,6 +338,7 @@ def main():
     out.mkdir(exist_ok=True)
     (out / "academies-radius.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (out / "academies-radius.md").write_text(markdown(data), encoding="utf-8")
+    (out / "famous-academy-districts.md").write_text(famous_markdown(data), encoding="utf-8")
     print("Wrote preview for", len(data["complexes"]), "complexes")
 
 

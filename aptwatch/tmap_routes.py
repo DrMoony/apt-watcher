@@ -2,6 +2,7 @@
 
 python -m aptwatch.tmap_routes collect   # calls TMAP once per route (hard cap), writes _preview
 python -m aptwatch.tmap_routes apply     # offline: puts the counts into places/neighborhood.json
+python -m aptwatch.tmap_routes famous    # one walk per complex to its nearest named 학원가 (cap 30)
 
 The pedestrian point/segment codes are from the provider's route examples:
 https://tmap-skopenapi.readme.io/reference/경로안내-샘플예제
@@ -25,6 +26,8 @@ URL = "https://apis.openapi.sk.com/tmap/routes/pedestrian?version=1"
 SECRET = Path.home() / ".aptwatch-secrets" / "tmap.env"
 PREVIEW = places.OUT.parent.parent / "_preview" / "crossings-tmap.json"
 MAX_CALLS = 100
+FAMOUS_PREVIEW = PREVIEW.parent / "famous-tmap.json"
+FAMOUS_MAX_CALLS = 30
 SLEEP_S = 0.3
 
 CROSSWALK_TURNS = frozenset(str(code) for code in range(211, 218))
@@ -147,9 +150,25 @@ def route_targets(data: Dict) -> List[Dict]:
     return out
 
 
-def collect(data: Dict, out: Path = PREVIEW, max_calls: int = MAX_CALLS, fetch=None, sleep=time.sleep) -> Dict:
+def famous_targets(preview: Dict, data: Dict) -> List[Dict]:
+    """Nearest named academy district (straight line) for each complex in the radius preview."""
+    centers = {f["id"]: f for f in preview["famous"]}
+    out = []
+    for cid, row in preview["complexes"].items():
+        entry = data.get("complexes", {}).get(cid)
+        if not entry or not row.get("famous"):
+            continue
+        first = centers[row["famous"][0]["id"]]
+        out.append({"id": cid, "label": row["label"], "famous": first["id"], "school": first["name"] + " 학원가",
+                    "air": row["famous"][0]["distance_m"],
+                    "start": [entry["lat"], entry["lon"]], "end": [first["lat"], first["lon"]]})
+    return out
+
+
+def collect(data: Dict, out: Path = PREVIEW, max_calls: int = MAX_CALLS, fetch=None, sleep=time.sleep,
+            targets: Optional[List[Dict]] = None) -> Dict:
     """One call per route. Stops before max_calls; failures are recorded, not retried."""
-    targets = route_targets(data)
+    targets = route_targets(data) if targets is None else targets
     if len(targets) > max_calls:
         raise ValueError(f"{len(targets)} routes exceed the {max_calls}-call limit")
     if fetch is None:
@@ -214,9 +233,15 @@ def markdown(collected: Dict) -> str:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("collect", "apply"))
+    parser.add_argument("command", choices=("collect", "apply", "famous"))
     args = parser.parse_args()
-    if args.command == "collect":
+    if args.command == "famous":
+        preview = json.loads((PREVIEW.parent / "academies-radius.json").read_text())
+        collected = collect({}, FAMOUS_PREVIEW, FAMOUS_MAX_CALLS,
+                            targets=famous_targets(preview, places.load()))
+        failed = sum(1 for r in collected["routes"] if r.get("error"))
+        print(f"{collected['calls']} calls, {failed} failed", flush=True)
+    elif args.command == "collect":
         collected = collect(places.load())
         PREVIEW.with_suffix(".md").write_text(markdown(collected), encoding="utf-8")
         failed = sum(1 for r in collected["routes"] if r.get("error"))

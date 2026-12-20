@@ -92,11 +92,17 @@ def watch_block(conn: sqlite3.Connection, w: report.Watch, today: dt.date,
 def _town(p: Optional[Dict]) -> Optional[Dict]:
     if not p:
         return None
-    keep = ("name", "walk", "min", "crossings", "tmap", "basis", "route_date")
+    keep = ("name", "walk", "min", "crossings", "tmap", "basis", "route_date", "gender", "type")
     out = {"lat": p["lat"], "lon": p["lon"],
            "schools": {k: {f: v[f] for f in keep if f in v} for k, v in p.get("schools", {}).items()}}
     if p.get("academies"):
         out["academies"] = p["academies"]
+    pick_keep = ("id", "name", "air", "gender", "type", "sub", "basis", "tmap")
+    trim = lambda group: {who: {f: s[f] for f in pick_keep if f in s} for who, s in group.items()}
+    if p.get("gender_schools"):
+        out["gender_schools"] = {level: trim(g) for level, g in p["gender_schools"].items()}
+    if p.get("apply_schools"):
+        out["apply_schools"] = {kind: trim(g) for kind, g in p["apply_schools"].items()}
     if p.get("school_zones"):
         keep_zone = ("status", "multiple", "split", "boundary", "scope", "zones", "source", "checked", "route_pending")
         out["school_zones"] = {
