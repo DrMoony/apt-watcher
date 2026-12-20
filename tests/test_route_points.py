@@ -1,14 +1,6 @@
 from unittest import TestCase
 
-from aptwatch import places
-from aptwatch.route_points import attach, nearest_edge, official, route_needs, unify
-
-# A 200m x 200m complex around (37.5, 127.0), with a school-site hole in its north-east corner.
-D_LAT, D_LON = 0.0009, 0.00113
-SQUARE = [[127.0 - D_LON, 37.5 - D_LAT], [127.0 + D_LON, 37.5 - D_LAT], [127.0 + D_LON, 37.5 + D_LAT],
-          [127.0 - D_LON, 37.5 + D_LAT], [127.0 - D_LON, 37.5 - D_LAT]]
-HOLE = [[127.0004, 37.5004], [127.0008, 37.5004], [127.0008, 37.5008], [127.0004, 37.5008], [127.0004, 37.5004]]
-FOOT = {"c": {"type": "Polygon", "coordinates": [SQUARE, HOLE]}}
+from aptwatch.route_points import attach, official, route_needs, seed, unify
 
 LOCS = {
     "E1": {"id": "E1", "name": "서울가락초등학교", "kind": "초등학교", "lat": 37.5, "lon": 127.003},
@@ -17,6 +9,7 @@ LOCS = {
     "H3": {"id": "H3", "name": "금호고등학교", "kind": "고등학교", "lat": 37.5, "lon": 126.997},
     "J1": {"id": "J1", "name": "중동고등학교", "kind": "고등학교", "lat": 37.52, "lon": 127.0},
 }
+WALK = {"crosswalk": 1, "footbridge": 0, "underpass": 0, "m": 999, "min": 15, "date": "2026-12-20"}
 
 
 class RoutePointsTest(TestCase):
@@ -27,61 +20,55 @@ class RoutePointsTest(TestCase):
         self.assertEqual(official({"name": "상일여자중고등학교", "lat": 37.5101, "lon": 127.0}, "high", LOCS)["id"], "H1")
         self.assertIsNone(official({"name": "없는고등학교", "lat": 37.6, "lon": 127.0}, "high", LOCS))
 
-    def test_nearest_edge_uses_outer_ring_and_school_holes(self):
-        (lat, lon), inside = nearest_edge(FOOT["c"], (37.5, 127.003))  # east of the complex
-        self.assertFalse(inside)
-        self.assertAlmostEqual(lat, 37.5, places=5)
-        self.assertAlmostEqual(lon, 127.0 + D_LON, places=5)
-        (lat, lon), inside = nearest_edge(FOOT["c"], (37.5006, 127.0006))  # in the school hole
-        self.assertFalse(inside)
-        self.assertLess(places.meters((lat, lon), (37.5006, 127.0006)), 25)
-        self.assertTrue(nearest_edge(FOOT["c"], (37.5, 127.0))[1])
-
     def data(self):
-        tmap = {"crosswalk": 1, "footbridge": 0, "underpass": 0, "m": 999, "min": 15, "date": "2026-12-20"}
+        near_h3 = {"crosswalk": 2, "footbridge": 0, "underpass": 0, "m": 651, "min": 9, "date": "2026-12-20"}
         return {"complexes": {"c": {
             "lat": 37.5, "lon": 127.0,
             "schools": {"elem": {"name": "가락초등학교", "lat": 37.5005, "lon": 127.003, "air": 270, "walk": 400,
-                                 "min": 6, "tmap": tmap},
-                        "high": {"name": "대경정보산업고등학교", "lat": 37.49, "lon": 127.0, "air": 1100,
-                                 "type": "특성화고", "basis": "nearest", "tmap": tmap}},
+                                 "min": 6, "tmap": WALK},  # OSM point 56m from the official one
+                        "high": {"name": "금호고등학교", "lat": 37.50005, "lon": 126.99705, "air": 270,
+                                 "type": "일반고", "basis": "nearest", "tmap": near_h3}},
+            # same school as the pick below, OSM point 7m off: a different walk before
             "school_zones": {"high": {"candidates": [
                 {"id": "H3", "name": "금호고등학교", "lat": 37.5, "lon": 126.997, "air": 265, "gender": "공학", "type": "일반고"},
                 {"id": "H2", "name": "상일미디어고등학교", "lat": 37.51, "lon": 127.0, "air": 1100, "type": "특성화고"}]}},
             "gender_schools": {"high": {"son": {"id": "H3", "name": "금호고등학교", "lat": 37.5, "lon": 126.997,
-                                                 "air": 265, "gender": "공학", "type": "일반고", "tmap": tmap}}},
+                                                 "air": 265, "gender": "공학", "type": "일반고",
+                                                 "tmap": {**WALK, "m": 1067}}}},
             "apply_schools": {"jasa": {"son": {"id": "J1", "name": "중동고등학교", "lat": 37.52, "lon": 127.0,
-                                               "air": 2222, "gender": "공학", "type": "자사고", "tmap": tmap}}}}}}
+                                               "air": 2222, "gender": "공학", "type": "자사고", "tmap": WALK}}}}}}
 
-    def test_unify_moves_points_drops_stale_walks_and_keeps_far_ones(self):
-        out = unify(self.data(), LOCS, FOOT)
+    def test_unify_points_and_reuse_earlier_walks_by_nearest_end(self):
+        cache = {}
+        self.assertEqual(seed(cache, self.data()), 4)
+        out = unify(self.data(), LOCS)
         e = out["complexes"]["c"]
         elem = e["schools"]["elem"]
-        self.assertEqual((elem["id"], elem["name"], elem["lat"]), ("E1", "서울가락초등학교", 37.5))
-        self.assertEqual(elem["start_basis"], "edge")
+        self.assertEqual((elem["id"], elem["name"], elem["lat"], elem["start"]), ("E1", "서울가락초등학교", 37.5, [37.5, 127.0]))
         self.assertNotIn("tmap", elem)
-        self.assertLess(elem["air"], 200)
-        # The legacy nearby high school is never a vocational school; it shares the pick's start.
-        self.assertEqual(e["schools"]["high"]["name"], "금호고등학교")
-        self.assertEqual(e["schools"]["high"]["start"], e["gender_schools"]["high"]["son"]["start"])
-        far = e["apply_schools"]["jasa"]["son"]
-        self.assertEqual((far["start"], far["start_basis"], far["tmap"]["m"]), ([37.5, 127.0], "center", 999))
-        needs = route_needs(out, {})
-        self.assertEqual(sorted(n["key"] for n in needs), ["c|E1", "c|H3"])  # one call per school
-
-    def test_attach_shares_walks_and_marks_edge_schools(self):
-        out = unify(self.data(), LOCS, FOOT)
-        needs = {n["key"]: n for n in route_needs(out, {})}
-        walk = {"crosswalk": 2, "footbridge": 0, "underpass": 0, "m": 410, "min": 6}
-        cache = {"c|H3": {**{k: needs["c|H3"][k] for k in ("start", "end")}, "date": "2026-12-21", "tmap": walk},
-                 "c|E1": {**{k: needs["c|E1"][k] for k in ("start", "end")}, "date": "2026-12-21",
-                          "tmap": {**walk, "m": 3}}}
+        # Only the school whose point moved more than 30m needs TMAP.
+        self.assertEqual([n["key"] for n in route_needs(out, cache)], ["c|E1"])
         e = attach(out, cache)["complexes"]["c"]
-        self.assertEqual(e["schools"]["high"]["tmap"]["m"], 410)
-        self.assertEqual(e["gender_schools"]["high"]["son"]["tmap"]["date"], "2026-12-21")
-        self.assertTrue(e["schools"]["elem"]["adjacent"])
-        self.assertNotIn("tmap", e["schools"]["elem"])
-        # A second run with the same inputs asks for nothing and changes nothing.
-        again = unify(attach(out, cache), LOCS, FOOT)
+        # Every record of 금호고 takes the walk that ended exactly at the official point.
+        self.assertEqual({e["schools"]["high"]["tmap"]["m"], e["gender_schools"]["high"]["son"]["tmap"]["m"]}, {1067})
+        self.assertEqual(e["apply_schools"]["jasa"]["son"]["tmap"]["m"], 999)
+
+    def test_legacy_high_is_never_vocational(self):
+        data = self.data()
+        data["complexes"]["c"]["schools"]["high"] = {"name": "대경정보산업고등학교", "lat": 37.49, "lon": 127.0,
+                                                     "air": 1100, "type": "특성화고", "basis": "nearest", "tmap": WALK}
+        high = unify(data, LOCS)["complexes"]["c"]["schools"]["high"]
+        self.assertEqual((high["id"], high["type"], high["basis"]), ("H3", "일반고", "nearest"))
+
+    def test_refused_walk_keeps_straight_distance_and_rerun_is_stable(self):
+        cache = {}
+        seed(cache, self.data())
+        out = unify(self.data(), LOCS)
+        cache["c|E1"] = {"start": [37.5, 127.0], "end": [37.5, 127.003], "date": "2026-12-21", "error": "HTTP 400"}
+        first = attach(out, cache)
+        elem = first["complexes"]["c"]["schools"]["elem"]
+        self.assertTrue(elem["tmap_refused"])
+        self.assertNotIn("tmap", elem)
+        again = unify(first, LOCS)
         self.assertEqual(route_needs(again, cache), [])
-        self.assertEqual(attach(again, cache)["complexes"], attach(out, cache)["complexes"])
+        self.assertEqual(attach(again, cache)["complexes"], first["complexes"])

@@ -126,12 +126,10 @@ assert.equal(naverMap("헬리오시티"), "https://map.naver.com/p/search/%ED%97
   assert.ok(tm.includes("횡단보도 2곳 · 육교 1곳"));
   assert.ok(!tm.some((l) => /추정|추가 확인 전|신호등/.test(l)));
   assert.ok(schoolFacts({...s, tmap: {crosswalk: 0, footbridge: 0, underpass: 1, m: 90, min: 1}}, {}, "elem").lines.includes("횡단보도 0곳 · 육교 0곳 · 지하보도 1곳"));
-  // 단지 경계에 붙은 학교는 도보 경로 대신 직선거리만 보여 준다.
-  const edge = schoolFacts({name: "서울둔촌초등학교", air: 12, adjacent: true, basis: "nearest"}, {}, "elem").lines;
-  assert.equal(edge[0], "단지 바로 옆이에요 · 직선 12m");
-  assert.ok(!edge.some((line) => line.includes("횡단보도")));
-  assert.deepEqual(genderFacts({son: {id: "n", name: "동북고등학교", gender: "남", air: 23, adjacent: true, basis: "zone_candidate"}}, {}, "high").lines[0],
-    "아들이면 동북고(남) 단지 바로 옆 · 직선 23m");
+  // TMAP이 경로를 거절한 학교는 직선거리만 보여 준다.
+  const refused = schoolFacts({name: "서울둔촌초등학교", air: 12, tmap_refused: true, basis: "nearest"}, {}, "elem").lines;
+  assert.equal(refused[0], "직선 12m");
+  assert.ok(!refused.some((line) => line.includes("횡단보도")));
 }
 {
   const a = {basis: "radius", r500: 74, r1000: 1177, cluster_m: 1316, partial: false};

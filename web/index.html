@@ -504,9 +504,9 @@ function schoolFacts(s, zone, level) {
     const t = s.tmap;
     lines.push(`${t.m.toLocaleString()}m · 걸어서 ${t.min}분`);
     lines.push([`횡단보도 ${t.crosswalk}곳`, `육교 ${t.footbridge}곳`, ...(t.underpass ? [`지하보도 ${t.underpass}곳`] : [])].join(" · "));
-  } else if (s?.adjacent) {
-    // 학교가 단지 경계에 붙어 있으면 TMAP이 거리를 거의 0으로 내줘서 직선거리만 적는다.
-    lines.push(`단지 바로 옆이에요 · 직선 ${km(s.air)}`);
+  } else if (s?.tmap_refused) {
+    // TMAP이 너무 가깝다고 경로를 거절하면 직선거리만 적는다.
+    lines.push(`직선 ${km(s.air)}`);
   } else if (s) {
     lines.push(`${s.walk.toLocaleString()}m · 걸어서 ${s.min}분`);
     if (s.crossings) lines.push(s.crossings.partial ? (s.crossings.n ? "횡단보도 표시 있음 · 일부 추정" : "횡단보도 추가 확인 전") : s.crossings.n ? `횡단보도 ${s.crossings.n}곳 추정` : "횡단보도 표시 없음 · 추정");
@@ -526,7 +526,7 @@ function schoolFacts(s, zone, level) {
 }
 // 아들·딸에 따라 갈 수 있는 가까운 배정 후보(일반 학교만). 같은 학교면 한 줄로 합친다.
 const genderTag = (s) => s.gender && s.gender !== "공학" ? `(${s.gender})` : "";
-const pickDist = (s, walkMin) => s.tmap ? `${km(s.tmap.m)} · ${walkMin ? `도보 ${s.tmap.min}분` : `횡단보도 ${s.tmap.crosswalk}곳`}` : s.adjacent ? `단지 바로 옆 · 직선 ${km(s.air)}` : `직선 ${km(s.air)}`;
+const pickDist = (s, walkMin) => s.tmap ? `${km(s.tmap.m)} · ${walkMin ? `도보 ${s.tmap.min}분` : `횡단보도 ${s.tmap.crosswalk}곳`}` : `직선 ${km(s.air)}`;
 function genderLines(g, prefix = "", walkMin = false, both = "아들·딸 모두 ") {
   const line = (who, s) => `${prefix}${who}${schoolName(s.name)}${genderTag(s)} ${pickDist(s, walkMin)}`;
   if (g.son && g.daughter && g.son.id === g.daughter.id) return [line(both, g.son)];
@@ -585,7 +585,7 @@ function townFacts(c) {
   fact(ac ? "학원 지도" : "학원", out("지도에서 보기", naverMap(placeName(c) + " 주변 학원")));
   return facts;
 }
-const townNote = "학구도는 배정을 추정하는 자료라서 실제 배정은 교육지원청에서 확인해 주세요. 도보 거리와 횡단보도는 단지 경계에서 학교와 가장 가까운 곳부터 공공데이터의 학교 위치까지 TMAP 보행 경로로 잰 값이라 실제 통학로와 다를 수 있어요. 1.5km 넘게 먼 학교는 단지 대표점에서 쟀어요. 남녀공학 여부와 학교 유형은 NEIS 학교 정보를 따랐어요. 학원은 교육청에 등록된 학원·교습소를 단지에서 직선거리로 센 수예요. 학원가는 입시·보습 학원이 모인 가장 가까운 곳, 유명 학원가는 대치·목동·중계·명일·방이·수내·정자 중 가장 가까운 곳까지의 거리예요.";
+const townNote = "학구도는 배정을 추정하는 자료라서 실제 배정은 교육지원청에서 확인해 주세요. 도보 거리와 횡단보도는 단지 대표점에서 공공데이터의 학교 위치까지 TMAP 보행 경로로 잰 값이라 실제 통학로와 다를 수 있어요. 남녀공학 여부와 학교 유형은 NEIS 학교 정보를 따랐어요. 학원은 교육청에 등록된 학원·교습소를 단지에서 직선거리로 센 수예요. 학원가는 입시·보습 학원이 모인 가장 가까운 곳, 유명 학원가는 대치·목동·중계·명일·방이·수내·정자 중 가장 가까운 곳까지의 거리예요.";
 // 마우스를 올리면 뜨는 팝오버. 링크를 누를 수 있게 팝오버 위에 있는 동안은 닫지 않는다.
 const pop = document.getElementById("pop");
 let popTimer = null, popFor = null;

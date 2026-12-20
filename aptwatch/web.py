@@ -92,14 +92,14 @@ def watch_block(conn: sqlite3.Connection, w: report.Watch, today: dt.date,
 def _town(p: Optional[Dict]) -> Optional[Dict]:
     if not p:
         return None
-    keep = ("name", "walk", "min", "crossings", "tmap", "adjacent", "basis", "route_date", "gender", "type")
-    # A school on the complex edge has no walk, only its straight distance (route_points).
-    school = lambda v: {f: v[f] for f in keep + (("air",) if v.get("adjacent") else ()) if f in v}
+    keep = ("name", "walk", "min", "crossings", "tmap", "tmap_refused", "basis", "route_date", "gender", "type")
+    # TMAP refused the walk (route_points): only the straight distance is shown.
+    school = lambda v: {f: v[f] for f in keep + (("air",) if v.get("tmap_refused") else ()) if f in v}
     out = {"lat": p["lat"], "lon": p["lon"],
            "schools": {k: school(v) for k, v in p.get("schools", {}).items()}}
     if p.get("academies"):
         out["academies"] = p["academies"]
-    pick_keep = ("id", "name", "air", "gender", "type", "sub", "basis", "tmap", "adjacent")
+    pick_keep = ("id", "name", "air", "gender", "type", "sub", "basis", "tmap", "tmap_refused")
     trim = lambda group: {who: {f: s[f] for f in pick_keep if f in s} for who, s in group.items()}
     if p.get("gender_schools"):
         out["gender_schools"] = {level: trim(g) for level, g in p["gender_schools"].items()}
