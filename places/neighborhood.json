@@ -9,21 +9,27 @@
      "name": "서울가락초등학교",
      "walk": 143,
      "min": 2,
-     "air": 278,
-     "lat": 37.4998835,
-     "lon": 127.1078216,
+     "air": 68,
+     "lat": 37.50002115,
+     "lon": 127.1076425,
      "crossings": {
       "n": 0,
       "signals": 0
      },
      "basis": "nearest",
+     "id": "B000002124",
+     "start": [
+      37.499451,
+      127.1079132
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 0,
       "footbridge": 0,
       "underpass": 0,
-      "m": 380,
-      "min": 5,
-      "date": "2026-12-20"
+      "m": 330,
+      "min": 4,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -31,7 +37,7 @@
      "name": "해누리중학교",
      "lat": 37.49824464,
      "lon": 127.1021919,
-     "air": 471,
+     "air": 57,
      "date": "2026-10-01",
      "walk": 621,
      "min": 9,
@@ -42,35 +48,39 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
-     "tmap": {
-      "crosswalk": 0,
-      "footbridge": 0,
-      "underpass": 0,
-      "m": 593,
-      "min": 8,
-      "date": "2026-12-20"
-     },
      "gender": "공학",
-     "type": "일반중"
+     "type": "일반중",
+     "start": [
+      37.497767,
+      127.1024216
+     ],
+     "start_basis": "edge",
+     "adjacent": true
     },
     "high": {
      "name": "배명고등학교",
      "walk": 1356,
      "min": 20,
-     "air": 1043,
-     "lat": 37.4988466,
-     "lon": 127.0957357,
+     "air": 523,
+     "lat": 37.4976895,
+     "lon": 127.0958118,
      "basis": "nearest",
+     "gender": "남",
+     "type": "일반고",
+     "id": "B000012083",
+     "start": [
+      37.4975574,
+      127.1017384
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 2,
       "footbridge": 0,
       "underpass": 0,
-      "m": 1471,
-      "min": 20,
-      "date": "2026-12-20"
-     },
-     "gender": "남",
-     "type": "일반고"
+      "m": 996,
+      "min": 13,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -586,36 +596,32 @@
       "name": "해누리중학교",
       "lat": 37.49824464,
       "lon": 127.1021919,
-      "air": 471,
+      "air": 57,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
-      "tmap": {
-       "crosswalk": 0,
-       "footbridge": 0,
-       "underpass": 0,
-       "m": 593,
-       "min": 8,
-       "date": "2026-12-20"
-      }
+      "start": [
+       37.497767,
+       127.1024216
+      ],
+      "start_basis": "edge",
+      "adjacent": true
      },
      "daughter": {
       "id": "B000027509",
       "name": "해누리중학교",
       "lat": 37.49824464,
       "lon": 127.1021919,
-      "air": 471,
+      "air": 57,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
-      "tmap": {
-       "crosswalk": 0,
-       "footbridge": 0,
-       "underpass": 0,
-       "m": 593,
-       "min": 8,
-       "date": "2026-12-20"
-      }
+      "start": [
+       37.497767,
+       127.1024216
+      ],
+      "start_basis": "edge",
+      "adjacent": true
      }
     },
     "high": {
@@ -624,17 +630,22 @@
       "name": "가락고등학교",
       "lat": 37.50107579,
       "lon": 127.1164258,
-      "air": 893,
+      "air": 419,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.4988095,
+       127.1126288
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1515,
-       "min": 20,
-       "date": "2026-12-20"
+       "m": 965,
+       "min": 13,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -642,17 +653,22 @@
       "name": "잠실여자고등학교",
       "lat": 37.50179413,
       "lon": 127.1142413,
-      "air": 775,
+      "air": 312,
       "gender": "여",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5001076,
+       127.1114151
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 975,
-       "min": 14,
-       "date": "2026-12-20"
+       "m": 351,
+       "min": 6,
+       "date": "2026-12-21"
       }
      }
     }
@@ -674,7 +690,12 @@
        "m": 3255,
        "min": 42,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.4974,
+       127.10742
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013488",
@@ -683,7 +704,12 @@
       "lon": 127.0223773,
       "air": 8125,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.4974,
+       127.10742
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -695,7 +721,12 @@
       "air": 7268,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.4974,
+       127.10742
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011807",
@@ -705,7 +736,12 @@
       "air": 7268,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.4974,
+       127.10742
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -719,21 +755,27 @@
      "name": "서울고덕초등학교",
      "walk": 417,
      "min": 6,
-     "air": 394,
-     "lat": 37.5607447,
-     "lon": 127.1665939,
+     "air": 148,
+     "lat": 37.56129361,
+     "lon": 127.1660799,
      "crossings": {
       "n": 2,
       "signals": 0
      },
      "basis": "nearest",
+     "id": "B000002165",
+     "start": [
+      37.5599781,
+      127.1658194
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 1,
+      "crosswalk": 2,
       "footbridge": 0,
       "underpass": 0,
-      "m": 414,
-      "min": 6,
-      "date": "2026-12-20"
+      "m": 208,
+      "min": 3,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -741,7 +783,7 @@
      "name": "고덕중학교",
      "lat": 37.56036661,
      "lon": 127.1616435,
-     "air": 316,
+     "air": 68,
      "date": "2026-10-01",
      "walk": 402,
      "min": 6,
@@ -751,35 +793,46 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5602187,
+      127.1623904
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 408,
-      "min": 6,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 84,
+      "min": 2,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "광문고등학교",
      "walk": 720,
      "min": 11,
-     "air": 534,
-     "lat": 37.559995,
-     "lon": 127.1581702,
+     "air": 299,
+     "lat": 37.56046181,
+     "lon": 127.1585463,
      "basis": "nearest",
+     "gender": "공학",
+     "type": "일반고",
+     "id": "B000012094",
+     "start": [
+      37.5580744,
+      127.1601057
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 730,
-      "min": 10,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반고"
+      "m": 725,
+      "min": 9,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -1325,17 +1378,22 @@
       "name": "고덕중학교",
       "lat": 37.56036661,
       "lon": 127.1616435,
-      "air": 316,
+      "air": 68,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5602187,
+       127.1623904
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 408,
-       "min": 6,
-       "date": "2026-12-20"
+       "m": 84,
+       "min": 2,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -1343,17 +1401,22 @@
       "name": "고덕중학교",
       "lat": 37.56036661,
       "lon": 127.1616435,
-      "air": 316,
+      "air": 68,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5602187,
+       127.1623904
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 408,
-       "min": 6,
-       "date": "2026-12-20"
+       "m": 84,
+       "min": 2,
+       "date": "2026-12-21"
       }
      }
     },
@@ -1363,17 +1426,22 @@
       "name": "광문고등학교",
       "lat": 37.56046181,
       "lon": 127.1585463,
-      "air": 528,
+      "air": 299,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5580744,
+       127.1601057
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 698,
+       "m": 725,
        "min": 9,
-       "date": "2026-12-20"
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -1381,17 +1449,22 @@
       "name": "광문고등학교",
       "lat": 37.56046181,
       "lon": 127.1585463,
-      "air": 528,
+      "air": 299,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5580744,
+       127.1601057
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 698,
+       "m": 725,
        "min": 9,
-       "date": "2026-12-20"
+       "date": "2026-12-21"
       }
      }
     }
@@ -1403,16 +1476,21 @@
       "name": "배재고등학교",
       "lat": 37.55505939,
       "lon": 127.1502473,
-      "air": 1231,
+      "air": 762,
       "gender": "남",
       "type": "자사고",
+      "start": [
+       37.5562917,
+       127.1587487
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1364,
-       "min": 18,
-       "date": "2026-12-20"
+       "m": 839,
+       "min": 11,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -1422,7 +1500,12 @@
       "lon": 127.042324,
       "air": 10707,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.55804,
+       127.1637
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -1431,17 +1514,22 @@
       "name": "한영외국어고등학교",
       "lat": 37.54914056,
       "lon": 127.1577731,
-      "air": 1119,
+      "air": 753,
       "gender": "공학",
       "type": "특목고",
       "sub": "외고",
+      "start": [
+       37.555855,
+       127.1589005
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1986,
-       "min": 26,
-       "date": "2026-12-20"
+       "m": 1423,
+       "min": 19,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -1449,17 +1537,22 @@
       "name": "한영외국어고등학교",
       "lat": 37.54914056,
       "lon": 127.1577731,
-      "air": 1119,
+      "air": 753,
       "gender": "공학",
       "type": "특목고",
       "sub": "외고",
+      "start": [
+       37.555855,
+       127.1589005
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1986,
-       "min": 26,
-       "date": "2026-12-20"
+       "m": 1423,
+       "min": 19,
+       "date": "2026-12-21"
       }
      }
     }
@@ -1471,24 +1564,30 @@
    "source": "OSM relation 고덕아르테온",
    "schools": {
     "elem": {
-     "name": "고현초등학교",
+     "name": "서울고현초등학교",
      "walk": 532,
      "min": 8,
-     "air": 216,
-     "lat": 37.554032,
-     "lon": 127.1658445,
+     "air": 43,
+     "lat": 37.55405326,
+     "lon": 127.1658598,
      "crossings": {
       "n": 1,
       "signals": 0
      },
      "basis": "nearest",
+     "id": "B000024206",
+     "start": [
+      37.554071,
+      127.1663436
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 0,
       "footbridge": 0,
       "underpass": 0,
-      "m": 419,
-      "min": 5,
-      "date": "2026-12-20"
+      "m": 303,
+      "min": 4,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -1496,7 +1595,7 @@
      "name": "강명중학교",
      "lat": 37.5554045,
      "lon": 127.1750136,
-     "air": 647,
+     "air": 291,
      "date": "2026-10-01",
      "walk": 919,
      "min": 14,
@@ -1506,32 +1605,43 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5548723,
+      127.1717851
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 2,
       "footbridge": 0,
       "underpass": 0,
-      "m": 990,
-      "min": 13,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 461,
+      "min": 6,
+      "date": "2026-12-21"
+     }
     },
     "high": {
-     "name": "상일여자중고등학교",
+     "name": "상일여자고등학교",
      "walk": 992,
      "min": 15,
-     "air": 716,
-     "lat": 37.5491723,
-     "lon": 127.1700589,
+     "air": 571,
+     "lat": 37.54858748,
+     "lon": 127.1708235,
      "basis": "nearest",
+     "id": "B000012093",
+     "start": [
+      37.553717,
+      127.170557
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 2,
       "footbridge": 0,
       "underpass": 0,
-      "m": 1333,
-      "min": 18,
-      "date": "2026-12-20"
+      "m": 918,
+      "min": 12,
+      "date": "2026-12-21"
      }
     }
    },
@@ -2077,17 +2187,22 @@
       "name": "강명중학교",
       "lat": 37.5554045,
       "lon": 127.1750136,
-      "air": 647,
+      "air": 291,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5548723,
+       127.1717851
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 990,
-       "min": 13,
-       "date": "2026-12-20"
+       "m": 461,
+       "min": 6,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -2095,17 +2210,22 @@
       "name": "강명중학교",
       "lat": 37.5554045,
       "lon": 127.1750136,
-      "air": 647,
+      "air": 291,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5548723,
+       127.1717851
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 990,
-       "min": 13,
-       "date": "2026-12-20"
+       "m": 461,
+       "min": 6,
+       "date": "2026-12-21"
       }
      }
     },
@@ -2115,17 +2235,22 @@
       "name": "강동고등학교",
       "lat": 37.54991665,
       "lon": 127.1606683,
-      "air": 862,
+      "air": 613,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5549483,
+       127.1635052
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 2,
+       "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1225,
-       "min": 16,
-       "date": "2026-12-20"
+       "m": 1279,
+       "min": 17,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -2133,17 +2258,22 @@
       "name": "상일여자고등학교",
       "lat": 37.54858748,
       "lon": 127.1708235,
-      "air": 800,
+      "air": 571,
       "gender": "여",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.553717,
+       127.170557
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1135,
-       "min": 15,
-       "date": "2026-12-20"
+       "m": 918,
+       "min": 12,
+       "date": "2026-12-21"
       }
      }
     }
@@ -2155,16 +2285,21 @@
       "name": "배재고등학교",
       "lat": 37.55505939,
       "lon": 127.1502473,
-      "air": 1536,
+      "air": 1151,
       "gender": "남",
       "type": "자사고",
+      "start": [
+       37.5551587,
+       127.1633065
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 4,
+       "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1733,
-       "min": 23,
-       "date": "2026-12-20"
+       "m": 1425,
+       "min": 19,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -2174,7 +2309,12 @@
       "lon": 127.042324,
       "air": 11073,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.55533,
+       127.16767
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -2183,17 +2323,22 @@
       "name": "한영외국어고등학교",
       "lat": 37.54914056,
       "lon": 127.1577731,
-      "air": 1111,
+      "air": 820,
       "gender": "공학",
       "type": "특목고",
       "sub": "외고",
+      "start": [
+       37.5549483,
+       127.1635052
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 2,
+       "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 2109,
+       "m": 2163,
        "min": 27,
-       "date": "2026-12-20"
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -2201,17 +2346,22 @@
       "name": "한영외국어고등학교",
       "lat": 37.54914056,
       "lon": 127.1577731,
-      "air": 1111,
+      "air": 820,
       "gender": "공학",
       "type": "특목고",
       "sub": "외고",
+      "start": [
+       37.5549483,
+       127.1635052
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 2,
+       "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 2109,
+       "m": 2163,
        "min": 27,
-       "date": "2026-12-20"
+       "date": "2026-12-21"
       }
      }
     }
@@ -2226,21 +2376,27 @@
      "name": "서울묘곡초등학교",
      "walk": 590,
      "min": 9,
-     "air": 450,
-     "lat": 37.5583408,
-     "lon": 127.1533364,
+     "air": 146,
+     "lat": 37.55871279,
+     "lon": 127.1530934,
      "crossings": {
       "n": 0,
       "signals": 0
      },
      "basis": "nearest",
+     "id": "B000002163",
+     "start": [
+      37.5585943,
+      127.1514484
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 745,
-      "min": 10,
-      "date": "2026-12-20"
+      "m": 138,
+      "min": 2,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -2248,7 +2404,7 @@
      "name": "명일중학교",
      "lat": 37.55759545,
      "lon": 127.1472905,
-     "air": 216,
+     "air": 25,
      "date": "2026-10-01",
      "walk": 554,
      "min": 8,
@@ -2258,35 +2414,46 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5577669,
+      127.1474782
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 2,
+      "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 346,
-      "min": 5,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 95,
+      "min": 2,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "배재고등학교",
      "walk": 648,
      "min": 10,
-     "air": 424,
-     "lat": 37.5561611,
-     "lon": 127.1510738,
+     "air": 216,
+     "lat": 37.55505939,
+     "lon": 127.1502473,
      "basis": "nearest",
+     "gender": "남",
+     "type": "자사고",
+     "id": "B000013490",
+     "start": [
+      37.556889,
+      127.1510841
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 2,
+      "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 866,
-      "min": 12,
-      "date": "2026-12-20"
-     },
-     "gender": "남",
-     "type": "자사고"
+      "m": 468,
+      "min": 6,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -2832,17 +2999,22 @@
       "name": "명일중학교",
       "lat": 37.55759545,
       "lon": 127.1472905,
-      "air": 216,
+      "air": 25,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5577669,
+       127.1474782
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 2,
+       "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 346,
-       "min": 5,
-       "date": "2026-12-20"
+       "m": 95,
+       "min": 2,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -2850,17 +3022,22 @@
       "name": "명일중학교",
       "lat": 37.55759545,
       "lon": 127.1472905,
-      "air": 216,
+      "air": 25,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5577669,
+       127.1474782
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 2,
+       "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 346,
-       "min": 5,
-       "date": "2026-12-20"
+       "m": 95,
+       "min": 2,
+       "date": "2026-12-21"
       }
      }
     },
@@ -2870,17 +3047,22 @@
       "name": "광문고등학교",
       "lat": 37.56046181,
       "lon": 127.1585463,
-      "air": 904,
+      "air": 643,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5598742,
+       127.1512898
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 997,
-       "min": 13,
-       "date": "2026-12-20"
+       "m": 822,
+       "min": 11,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -2888,17 +3070,22 @@
       "name": "광문고등학교",
       "lat": 37.56046181,
       "lon": 127.1585463,
-      "air": 904,
+      "air": 643,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5598742,
+       127.1512898
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 997,
-       "min": 13,
-       "date": "2026-12-20"
+       "m": 822,
+       "min": 11,
+       "date": "2026-12-21"
       }
      }
     }
@@ -2910,16 +3097,21 @@
       "name": "배재고등학교",
       "lat": 37.55505939,
       "lon": 127.1502473,
-      "air": 502,
+      "air": 216,
       "gender": "남",
       "type": "자사고",
+      "start": [
+       37.556889,
+       127.1510841
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 2,
+       "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 656,
-       "min": 9,
-       "date": "2026-12-20"
+       "m": 468,
+       "min": 6,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -2929,7 +3121,12 @@
       "lon": 127.042324,
       "air": 9354,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.55933,
+       127.14839
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -2938,17 +3135,22 @@
       "name": "한영외국어고등학교",
       "lat": 37.54914056,
       "lon": 127.1577731,
-      "air": 1403,
+      "air": 1044,
       "gender": "공학",
       "type": "특목고",
       "sub": "외고",
+      "start": [
+       37.556889,
+       127.1510841
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 5,
+       "crosswalk": 6,
        "footbridge": 0,
        "underpass": 0,
-       "m": 2294,
-       "min": 30,
-       "date": "2026-12-20"
+       "m": 1872,
+       "min": 26,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -2956,17 +3158,22 @@
       "name": "한영외국어고등학교",
       "lat": 37.54914056,
       "lon": 127.1577731,
-      "air": 1403,
+      "air": 1044,
       "gender": "공학",
       "type": "특목고",
       "sub": "외고",
+      "start": [
+       37.556889,
+       127.1510841
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 5,
+       "crosswalk": 6,
        "footbridge": 0,
        "underpass": 0,
-       "m": 2294,
-       "min": 30,
-       "date": "2026-12-20"
+       "m": 1872,
+       "min": 26,
+       "date": "2026-12-21"
       }
      }
     }
@@ -2982,7 +3189,7 @@
      "name": "서울명원초등학교",
      "lat": 37.55128785,
      "lon": 127.1505002,
-     "air": 298,
+     "air": 147,
      "date": "2026-10-01",
      "walk": 634,
      "min": 9,
@@ -2992,13 +3199,18 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "start": [
+      37.5525055,
+      127.1511506
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 0,
       "footbridge": 0,
       "underpass": 0,
-      "m": 501,
-      "min": 7,
-      "date": "2026-12-20"
+      "m": 581,
+      "min": 8,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -3006,7 +3218,7 @@
      "name": "배재중학교",
      "lat": 37.55505939,
      "lon": 127.1502473,
-     "air": 222,
+     "air": 77,
      "date": "2026-10-01",
      "walk": 291,
      "min": 4,
@@ -3016,35 +3228,46 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "남",
+     "type": "일반중",
+     "start": [
+      37.5545328,
+      127.1508117
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 298,
-      "min": 4,
-      "date": "2026-12-20"
-     },
-     "gender": "남",
-     "type": "일반중"
+      "m": 75,
+      "min": 1,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "배재고등학교",
      "walk": 618,
      "min": 9,
-     "air": 290,
-     "lat": 37.5561611,
-     "lon": 127.1510738,
+     "air": 77,
+     "lat": 37.55505939,
+     "lon": 127.1502473,
      "basis": "nearest",
+     "gender": "남",
+     "type": "자사고",
+     "id": "B000013490",
+     "start": [
+      37.5545328,
+      127.1508117
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 406,
-      "min": 6,
-      "date": "2026-12-20"
-     },
-     "gender": "남",
-     "type": "자사고"
+      "m": 75,
+      "min": 1,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -3573,17 +3796,22 @@
       "name": "배재중학교",
       "lat": 37.55505939,
       "lon": 127.1502473,
-      "air": 222,
+      "air": 77,
       "gender": "남",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5545328,
+       127.1508117
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 298,
-       "min": 4,
-       "date": "2026-12-20"
+       "m": 75,
+       "min": 1,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -3591,17 +3819,22 @@
       "name": "명일중학교",
       "lat": 37.55759545,
       "lon": 127.1472905,
-      "air": 606,
+      "air": 461,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5545328,
+       127.1508117
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 846,
-       "min": 12,
-       "date": "2026-12-20"
+       "m": 622,
+       "min": 9,
+       "date": "2026-12-21"
       }
      }
     },
@@ -3611,17 +3844,22 @@
       "name": "한영고등학교",
       "lat": 37.54913153,
       "lon": 127.1577731,
-      "air": 713,
+      "air": 581,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5524829,
+       127.1527208
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1402,
-       "min": 19,
-       "date": "2026-12-20"
+       "m": 1202,
+       "min": 16,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -3629,17 +3867,22 @@
       "name": "명일여자고등학교",
       "lat": 37.54977633,
       "lon": 127.1495815,
-      "air": 485,
+      "air": 334,
       "gender": "여",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5525055,
+       127.1511506
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 0,
        "footbridge": 0,
        "underpass": 0,
-       "m": 814,
-       "min": 10,
-       "date": "2026-12-20"
+       "m": 969,
+       "min": 12,
+       "date": "2026-12-21"
       }
      }
     }
@@ -3651,16 +3894,21 @@
       "name": "배재고등학교",
       "lat": 37.55505939,
       "lon": 127.1502473,
-      "air": 222,
+      "air": 77,
       "gender": "남",
       "type": "자사고",
+      "start": [
+       37.5545328,
+       127.1508117
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 298,
-       "min": 4,
-       "date": "2026-12-20"
+       "m": 75,
+       "min": 1,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -3670,7 +3918,12 @@
       "lon": 127.042324,
       "air": 9716,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.55367,
+       127.15206
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -3679,17 +3932,22 @@
       "name": "한영외국어고등학교",
       "lat": 37.54914056,
       "lon": 127.1577731,
-      "air": 712,
+      "air": 580,
       "gender": "공학",
       "type": "특목고",
       "sub": "외고",
+      "start": [
+       37.5524829,
+       127.1527208
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1402,
-       "min": 19,
-       "date": "2026-12-20"
+       "m": 1201,
+       "min": 16,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -3697,17 +3955,22 @@
       "name": "한영외국어고등학교",
       "lat": 37.54914056,
       "lon": 127.1577731,
-      "air": 712,
+      "air": 580,
       "gender": "공학",
       "type": "특목고",
       "sub": "외고",
+      "start": [
+       37.5524829,
+       127.1527208
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1402,
-       "min": 19,
-       "date": "2026-12-20"
+       "m": 1201,
+       "min": 16,
+       "date": "2026-12-21"
       }
      }
     }
@@ -3722,29 +3985,28 @@
      "name": "서울둔촌초등학교",
      "walk": 11,
      "min": 1,
-     "air": 130,
-     "lat": 37.5258197,
-     "lon": 127.1372999,
+     "air": 12,
+     "lat": 37.52624852,
+     "lon": 127.1374348,
      "crossings": {
       "n": 0,
       "signals": 0
      },
      "basis": "nearest",
-     "tmap": {
-      "crosswalk": 0,
-      "footbridge": 0,
-      "underpass": 0,
-      "m": 61,
-      "min": 1,
-      "date": "2026-12-20"
-     }
+     "id": "B000002160",
+     "start": [
+      37.5263546,
+      127.1374732
+     ],
+     "start_basis": "edge",
+     "adjacent": true
     },
     "middle": {
      "id": "B000008289",
      "name": "한산중학교",
      "lat": 37.52890274,
      "lon": 127.1403034,
-     "air": 311,
+     "air": 136,
      "date": "2026-10-01",
      "walk": 1019,
      "min": 15,
@@ -3754,35 +4016,39 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5277385,
+      127.1398144
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 950,
-      "min": 12,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 254,
+      "min": 4,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "동북고등학교",
      "walk": 1477,
      "min": 22,
-     "air": 793,
-     "lat": 37.5197074,
-     "lon": 127.1412407,
+     "air": 23,
+     "lat": 37.52024061,
+     "lon": 127.1394507,
      "basis": "nearest",
-     "tmap": {
-      "crosswalk": 1,
-      "footbridge": 0,
-      "underpass": 0,
-      "m": 1417,
-      "min": 18,
-      "date": "2026-12-20"
-     },
      "gender": "남",
-     "type": "일반고"
+     "type": "일반고",
+     "id": "B000012092",
+     "start": [
+      37.520305,
+      127.1391977
+     ],
+     "start_basis": "edge",
+     "adjacent": true
     }
    },
    "academies": {
@@ -4268,17 +4534,22 @@
       "name": "한산중학교",
       "lat": 37.52890274,
       "lon": 127.1403034,
-      "air": 311,
+      "air": 136,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5277385,
+       127.1398144
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 950,
-       "min": 12,
-       "date": "2026-12-20"
+       "m": 254,
+       "min": 4,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -4286,17 +4557,22 @@
       "name": "한산중학교",
       "lat": 37.52890274,
       "lon": 127.1403034,
-      "air": 311,
+      "air": 136,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5277385,
+       127.1398144
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 950,
-       "min": 12,
-       "date": "2026-12-20"
+       "m": 254,
+       "min": 4,
+       "date": "2026-12-21"
       }
      }
     },
@@ -4306,35 +4582,38 @@
       "name": "동북고등학교",
       "lat": 37.52024061,
       "lon": 127.1394507,
-      "air": 701,
+      "air": 23,
       "gender": "남",
       "type": "일반고",
       "basis": "zone_candidate",
-      "tmap": {
-       "crosswalk": 1,
-       "footbridge": 0,
-       "underpass": 0,
-       "m": 1224,
-       "min": 15,
-       "date": "2026-12-20"
-      }
+      "start": [
+       37.520305,
+       127.1391977
+      ],
+      "start_basis": "edge",
+      "adjacent": true
      },
      "daughter": {
       "id": "B000012089",
       "name": "둔촌고등학교",
       "lat": 37.53143258,
       "lon": 127.1438087,
-      "air": 721,
+      "air": 502,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.527227,
+       127.1417236
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1520,
-       "min": 20,
-       "date": "2026-12-20"
+       "m": 536,
+       "min": 8,
+       "date": "2026-12-21"
       }
      }
     }
@@ -4348,7 +4627,12 @@
       "lon": 127.1395178,
       "air": 3218,
       "gender": "남",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.5265,
+       127.1385
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013452",
@@ -4357,7 +4641,12 @@
       "lon": 127.042324,
       "air": 9349,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.5265,
+       127.1385
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -4369,7 +4658,12 @@
       "air": 3037,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.5265,
+       127.1385
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011807",
@@ -4379,7 +4673,12 @@
       "air": 3037,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.5265,
+       127.1385
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -4393,29 +4692,28 @@
      "name": "서울오륜초등학교",
      "walk": 397,
      "min": 6,
-     "air": 247,
-     "lat": 37.512048,
-     "lon": 127.134514,
+     "air": 38,
+     "lat": 37.51242411,
+     "lon": 127.1345763,
      "crossings": {
       "n": 0,
       "signals": 0
      },
      "basis": "nearest",
-     "tmap": {
-      "crosswalk": 0,
-      "footbridge": 0,
-      "underpass": 0,
-      "m": 295,
-      "min": 4,
-      "date": "2026-12-20"
-     }
+     "id": "B000002144",
+     "start": [
+      37.5127337,
+      127.1344064
+     ],
+     "start_basis": "edge",
+     "adjacent": true
     },
     "middle": {
      "id": "B000008258",
      "name": "오륜중학교",
      "lat": 37.51632395,
      "lon": 127.1389238,
-     "air": 512,
+     "air": 80,
      "date": "2026-10-01",
      "walk": 799,
      "min": 12,
@@ -4426,35 +4724,46 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.516346,
+      127.1380208
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 0,
       "footbridge": 0,
       "underpass": 0,
-      "m": 774,
-      "min": 10,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 250,
+      "min": 3,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "창덕여자고등학교",
      "walk": 776,
      "min": 12,
-     "air": 549,
-     "lat": 37.5159408,
-     "lon": 127.1396057,
+     "air": 199,
+     "lat": 37.51624351,
+     "lon": 127.1402736,
      "basis": "nearest",
+     "gender": "여",
+     "type": "일반고",
+     "id": "B000012075",
+     "start": [
+      37.5162985,
+      127.138019
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 0,
       "footbridge": 0,
       "underpass": 0,
-      "m": 918,
-      "min": 12,
-      "date": "2026-12-20"
-     },
-     "gender": "여",
-     "type": "일반고"
+      "m": 486,
+      "min": 7,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -5002,17 +5311,22 @@
       "name": "오륜중학교",
       "lat": 37.51632395,
       "lon": 127.1389238,
-      "air": 512,
+      "air": 80,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.516346,
+       127.1380208
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 0,
        "footbridge": 0,
        "underpass": 0,
-       "m": 774,
-       "min": 10,
-       "date": "2026-12-20"
+       "m": 250,
+       "min": 3,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -5020,17 +5334,22 @@
       "name": "오륜중학교",
       "lat": 37.51632395,
       "lon": 127.1389238,
-      "air": 512,
+      "air": 80,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.516346,
+       127.1380208
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 0,
        "footbridge": 0,
        "underpass": 0,
-       "m": 774,
-       "min": 10,
-       "date": "2026-12-20"
+       "m": 250,
+       "min": 3,
+       "date": "2026-12-21"
       }
      }
     },
@@ -5040,17 +5359,22 @@
       "name": "보성고등학교",
       "lat": 37.52008989,
       "lon": 127.1357293,
-      "air": 678,
+      "air": 96,
       "gender": "남",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5196233,
+       127.1366474
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 0,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1167,
-       "min": 14,
-       "date": "2026-12-20"
+       "m": 118,
+       "min": 1,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -5058,17 +5382,22 @@
       "name": "창덕여자고등학교",
       "lat": 37.51624351,
       "lon": 127.1402736,
-      "air": 617,
+      "air": 199,
       "gender": "여",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5162985,
+       127.138019
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 0,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1015,
-       "min": 14,
-       "date": "2026-12-20"
+       "m": 486,
+       "min": 7,
+       "date": "2026-12-21"
       }
      }
     }
@@ -5080,16 +5409,21 @@
       "name": "보인고등학교",
       "lat": 37.4975692,
       "lon": 127.1395178,
-      "air": 1916,
+      "air": 1457,
       "gender": "남",
       "type": "자사고",
+      "start": [
+       37.50988,
+       127.1338625
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 6,
        "footbridge": 0,
        "underpass": 0,
-       "m": 2562,
-       "min": 35,
-       "date": "2026-12-20"
+       "m": 2029,
+       "min": 28,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -5099,7 +5433,12 @@
       "lon": 127.042324,
       "air": 9654,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.51419,
+       127.13378
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -5111,7 +5450,12 @@
       "air": 4425,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.51419,
+       127.13378
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011807",
@@ -5121,7 +5465,12 @@
       "air": 4425,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.51419,
+       127.13378
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -5135,21 +5484,27 @@
      "name": "서울잠실초등학교",
      "walk": 500,
      "min": 7,
-     "air": 151,
-     "lat": 37.5200767,
-     "lon": 127.1112822,
+     "air": 47,
+     "lat": 37.52010753,
+     "lon": 127.1113114,
      "crossings": {
       "n": 2,
       "signals": 0
      },
      "basis": "nearest",
+     "id": "B000002135",
+     "start": [
+      37.520524,
+      127.1112192
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 0,
       "footbridge": 0,
       "underpass": 0,
-      "m": 410,
-      "min": 5,
-      "date": "2026-12-20"
+      "m": 191,
+      "min": 2,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -5157,7 +5512,7 @@
      "name": "방이중학교",
      "lat": 37.51501058,
      "lon": 127.1132445,
-     "air": 720,
+     "air": 602,
      "date": "2026-10-01",
      "walk": 1197,
      "min": 18,
@@ -5168,35 +5523,46 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5204171,
+      127.1128431
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 4,
+      "crosswalk": 6,
       "footbridge": 0,
       "underpass": 0,
-      "m": 1242,
-      "min": 17,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 881,
+      "min": 14,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "잠실고등학교",
      "walk": 449,
      "min": 7,
-     "air": 366,
-     "lat": 37.5223545,
-     "lon": 127.1062102,
+     "air": 81,
+     "lat": 37.52293043,
+     "lon": 127.106515,
      "basis": "nearest",
+     "gender": "남",
+     "type": "일반고",
+     "id": "B000012074",
+     "start": [
+      37.5229216,
+      127.1074305
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 514,
-      "min": 7,
-      "date": "2026-12-20"
-     },
-     "gender": "남",
-     "type": "일반고"
+      "m": 87,
+      "min": 2,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -5712,17 +6078,22 @@
       "name": "방이중학교",
       "lat": 37.51501058,
       "lon": 127.1132445,
-      "air": 720,
+      "air": 602,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5204171,
+       127.1128431
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 4,
+       "crosswalk": 6,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1242,
-       "min": 17,
-       "date": "2026-12-20"
+       "m": 881,
+       "min": 14,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -5730,17 +6101,22 @@
       "name": "방이중학교",
       "lat": 37.51501058,
       "lon": 127.1132445,
-      "air": 720,
+      "air": 602,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5204171,
+       127.1128431
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 4,
+       "crosswalk": 6,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1242,
-       "min": 17,
-       "date": "2026-12-20"
+       "m": 881,
+       "min": 14,
+       "date": "2026-12-21"
       }
      }
     },
@@ -5750,17 +6126,22 @@
       "name": "잠실고등학교",
       "lat": 37.52293043,
       "lon": 127.106515,
-      "air": 376,
+      "air": 81,
       "gender": "남",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5229216,
+       127.1074305
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 2,
+       "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 523,
-       "min": 8,
-       "date": "2026-12-20"
+       "m": 87,
+       "min": 2,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -5768,17 +6149,22 @@
       "name": "영파여자고등학교",
       "lat": 37.53273562,
       "lon": 127.1197395,
-      "air": 1570,
+      "air": 1170,
       "gender": "여",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5229727,
+       127.1147797
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 6,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1895,
-       "min": 27,
-       "date": "2026-12-20"
+       "m": 1416,
+       "min": 20,
+       "date": "2026-12-21"
       }
      }
     }
@@ -5792,7 +6178,12 @@
       "lon": 127.1395178,
       "air": 3681,
       "gender": "남",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.52094,
+       127.10996
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013452",
@@ -5801,7 +6192,12 @@
       "lon": 127.042324,
       "air": 7505,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.52094,
+       127.10996
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -5813,7 +6209,12 @@
       "air": 4962,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.52094,
+       127.10996
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011793",
@@ -5823,7 +6224,12 @@
       "air": 4962,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.52094,
+       127.10996
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -5838,7 +6244,7 @@
      "name": "서울잠일초등학교",
      "lat": 37.51474166,
      "lon": 127.0816362,
-     "air": 232,
+     "air": 41,
      "date": "2026-10-01",
      "walk": 538,
      "min": 8,
@@ -5849,21 +6255,19 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
-     "tmap": {
-      "crosswalk": 0,
-      "footbridge": 0,
-      "underpass": 0,
-      "m": 354,
-      "min": 5,
-      "date": "2026-12-20"
-     }
+     "start": [
+      37.5150859,
+      127.0817945
+     ],
+     "start_basis": "edge",
+     "adjacent": true
     },
     "middle": {
      "id": "B000008261",
      "name": "신천중학교",
      "lat": 37.51625001,
      "lon": 127.0792834,
-     "air": 332,
+     "air": 10,
      "date": "2026-10-01",
      "walk": 543,
      "min": 8,
@@ -5874,25 +6278,23 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
-     "tmap": {
-      "crosswalk": 0,
-      "footbridge": 0,
-      "underpass": 0,
-      "m": 465,
-      "min": 6,
-      "date": "2026-12-20"
-     },
      "gender": "공학",
-     "type": "일반중"
+     "type": "일반중",
+     "start": [
+      37.5162282,
+      127.0793927
+     ],
+     "start_basis": "edge",
+     "adjacent": true
     },
     "high": {
      "name": "잠일고등학교",
      "walk": 624,
      "min": 9,
-     "air": 272,
-     "lat": 37.5144002,
-     "lon": 127.0825057,
-     "id": "nearby-high-els",
+     "air": 36,
+     "lat": 37.514521,
+     "lon": 127.0825552,
+     "id": "B000012073",
      "crossings": {
       "n": 0,
       "signals": 0,
@@ -5900,16 +6302,21 @@
      },
      "route_date": "2026-12-19",
      "basis": "nearest",
+     "gender": "공학",
+     "type": "일반고",
+     "start": [
+      37.5148218,
+      127.0826939
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 0,
       "footbridge": 0,
       "underpass": 0,
-      "m": 373,
-      "min": 5,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반고"
+      "m": 89,
+      "min": 1,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -6408,36 +6815,32 @@
       "name": "신천중학교",
       "lat": 37.51625001,
       "lon": 127.0792834,
-      "air": 332,
+      "air": 10,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
-      "tmap": {
-       "crosswalk": 0,
-       "footbridge": 0,
-       "underpass": 0,
-       "m": 465,
-       "min": 6,
-       "date": "2026-12-20"
-      }
+      "start": [
+       37.5162282,
+       127.0793927
+      ],
+      "start_basis": "edge",
+      "adjacent": true
      },
      "daughter": {
       "id": "B000008261",
       "name": "신천중학교",
       "lat": 37.51625001,
       "lon": 127.0792834,
-      "air": 332,
+      "air": 10,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
-      "tmap": {
-       "crosswalk": 0,
-       "footbridge": 0,
-       "underpass": 0,
-       "m": 465,
-       "min": 6,
-       "date": "2026-12-20"
-      }
+      "start": [
+       37.5162282,
+       127.0793927
+      ],
+      "start_basis": "edge",
+      "adjacent": true
      }
     },
     "high": {
@@ -6446,17 +6849,22 @@
       "name": "잠일고등학교",
       "lat": 37.514521,
       "lon": 127.0825552,
-      "air": 283,
+      "air": 36,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5148218,
+       127.0826939
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 0,
        "footbridge": 0,
        "underpass": 0,
-       "m": 373,
-       "min": 5,
-       "date": "2026-12-20"
+       "m": 89,
+       "min": 1,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -6464,17 +6872,22 @@
       "name": "잠일고등학교",
       "lat": 37.514521,
       "lon": 127.0825552,
-      "air": 283,
+      "air": 36,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5148218,
+       127.0826939
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 0,
        "footbridge": 0,
        "underpass": 0,
-       "m": 373,
-       "min": 5,
-       "date": "2026-12-20"
+       "m": 89,
+       "min": 1,
+       "date": "2026-12-21"
       }
      }
     }
@@ -6496,7 +6909,12 @@
        "m": 2433,
        "min": 34,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.5132837,
+       127.0797575
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013488",
@@ -6505,7 +6923,12 @@
       "lon": 127.0223773,
       "air": 5239,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.5132837,
+       127.0797575
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -6517,7 +6940,12 @@
       "air": 5538,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.5132837,
+       127.0797575
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011793",
@@ -6527,7 +6955,12 @@
       "air": 5538,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.5132837,
+       127.0797575
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -6542,7 +6975,7 @@
      "name": "서울잠신초등학교",
      "lat": 37.51411407,
      "lon": 127.0879435,
-     "air": 239,
+     "air": 42,
      "date": "2026-10-01",
      "walk": 321,
      "min": 5,
@@ -6553,21 +6986,19 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
-     "tmap": {
-      "crosswalk": 0,
-      "footbridge": 0,
-      "underpass": 0,
-      "m": 334,
-      "min": 5,
-      "date": "2026-12-20"
-     }
+     "start": [
+      37.5138023,
+      127.0876685
+     ],
+     "start_basis": "edge",
+     "adjacent": true
     },
     "middle": {
      "id": "B000008262",
      "name": "잠신중학교",
      "lat": 37.51613937,
      "lon": 127.087802,
-     "air": 404,
+     "air": 31,
      "date": "2026-10-01",
      "walk": 664,
      "min": 10,
@@ -6578,25 +7009,30 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5164114,
+      127.0877575
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 0,
       "footbridge": 0,
       "underpass": 0,
-      "m": 546,
+      "m": 534,
       "min": 8,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "잠신고등학교",
      "walk": 395,
      "min": 6,
-     "air": 246,
-     "lat": 37.5150475,
-     "lon": 127.0890015,
-     "id": "nearby-high-ricenz",
+     "air": 30,
+     "lat": 37.51470129,
+     "lon": 127.088283,
+     "id": "B000012080",
      "crossings": {
       "n": 0,
       "signals": 0,
@@ -6604,16 +7040,21 @@
      },
      "route_date": "2026-12-19",
      "basis": "nearest",
+     "gender": "공학",
+     "type": "일반고",
+     "start": [
+      37.5148566,
+      127.0879987
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 0,
       "footbridge": 0,
       "underpass": 0,
-      "m": 270,
-      "min": 4,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반고"
+      "m": 56,
+      "min": 1,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -7112,17 +7553,22 @@
       "name": "잠신중학교",
       "lat": 37.51613937,
       "lon": 127.087802,
-      "air": 404,
+      "air": 31,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5164114,
+       127.0877575
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 0,
        "footbridge": 0,
        "underpass": 0,
-       "m": 546,
+       "m": 534,
        "min": 8,
-       "date": "2026-12-20"
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -7130,17 +7576,22 @@
       "name": "잠신중학교",
       "lat": 37.51613937,
       "lon": 127.087802,
-      "air": 404,
+      "air": 31,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5164114,
+       127.0877575
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 0,
        "footbridge": 0,
        "underpass": 0,
-       "m": 546,
+       "m": 534,
        "min": 8,
-       "date": "2026-12-20"
+       "date": "2026-12-21"
       }
      }
     },
@@ -7150,17 +7601,22 @@
       "name": "잠신고등학교",
       "lat": 37.51470129,
       "lon": 127.088283,
-      "air": 253,
+      "air": 30,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5148566,
+       127.0879987
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 0,
        "footbridge": 0,
        "underpass": 0,
-       "m": 282,
-       "min": 4,
-       "date": "2026-12-20"
+       "m": 56,
+       "min": 1,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -7168,17 +7624,22 @@
       "name": "잠신고등학교",
       "lat": 37.51470129,
       "lon": 127.088283,
-      "air": 253,
+      "air": 30,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5148566,
+       127.0879987
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 0,
        "footbridge": 0,
        "underpass": 0,
-       "m": 282,
-       "min": 4,
-       "date": "2026-12-20"
+       "m": 56,
+       "min": 1,
+       "date": "2026-12-21"
       }
      }
     }
@@ -7200,7 +7661,12 @@
        "m": 3736,
        "min": 51,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.513107,
+       127.0903352
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013488",
@@ -7209,7 +7675,12 @@
       "lon": 127.0223773,
       "air": 6149,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.513107,
+       127.0903352
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -7221,7 +7692,12 @@
       "air": 5492,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.513107,
+       127.0903352
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011793",
@@ -7231,7 +7707,12 @@
       "air": 5492,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.513107,
+       127.0903352
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -7246,7 +7727,7 @@
      "name": "서울버들초등학교",
      "lat": 37.51028143,
      "lon": 127.0889992,
-     "air": 236,
+     "air": 12,
      "date": "2026-10-01",
      "walk": 253,
      "min": 4,
@@ -7257,21 +7738,19 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
-     "tmap": {
-      "crosswalk": 0,
-      "footbridge": 0,
-      "underpass": 0,
-      "m": 268,
-      "min": 4,
-      "date": "2026-12-20"
-     }
+     "start": [
+      37.5103431,
+      127.0888919
+     ],
+     "start_basis": "edge",
+     "adjacent": true
     },
     "middle": {
      "id": "B000008262",
      "name": "잠신중학교",
      "lat": 37.51613937,
      "lon": 127.087802,
-     "air": 691,
+     "air": 538,
      "date": "2026-10-01",
      "walk": 1411,
      "min": 21,
@@ -7282,25 +7761,30 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5113027,
+      127.087697
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 3,
+      "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 1237,
-      "min": 18,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 790,
+      "min": 12,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "영동일고등학교",
      "walk": 174,
      "min": 3,
-     "air": 187,
-     "lat": 37.5098196,
-     "lon": 127.0898217,
-     "id": "nearby-high-trizium",
+     "air": 55,
+     "lat": 37.51003447,
+     "lon": 127.089867,
+     "id": "B000012087",
      "crossings": {
       "n": 0,
       "signals": 0,
@@ -7308,16 +7792,21 @@
      },
      "route_date": "2026-12-19",
      "basis": "nearest",
+     "gender": "공학",
+     "type": "일반고",
+     "start": [
+      37.5104453,
+      127.0902205
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 0,
       "footbridge": 0,
       "underpass": 0,
-      "m": 201,
-      "min": 3,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반고"
+      "m": 104,
+      "min": 1,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -7816,17 +8305,22 @@
       "name": "잠신중학교",
       "lat": 37.51613937,
       "lon": 127.087802,
-      "air": 691,
+      "air": 538,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5113027,
+       127.087697
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 3,
+       "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1237,
-       "min": 18,
-       "date": "2026-12-20"
+       "m": 790,
+       "min": 12,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -7834,17 +8328,22 @@
       "name": "잠신중학교",
       "lat": 37.51613937,
       "lon": 127.087802,
-      "air": 691,
+      "air": 538,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5113027,
+       127.087697
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 3,
+       "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1237,
-       "min": 18,
-       "date": "2026-12-20"
+       "m": 790,
+       "min": 12,
+       "date": "2026-12-21"
       }
      }
     },
@@ -7854,17 +8353,22 @@
       "name": "영동일고등학교",
       "lat": 37.51003447,
       "lon": 127.089867,
-      "air": 172,
+      "air": 55,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5104453,
+       127.0902205
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 0,
        "footbridge": 0,
        "underpass": 0,
-       "m": 201,
-       "min": 3,
-       "date": "2026-12-20"
+       "m": 104,
+       "min": 1,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -7872,17 +8376,22 @@
       "name": "영동일고등학교",
       "lat": 37.51003447,
       "lon": 127.089867,
-      "air": 172,
+      "air": 55,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5104453,
+       127.0902205
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 0,
        "footbridge": 0,
        "underpass": 0,
-       "m": 201,
-       "min": 3,
-       "date": "2026-12-20"
+       "m": 104,
+       "min": 1,
+       "date": "2026-12-21"
       }
      }
     }
@@ -7904,7 +8413,12 @@
        "m": 3449,
        "min": 46,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.5107136,
+       127.0916137
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013488",
@@ -7913,7 +8427,12 @@
       "lon": 127.0223773,
       "air": 6323,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.5107136,
+       127.0916137
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -7925,7 +8444,12 @@
       "air": 5761,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.5107136,
+       127.0916137
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011793",
@@ -7935,7 +8459,12 @@
       "air": 5761,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.5107136,
+       127.0916137
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -7949,21 +8478,27 @@
      "name": "서울잠실초등학교",
      "walk": 295,
      "min": 4,
-     "air": 206,
-     "lat": 37.5200767,
-     "lon": 127.1112822,
+     "air": 57,
+     "lat": 37.52010753,
+     "lon": 127.1113114,
      "crossings": {
       "n": 1,
       "signals": 0
      },
      "basis": "nearest",
+     "id": "B000002135",
+     "start": [
+      37.5196003,
+      127.111434
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 331,
-      "min": 5,
-      "date": "2026-12-20"
+      "m": 116,
+      "min": 2,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -7971,7 +8506,7 @@
      "name": "방이중학교",
      "lat": 37.51501058,
      "lon": 127.1132445,
-     "air": 405,
+     "air": 301,
      "date": "2026-10-01",
      "walk": 583,
      "min": 9,
@@ -7982,35 +8517,46 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5175008,
+      127.1119183
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 4,
       "footbridge": 0,
       "underpass": 0,
-      "m": 573,
-      "min": 9,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 496,
+      "min": 8,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "잠실고등학교",
      "walk": 723,
      "min": 11,
-     "air": 630,
-     "lat": 37.5223545,
-     "lon": 127.1062102,
+     "air": 493,
+     "lat": 37.52293043,
+     "lon": 127.106515,
      "basis": "nearest",
+     "gender": "남",
+     "type": "일반고",
+     "id": "B000012074",
+     "start": [
+      37.5193482,
+      127.1097993
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 2,
+      "crosswalk": 3,
       "footbridge": 0,
       "underpass": 0,
-      "m": 905,
-      "min": 12,
-      "date": "2026-12-20"
-     },
-     "gender": "남",
-     "type": "일반고"
+      "m": 634,
+      "min": 9,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -8526,17 +9072,22 @@
       "name": "방이중학교",
       "lat": 37.51501058,
       "lon": 127.1132445,
-      "air": 405,
+      "air": 301,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5175008,
+       127.1119183
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 4,
        "footbridge": 0,
        "underpass": 0,
-       "m": 573,
-       "min": 9,
-       "date": "2026-12-20"
+       "m": 496,
+       "min": 8,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -8544,17 +9095,22 @@
       "name": "방이중학교",
       "lat": 37.51501058,
       "lon": 127.1132445,
-      "air": 405,
+      "air": 301,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5175008,
+       127.1119183
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 4,
        "footbridge": 0,
        "underpass": 0,
-       "m": 573,
-       "min": 9,
-       "date": "2026-12-20"
+       "m": 496,
+       "min": 8,
+       "date": "2026-12-21"
       }
      }
     },
@@ -8564,17 +9120,22 @@
       "name": "잠실고등학교",
       "lat": 37.52293043,
       "lon": 127.106515,
-      "air": 661,
+      "air": 493,
       "gender": "남",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5193482,
+       127.1097993
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 914,
-       "min": 13,
-       "date": "2026-12-20"
+       "m": 634,
+       "min": 9,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -8582,17 +9143,22 @@
       "name": "방산고등학교",
       "lat": 37.50831315,
       "lon": 127.1204696,
-      "air": 1378,
+      "air": 1268,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5175367,
+       127.112024
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 6,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1899,
-       "min": 26,
-       "date": "2026-12-20"
+       "m": 1811,
+       "min": 24,
+       "date": "2026-12-21"
       }
      }
     }
@@ -8606,7 +9172,12 @@
       "lon": 127.1395178,
       "air": 3400,
       "gender": "남",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.51823,
+       127.1111
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013452",
@@ -8615,7 +9186,12 @@
       "lon": 127.042324,
       "air": 7770,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.51823,
+       127.1111
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -8627,7 +9203,12 @@
       "air": 5279,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.51823,
+       127.1111
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011793",
@@ -8637,7 +9218,12 @@
       "air": 5279,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.51823,
+       127.1111
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -8652,7 +9238,7 @@
      "name": "미사중앙초등학교",
      "lat": 37.5592925,
      "lon": 127.1988697,
-     "air": 717,
+     "air": 600,
      "date": "2026-10-01",
      "walk": 1027,
      "min": 15,
@@ -8663,13 +9249,18 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "start": [
+      37.5638162,
+      127.1951607
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 1,
-      "footbridge": 0,
+      "crosswalk": 0,
+      "footbridge": 1,
       "underpass": 0,
-      "m": 1283,
-      "min": 16,
-      "date": "2026-12-20"
+      "m": 576,
+      "min": 8,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -8677,7 +9268,7 @@
      "name": "미사중학교",
      "lat": 37.55852287,
      "lon": 127.1996957,
-     "air": 829,
+     "air": 711,
      "date": "2026-10-01",
      "walk": 1147,
      "min": 17,
@@ -8688,35 +9279,46 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5638162,
+      127.1951607
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 1407,
-      "min": 17,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 1092,
+      "min": 14,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "미사고등학교",
      "walk": 1035,
      "min": 15,
-     "air": 676,
-     "lat": 37.5704377,
-     "lon": 127.193444,
+     "air": 581,
+     "lat": 37.57050336,
+     "lon": 127.1933009,
      "basis": "nearest",
+     "gender": "공학",
+     "type": "일반고",
+     "id": "B000023069",
+     "start": [
+      37.565383,
+      127.1946156
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 4,
       "footbridge": 0,
       "underpass": 0,
-      "m": 952,
+      "m": 885,
       "min": 13,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반고"
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -8884,17 +9486,22 @@
       "name": "미사중학교",
       "lat": 37.55852287,
       "lon": 127.1996957,
-      "air": 829,
+      "air": 711,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5638162,
+       127.1951607
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1407,
-       "min": 17,
-       "date": "2026-12-20"
+       "m": 1092,
+       "min": 14,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -8902,17 +9509,22 @@
       "name": "미사중학교",
       "lat": 37.55852287,
       "lon": 127.1996957,
-      "air": 829,
+      "air": 711,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5638162,
+       127.1951607
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1407,
-       "min": 17,
-       "date": "2026-12-20"
+       "m": 1092,
+       "min": 14,
+       "date": "2026-12-21"
       }
      }
     },
@@ -8922,17 +9534,22 @@
       "name": "미사고등학교",
       "lat": 37.57050336,
       "lon": 127.1933009,
-      "air": 684,
+      "air": 581,
       "gender": "공학",
       "type": "일반고",
       "basis": "nearby",
+      "start": [
+       37.565383,
+       127.1946156
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 4,
        "footbridge": 0,
        "underpass": 0,
-       "m": 952,
+       "m": 885,
        "min": 13,
-       "date": "2026-12-20"
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -8940,17 +9557,22 @@
       "name": "미사고등학교",
       "lat": 37.57050336,
       "lon": 127.1933009,
-      "air": 684,
+      "air": 581,
       "gender": "공학",
       "type": "일반고",
       "basis": "nearby",
+      "start": [
+       37.565383,
+       127.1946156
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 4,
        "footbridge": 0,
        "underpass": 0,
-       "m": 952,
+       "m": 885,
        "min": 13,
-       "date": "2026-12-20"
+       "date": "2026-12-21"
       }
      }
     }
@@ -8964,7 +9586,12 @@
       "lon": 127.1502473,
       "air": 3981,
       "gender": "남",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.56437,
+       127.19386
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013452",
@@ -8973,7 +9600,12 @@
       "lon": 127.042324,
       "air": 13359,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.56437,
+       127.19386
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -8985,7 +9617,12 @@
       "air": 3604,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.56437,
+       127.19386
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011807",
@@ -8995,7 +9632,12 @@
       "air": 3604,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.56437,
+       127.19386
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -9010,7 +9652,7 @@
      "name": "미사중앙초등학교",
      "lat": 37.5592925,
      "lon": 127.1988697,
-     "air": 674,
+     "air": 590,
      "date": "2026-10-01",
      "walk": 1026,
      "min": 15,
@@ -9021,13 +9663,18 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "start": [
+      37.564008,
+      127.1957898
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 1165,
-      "min": 15,
-      "date": "2026-12-20"
+      "m": 905,
+      "min": 12,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -9035,7 +9682,7 @@
      "name": "미사중학교",
      "lat": 37.55852287,
      "lon": 127.1996957,
-     "air": 781,
+     "air": 700,
      "date": "2026-10-01",
      "walk": 1146,
      "min": 17,
@@ -9046,35 +9693,46 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5641138,
+      127.196044
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 1289,
-      "min": 16,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 1004,
+      "min": 13,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "미사고등학교",
      "walk": 889,
      "min": 13,
-     "air": 654,
-     "lat": 37.5704377,
-     "lon": 127.193444,
+     "air": 572,
+     "lat": 37.57050336,
+     "lon": 127.1933009,
      "basis": "nearest",
+     "gender": "공학",
+     "type": "일반고",
+     "id": "B000023069",
+     "start": [
+      37.565671,
+      127.1955171
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 4,
       "footbridge": 0,
       "underpass": 0,
-      "m": 834,
+      "m": 800,
       "min": 12,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반고"
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -9242,17 +9900,22 @@
       "name": "미사중학교",
       "lat": 37.55852287,
       "lon": 127.1996957,
-      "air": 781,
+      "air": 700,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5641138,
+       127.196044
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1289,
-       "min": 16,
-       "date": "2026-12-20"
+       "m": 1004,
+       "min": 13,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -9260,17 +9923,22 @@
       "name": "미사중학교",
       "lat": 37.55852287,
       "lon": 127.1996957,
-      "air": 781,
+      "air": 700,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5641138,
+       127.196044
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1289,
-       "min": 16,
-       "date": "2026-12-20"
+       "m": 1004,
+       "min": 13,
+       "date": "2026-12-21"
       }
      }
     },
@@ -9280,17 +9948,22 @@
       "name": "미사고등학교",
       "lat": 37.57050336,
       "lon": 127.1933009,
-      "air": 666,
+      "air": 572,
       "gender": "공학",
       "type": "일반고",
       "basis": "nearby",
+      "start": [
+       37.565671,
+       127.1955171
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 4,
        "footbridge": 0,
        "underpass": 0,
-       "m": 834,
+       "m": 800,
        "min": 12,
-       "date": "2026-12-20"
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -9298,17 +9971,22 @@
       "name": "미사고등학교",
       "lat": 37.57050336,
       "lon": 127.1933009,
-      "air": 666,
+      "air": 572,
       "gender": "공학",
       "type": "일반고",
       "basis": "nearby",
+      "start": [
+       37.565671,
+       127.1955171
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 4,
        "footbridge": 0,
        "underpass": 0,
-       "m": 834,
+       "m": 800,
        "min": 12,
-       "date": "2026-12-20"
+       "date": "2026-12-21"
       }
      }
     }
@@ -9322,7 +10000,12 @@
       "lon": 127.1502473,
       "air": 4190,
       "gender": "남",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.56495,
+       127.19612
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013452",
@@ -9331,7 +10014,12 @@
       "lon": 127.042324,
       "air": 13560,
       "gender": "공학",
-      "type": "자사고"
+      "type": "자사고",
+      "start": [
+       37.56495,
+       127.19612
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -9343,7 +10031,12 @@
       "air": 3810,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.56495,
+       127.19612
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011807",
@@ -9353,7 +10046,12 @@
       "air": 3810,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.56495,
+       127.19612
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -9368,7 +10066,7 @@
      "name": "서울행당초등학교",
      "lat": 37.55701913,
      "lon": 127.0348734,
-     "air": 222,
+     "air": 88,
      "date": "2026-10-01",
      "walk": 315,
      "min": 5,
@@ -9379,13 +10077,18 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "start": [
+      37.5562636,
+      127.0351537
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 0,
       "footbridge": 0,
       "underpass": 0,
-      "m": 343,
-      "min": 4,
-      "date": "2026-12-20"
+      "m": 98,
+      "min": 1,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -9393,7 +10096,7 @@
      "name": "광희중학교",
      "lat": 37.55115453,
      "lon": 127.03398,
-     "air": 454,
+     "air": 396,
      "date": "2026-10-01",
      "walk": 594,
      "min": 9,
@@ -9404,35 +10107,46 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5539344,
+      127.0367898
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 2,
       "footbridge": 0,
       "underpass": 0,
-      "m": 557,
-      "min": 8,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 722,
+      "min": 10,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "무학여자고등학교",
      "walk": 457,
      "min": 7,
-     "air": 343,
-     "lat": 37.5572601,
-     "lon": 127.0326789,
+     "air": 188,
+     "lat": 37.55762633,
+     "lon": 127.0338809,
      "basis": "nearest",
+     "gender": "여",
+     "type": "일반고",
+     "id": "B000011933",
+     "start": [
+      37.5562256,
+      127.0350843
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 4,
+      "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 455,
-      "min": 7,
-      "date": "2026-12-20"
-     },
-     "gender": "여",
-     "type": "일반고"
+      "m": 376,
+      "min": 5,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -9771,17 +10485,22 @@
       "name": "광희중학교",
       "lat": 37.55115453,
       "lon": 127.03398,
-      "air": 454,
+      "air": 396,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5539344,
+       127.0367898
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 557,
-       "min": 8,
-       "date": "2026-12-20"
+       "m": 722,
+       "min": 10,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -9789,17 +10508,22 @@
       "name": "광희중학교",
       "lat": 37.55115453,
       "lon": 127.03398,
-      "air": 454,
+      "air": 396,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5539344,
+       127.0367898
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 557,
-       "min": 8,
-       "date": "2026-12-20"
+       "m": 722,
+       "min": 10,
+       "date": "2026-12-21"
       }
      }
     },
@@ -9809,17 +10533,22 @@
       "name": "성수고등학교",
       "lat": 37.54734181,
       "lon": 127.0382534,
-      "air": 895,
+      "air": 692,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5535602,
+       127.0378286
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 4,
-       "footbridge": 0,
+       "crosswalk": 5,
+       "footbridge": 1,
        "underpass": 0,
-       "m": 1143,
+       "m": 1119,
        "min": 16,
-       "date": "2026-12-20"
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -9827,17 +10556,22 @@
       "name": "무학여자고등학교",
       "lat": 37.55762633,
       "lon": 127.0338809,
-      "air": 315,
+      "air": 188,
       "gender": "여",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5562256,
+       127.0350843
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 429,
-       "min": 6,
-       "date": "2026-12-20"
+       "m": 376,
+       "min": 5,
+       "date": "2026-12-21"
       }
      }
     }
@@ -9849,16 +10583,21 @@
       "name": "한양대학교사범대학부속고등학교",
       "lat": 37.56191884,
       "lon": 127.042324,
-      "air": 975,
+      "air": 820,
       "gender": "공학",
       "type": "자사고",
+      "start": [
+       37.5558335,
+       127.0370781
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 4,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1730,
-       "min": 23,
-       "date": "2026-12-20"
+       "m": 1286,
+       "min": 18,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -9866,16 +10605,21 @@
       "name": "한양대학교사범대학부속고등학교",
       "lat": 37.56191884,
       "lon": 127.042324,
-      "air": 975,
+      "air": 820,
       "gender": "공학",
       "type": "자사고",
+      "start": [
+       37.5558335,
+       127.0370781
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 4,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1730,
-       "min": 23,
-       "date": "2026-12-20"
+       "m": 1286,
+       "min": 18,
+       "date": "2026-12-21"
       }
      }
     },
@@ -9888,7 +10632,12 @@
       "air": 4832,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.55507,
+       127.03542
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011793",
@@ -9898,7 +10647,12 @@
       "air": 4832,
       "gender": "공학",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.55507,
+       127.03542
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -9913,7 +10667,7 @@
      "name": "서울금호초등학교",
      "lat": 37.55196497,
      "lon": 127.0197434,
-     "air": 394,
+     "air": 248,
      "date": "2026-10-01",
      "walk": 544,
      "min": 8,
@@ -9924,13 +10678,18 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "start": [
+      37.5540937,
+      127.0189189
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 2,
+      "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 566,
-      "min": 8,
-      "date": "2026-12-20"
+      "m": 323,
+      "min": 4,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -9938,7 +10697,7 @@
      "name": "무학중학교",
      "lat": 37.55768336,
      "lon": 127.0319746,
-     "air": 1201,
+     "air": 1084,
      "date": "2026-10-01",
      "walk": 1681,
      "min": 25,
@@ -9949,36 +10708,44 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5561252,
+      127.019835
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 4,
+      "crosswalk": 3,
       "footbridge": 0,
       "underpass": 0,
-      "m": 1409,
-      "min": 19,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 1363,
+      "min": 18,
+      "date": "2026-12-21"
+     }
     },
     "high": {
-     "name": "대경정보산업고등학교",
-     "walk": 440,
-     "min": 7,
-     "air": 182,
-     "lat": 37.556394,
-     "lon": 127.017018,
+     "id": "B000022793",
+     "name": "금호고등학교",
+     "lat": 37.5536215,
+     "lon": 127.0234338,
+     "air": 358,
+     "gender": "공학",
+     "type": "일반고",
      "basis": "nearest",
+     "start": [
+      37.5552532,
+      127.0199274
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 0,
+      "crosswalk": 3,
       "footbridge": 0,
       "underpass": 0,
-      "m": 785,
-      "min": 10,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "특성화고",
-     "neis_name": "대경생활과학고등학교"
+      "m": 463,
+      "min": 7,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -10317,17 +11084,22 @@
       "name": "무학중학교",
       "lat": 37.55768336,
       "lon": 127.0319746,
-      "air": 1201,
+      "air": 1084,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5561252,
+       127.019835
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 4,
+       "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1409,
-       "min": 19,
-       "date": "2026-12-20"
+       "m": 1363,
+       "min": 18,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -10335,17 +11107,22 @@
       "name": "무학중학교",
       "lat": 37.55768336,
       "lon": 127.0319746,
-      "air": 1201,
+      "air": 1084,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5561252,
+       127.019835
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 4,
+       "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1409,
-       "min": 19,
-       "date": "2026-12-20"
+       "m": 1363,
+       "min": 18,
+       "date": "2026-12-21"
       }
      }
     },
@@ -10355,17 +11132,22 @@
       "name": "금호고등학교",
       "lat": 37.5536215,
       "lon": 127.0234338,
-      "air": 465,
+      "air": 358,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5552532,
+       127.0199274
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 608,
-       "min": 9,
-       "date": "2026-12-20"
+       "m": 463,
+       "min": 7,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -10373,17 +11155,22 @@
       "name": "금호고등학교",
       "lat": 37.5536215,
       "lon": 127.0234338,
-      "air": 465,
+      "air": 358,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5552532,
+       127.0199274
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 608,
-       "min": 9,
-       "date": "2026-12-20"
+       "m": 463,
+       "min": 7,
+       "date": "2026-12-21"
       }
      }
     }
@@ -10405,7 +11192,12 @@
        "m": 2917,
        "min": 39,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.5554,
+       127.01866
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013452",
@@ -10422,7 +11214,12 @@
        "m": 2917,
        "min": 39,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.5554,
+       127.01866
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -10434,7 +11231,12 @@
       "air": 4397,
       "gender": "공학",
       "type": "특목고",
-      "sub": "과고"
+      "sub": "과고",
+      "start": [
+       37.5554,
+       127.01866
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011789",
@@ -10444,7 +11246,12 @@
       "air": 4397,
       "gender": "공학",
       "type": "특목고",
-      "sub": "과고"
+      "sub": "과고",
+      "start": [
+       37.5554,
+       127.01866
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -10459,7 +11266,7 @@
      "name": "서울금북초등학교",
      "lat": 37.55749549,
      "lon": 127.0235067,
-     "air": 382,
+     "air": 215,
      "date": "2026-10-01",
      "walk": 660,
      "min": 10,
@@ -10470,13 +11277,18 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "start": [
+      37.5555619,
+      127.023543
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 616,
-      "min": 8,
-      "date": "2026-12-20"
+      "m": 417,
+      "min": 6,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -10484,7 +11296,7 @@
      "name": "무학중학교",
      "lat": 37.55768336,
      "lon": 127.0319746,
-     "air": 897,
+     "air": 699,
      "date": "2026-10-01",
      "walk": 1044,
      "min": 16,
@@ -10495,35 +11307,39 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5553537,
+      127.0246144
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 2,
       "footbridge": 0,
       "underpass": 0,
-      "m": 997,
-      "min": 13,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 734,
+      "min": 10,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "금호고등학교",
      "walk": 371,
      "min": 6,
-     "air": 114,
-     "lat": 37.5533774,
-     "lon": 127.0237779,
+     "air": 16,
+     "lat": 37.5536215,
+     "lon": 127.0234338,
      "basis": "nearest",
-     "tmap": {
-      "crosswalk": 0,
-      "footbridge": 0,
-      "underpass": 0,
-      "m": 377,
-      "min": 5,
-      "date": "2026-12-20"
-     },
      "gender": "공학",
-     "type": "일반고"
+     "type": "일반고",
+     "id": "B000022793",
+     "start": [
+      37.5536268,
+      127.0232556
+     ],
+     "start_basis": "edge",
+     "adjacent": true
     }
    },
    "academies": {
@@ -10862,17 +11678,22 @@
       "name": "무학중학교",
       "lat": 37.55768336,
       "lon": 127.0319746,
-      "air": 897,
+      "air": 699,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5553537,
+       127.0246144
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 997,
-       "min": 13,
-       "date": "2026-12-20"
+       "m": 734,
+       "min": 10,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -10880,17 +11701,22 @@
       "name": "무학중학교",
       "lat": 37.55768336,
       "lon": 127.0319746,
-      "air": 897,
+      "air": 699,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5553537,
+       127.0246144
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 997,
-       "min": 13,
-       "date": "2026-12-20"
+       "m": 734,
+       "min": 10,
+       "date": "2026-12-21"
       }
      }
     },
@@ -10900,36 +11726,32 @@
       "name": "금호고등학교",
       "lat": 37.5536215,
       "lon": 127.0234338,
-      "air": 73,
+      "air": 16,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
-      "tmap": {
-       "crosswalk": 0,
-       "footbridge": 0,
-       "underpass": 0,
-       "m": 68,
-       "min": 1,
-       "date": "2026-12-20"
-      }
+      "start": [
+       37.5536268,
+       127.0232556
+      ],
+      "start_basis": "edge",
+      "adjacent": true
      },
      "daughter": {
       "id": "B000022793",
       "name": "금호고등학교",
       "lat": 37.5536215,
       "lon": 127.0234338,
-      "air": 73,
+      "air": 16,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
-      "tmap": {
-       "crosswalk": 0,
-       "footbridge": 0,
-       "underpass": 0,
-       "m": 68,
-       "min": 1,
-       "date": "2026-12-20"
-      }
+      "start": [
+       37.5536268,
+       127.0232556
+      ],
+      "start_basis": "edge",
+      "adjacent": true
      }
     }
    },
@@ -10950,7 +11772,12 @@
        "m": 2506,
        "min": 34,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.5541,
+       127.02286
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013452",
@@ -10967,7 +11794,12 @@
        "m": 2506,
        "min": 34,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.5541,
+       127.02286
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -10979,7 +11811,12 @@
       "air": 4687,
       "gender": "공학",
       "type": "특목고",
-      "sub": "과고"
+      "sub": "과고",
+      "start": [
+       37.5541,
+       127.02286
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011789",
@@ -10989,7 +11826,12 @@
       "air": 4687,
       "gender": "공학",
       "type": "특목고",
-      "sub": "과고"
+      "sub": "과고",
+      "start": [
+       37.5541,
+       127.02286
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -11003,21 +11845,27 @@
      "name": "서울금호초등학교",
      "walk": 553,
      "min": 8,
-     "air": 391,
-     "lat": 37.552581,
-     "lon": 127.020067,
+     "air": 270,
+     "lat": 37.55196497,
+     "lon": 127.0197434,
      "crossings": {
       "n": 0,
       "signals": 0
      },
      "basis": "nearest",
+     "id": "B000002352",
+     "start": [
+      37.5512917,
+      127.0226849
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 2,
+      "crosswalk": 0,
       "footbridge": 0,
       "underpass": 0,
-      "m": 478,
-      "min": 7,
-      "date": "2026-12-20"
+      "m": 444,
+      "min": 6,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -11025,7 +11873,7 @@
      "name": "무학중학교",
      "lat": 37.55768336,
      "lon": 127.0319746,
-     "air": 978,
+     "air": 852,
      "date": "2026-10-01",
      "walk": 1394,
      "min": 21,
@@ -11036,35 +11884,46 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5522936,
+      127.0250992
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 4,
+      "crosswalk": 3,
       "footbridge": 0,
       "underpass": 0,
-      "m": 1338,
-      "min": 18,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 1084,
+      "min": 14,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "금호고등학교",
      "walk": 186,
      "min": 3,
-     "air": 226,
-     "lat": 37.5533774,
-     "lon": 127.0237779,
+     "air": 102,
+     "lat": 37.5536215,
+     "lon": 127.0234338,
      "basis": "nearest",
+     "gender": "공학",
+     "type": "일반고",
+     "id": "B000022793",
+     "start": [
+      37.5527626,
+      127.0238298
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 2,
       "footbridge": 0,
       "underpass": 0,
-      "m": 264,
-      "min": 4,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반고"
+      "m": 462,
+      "min": 6,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -11419,17 +12278,22 @@
       "name": "무학중학교",
       "lat": 37.55768336,
       "lon": 127.0319746,
-      "air": 978,
+      "air": 852,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5522936,
+       127.0250992
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 4,
+       "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1338,
-       "min": 18,
-       "date": "2026-12-20"
+       "m": 1084,
+       "min": 14,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -11437,17 +12301,22 @@
       "name": "무학중학교",
       "lat": 37.55768336,
       "lon": 127.0319746,
-      "air": 978,
+      "air": 852,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5522936,
+       127.0250992
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 4,
+       "crosswalk": 3,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1338,
-       "min": 18,
-       "date": "2026-12-20"
+       "m": 1084,
+       "min": 14,
+       "date": "2026-12-21"
       }
      }
     },
@@ -11457,17 +12326,22 @@
       "name": "금호고등학교",
       "lat": 37.5536215,
       "lon": 127.0234338,
-      "air": 259,
+      "air": 102,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5527626,
+       127.0238298
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 3,
+       "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 662,
-       "min": 10,
-       "date": "2026-12-20"
+       "m": 462,
+       "min": 6,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -11475,17 +12349,22 @@
       "name": "금호고등학교",
       "lat": 37.5536215,
       "lon": 127.0234338,
-      "air": 259,
+      "air": 102,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5527626,
+       127.0238298
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 3,
+       "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 662,
-       "min": 10,
-       "date": "2026-12-20"
+       "m": 462,
+       "min": 6,
+       "date": "2026-12-21"
       }
      }
     }
@@ -11507,7 +12386,12 @@
        "m": 2847,
        "min": 38,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.55138,
+       127.02424
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013452",
@@ -11524,7 +12408,12 @@
        "m": 2847,
        "min": 38,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.55138,
+       127.02424
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -11536,7 +12425,12 @@
       "air": 5012,
       "gender": "공학",
       "type": "특목고",
-      "sub": "과고"
+      "sub": "과고",
+      "start": [
+       37.55138,
+       127.02424
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011789",
@@ -11546,7 +12440,12 @@
       "air": 5012,
       "gender": "공학",
       "type": "특목고",
-      "sub": "과고"
+      "sub": "과고",
+      "start": [
+       37.55138,
+       127.02424
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -11561,7 +12460,7 @@
      "name": "서울옥수초등학교",
      "lat": 37.54552939,
      "lon": 127.0218696,
-     "air": 95,
+     "air": 7,
      "date": "2026-10-01",
      "walk": 118,
      "min": 2,
@@ -11572,21 +12471,19 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
-     "tmap": {
-      "crosswalk": 0,
-      "footbridge": 0,
-      "underpass": 0,
-      "m": 103,
-      "min": 1,
-      "date": "2026-12-20"
-     }
+     "start": [
+      37.5454655,
+      127.0218845
+     ],
+     "start_basis": "edge",
+     "adjacent": true
     },
     "middle": {
      "id": "B000008418",
      "name": "옥정중학교",
      "lat": 37.54167037,
      "lon": 127.0129832,
-     "air": 925,
+     "air": 769,
      "date": "2026-10-01",
      "walk": 1318,
      "min": 20,
@@ -11597,35 +12494,46 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5440873,
+      127.0211547
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 2,
       "footbridge": 0,
       "underpass": 0,
-      "m": 1318,
-      "min": 17,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 1229,
+      "min": 16,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "금호고등학교",
      "walk": 1199,
      "min": 18,
-     "air": 945,
-     "lat": 37.5533774,
-     "lon": 127.0237779,
+     "air": 805,
+     "lat": 37.5536215,
+     "lon": 127.0234338,
      "basis": "nearest",
+     "gender": "공학",
+     "type": "일반고",
+     "id": "B000022793",
+     "start": [
+      37.5463811,
+      127.0232454
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 4,
+      "crosswalk": 2,
       "footbridge": 0,
       "underpass": 0,
-      "m": 1225,
-      "min": 17,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반고"
+      "m": 1495,
+      "min": 19,
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -11964,17 +12872,22 @@
       "name": "옥정중학교",
       "lat": 37.54167037,
       "lon": 127.0129832,
-      "air": 925,
+      "air": 769,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5440873,
+       127.0211547
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1318,
-       "min": 17,
-       "date": "2026-12-20"
+       "m": 1229,
+       "min": 16,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -11982,17 +12895,22 @@
       "name": "옥정중학교",
       "lat": 37.54167037,
       "lon": 127.0129832,
-      "air": 925,
+      "air": 769,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5440873,
+       127.0211547
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1318,
-       "min": 17,
-       "date": "2026-12-20"
+       "m": 1229,
+       "min": 16,
+       "date": "2026-12-21"
       }
      }
     },
@@ -12002,17 +12920,22 @@
       "name": "금호고등학교",
       "lat": 37.5536215,
       "lon": 127.0234338,
-      "air": 969,
+      "air": 805,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5463811,
+       127.0232454
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 4,
+       "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1641,
-       "min": 22,
-       "date": "2026-12-20"
+       "m": 1495,
+       "min": 19,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -12020,17 +12943,22 @@
       "name": "금호고등학교",
       "lat": 37.5536215,
       "lon": 127.0234338,
-      "air": 969,
+      "air": 805,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5463811,
+       127.0232454
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 4,
+       "crosswalk": 2,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1641,
-       "min": 22,
-       "date": "2026-12-20"
+       "m": 1495,
+       "min": 19,
+       "date": "2026-12-21"
       }
      }
     }
@@ -12052,7 +12980,12 @@
        "m": 2890,
        "min": 36,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.54493,
+       127.02264
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013488",
@@ -12069,7 +13002,12 @@
        "m": 2890,
        "min": 36,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.54493,
+       127.02264
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -12081,7 +13019,12 @@
       "air": 5605,
       "gender": "공학",
       "type": "특목고",
-      "sub": "과고"
+      "sub": "과고",
+      "start": [
+       37.54493,
+       127.02264
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011792",
@@ -12091,7 +13034,12 @@
       "air": 5206,
       "gender": "여",
       "type": "특목고",
-      "sub": "외고"
+      "sub": "외고",
+      "start": [
+       37.54493,
+       127.02264
+      ],
+      "start_basis": "center"
      }
     }
    }
@@ -12102,24 +13050,30 @@
    "source": "OSM way 금호벽산아파트",
    "schools": {
     "elem": {
-     "name": "금북초등학교",
+     "name": "서울금북초등학교",
      "walk": 607,
      "min": 9,
-     "air": 466,
-     "lat": 37.5556063,
-     "lon": 127.0231524,
+     "air": 262,
+     "lat": 37.55749549,
+     "lon": 127.0235067,
      "crossings": {
       "n": 2,
       "signals": 0
      },
      "basis": "nearest",
+     "id": "B000002351",
+     "start": [
+      37.5554974,
+      127.0250915
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 1,
+      "crosswalk": 2,
       "footbridge": 0,
       "underpass": 0,
-      "m": 662,
-      "min": 9,
-      "date": "2026-12-20"
+      "m": 368,
+      "min": 5,
+      "date": "2026-12-21"
      }
     },
     "middle": {
@@ -12127,7 +13081,7 @@
      "name": "무학중학교",
      "lat": 37.55768336,
      "lon": 127.0319746,
-     "air": 734,
+     "air": 594,
      "date": "2026-10-01",
      "walk": 1081,
      "min": 16,
@@ -12138,35 +13092,46 @@
      },
      "route_date": "2026-12-19",
      "basis": "zone_candidate",
+     "gender": "공학",
+     "type": "일반중",
+     "start": [
+      37.5546832,
+      127.0264041
+     ],
+     "start_basis": "edge",
      "tmap": {
       "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 1153,
-      "min": 15,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반중"
+      "m": 768,
+      "min": 10,
+      "date": "2026-12-21"
+     }
     },
     "high": {
      "name": "금호고등학교",
      "walk": 566,
      "min": 8,
-     "air": 278,
-     "lat": 37.5533774,
-     "lon": 127.0237779,
+     "air": 145,
+     "lat": 37.5536215,
+     "lon": 127.0234338,
      "basis": "nearest",
+     "gender": "공학",
+     "type": "일반고",
+     "id": "B000022793",
+     "start": [
+      37.5534988,
+      127.0250678
+     ],
+     "start_basis": "edge",
      "tmap": {
-      "crosswalk": 2,
+      "crosswalk": 1,
       "footbridge": 0,
       "underpass": 0,
-      "m": 651,
+      "m": 639,
       "min": 9,
-      "date": "2026-12-20"
-     },
-     "gender": "공학",
-     "type": "일반고"
+      "date": "2026-12-21"
+     }
     }
    },
    "academies": {
@@ -12522,17 +13487,22 @@
       "name": "무학중학교",
       "lat": 37.55768336,
       "lon": 127.0319746,
-      "air": 734,
+      "air": 594,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5546832,
+       127.0264041
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1153,
-       "min": 15,
-       "date": "2026-12-20"
+       "m": 768,
+       "min": 10,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -12540,17 +13510,22 @@
       "name": "무학중학교",
       "lat": 37.55768336,
       "lon": 127.0319746,
-      "air": 734,
+      "air": 594,
       "gender": "공학",
       "type": "일반중",
       "basis": "zone_candidate",
+      "start": [
+       37.5546832,
+       127.0264041
+      ],
+      "start_basis": "edge",
       "tmap": {
        "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1153,
-       "min": 15,
-       "date": "2026-12-20"
+       "m": 768,
+       "min": 10,
+       "date": "2026-12-21"
       }
      }
     },
@@ -12560,17 +13535,22 @@
       "name": "금호고등학교",
       "lat": 37.5536215,
       "lon": 127.0234338,
-      "air": 316,
+      "air": 145,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5534988,
+       127.0250678
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 2,
+       "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1067,
-       "min": 15,
-       "date": "2026-12-20"
+       "m": 639,
+       "min": 9,
+       "date": "2026-12-21"
       }
      },
      "daughter": {
@@ -12578,17 +13558,22 @@
       "name": "금호고등학교",
       "lat": 37.5536215,
       "lon": 127.0234338,
-      "air": 316,
+      "air": 145,
       "gender": "공학",
       "type": "일반고",
       "basis": "zone_candidate",
+      "start": [
+       37.5534988,
+       127.0250678
+      ],
+      "start_basis": "edge",
       "tmap": {
-       "crosswalk": 2,
+       "crosswalk": 1,
        "footbridge": 0,
        "underpass": 0,
-       "m": 1067,
-       "min": 15,
-       "date": "2026-12-20"
+       "m": 639,
+       "min": 9,
+       "date": "2026-12-21"
       }
      }
     }
@@ -12610,7 +13595,12 @@
        "m": 2661,
        "min": 36,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.55254,
+       127.02675
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000013452",
@@ -12627,7 +13617,12 @@
        "m": 2661,
        "min": 36,
        "date": "2026-12-20"
-      }
+      },
+      "start": [
+       37.55254,
+       127.02675
+      ],
+      "start_basis": "center"
      }
     },
     "special": {
@@ -12639,7 +13634,12 @@
       "air": 5004,
       "gender": "공학",
       "type": "특목고",
-      "sub": "과고"
+      "sub": "과고",
+      "start": [
+       37.55254,
+       127.02675
+      ],
+      "start_basis": "center"
      },
      "daughter": {
       "id": "B000011789",
@@ -12649,12 +13649,22 @@
       "air": 5004,
       "gender": "공학",
       "type": "특목고",
-      "sub": "과고"
+      "sub": "과고",
+      "start": [
+       37.55254,
+       127.02675
+      ],
+      "start_basis": "center"
      }
     }
    }
   }
  },
  "generated": "2026-12-19",
- "school_types_checked": "2026-12-20"
+ "school_types_checked": "2026-12-20",
+ "route_points": {
+  "unmatched": [],
+  "inside": [],
+  "checked": "2026-12-21"
+ }
 }

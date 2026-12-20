@@ -212,10 +212,10 @@ def route_needs(data: Dict, cache: Dict) -> List[Dict]:
                   if p["air"] <= WALK_LIMIT_M]
         for p in picks:
             key = f"{cid}|{p['id']}"
-            if key in seen or existing_walk(entry, p) or cached(cache, key, start, p):
+            if key in seen or existing_walk(entry, p) or cached(cache, key, p.get("start") or start, p):
                 continue
             seen.add(key)
-            needs.append({"key": key, "id": cid, "label": cid, "school": p["name"], "start": start,
+            needs.append({"key": key, "id": cid, "label": cid, "school": p["name"], "start": p.get("start") or start,
                           "end": [p["lat"], p["lon"]]})
     return needs
 
@@ -223,7 +223,8 @@ def route_needs(data: Dict, cache: Dict) -> List[Dict]:
 def existing_walk(entry: Dict, pick: Dict) -> Optional[Dict]:
     for school in entry.get("schools", {}).values():
         if school.get("tmap") and school["name"] == pick["name"] and _close([school["lat"], school["lon"]],
-                                                                             [pick["lat"], pick["lon"]]):
+                                                                             [pick["lat"], pick["lon"]]) \
+                and school.get("start") == pick.get("start"):
             return school["tmap"]
     return None
 
@@ -244,7 +245,7 @@ def attach_walks(data: Dict, cache: Dict) -> Dict:
         picks += [(p, p["air"] <= WALK_LIMIT_M) for kind in entry.get("apply_schools", {}).values()
                   for p in kind.values()]
         for p, walkable in picks:
-            walk = walkable and (existing_walk(entry, p) or cached(cache, f"{cid}|{p['id']}", start, p))
+            walk = walkable and (existing_walk(entry, p) or cached(cache, f"{cid}|{p['id']}", p.get("start") or start, p))
             if walk:
                 p["tmap"] = {k: walk[k] for k in keep if k in walk}
             else:

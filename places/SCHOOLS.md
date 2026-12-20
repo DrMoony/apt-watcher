@@ -37,3 +37,16 @@ python3 -m aptwatch.schoolroutes /path/to/requests.json --out /path/to/routes.js
 ```
 
 두 번째 명령은 기존 공개 OSRM·Overpass 조회를 쓰며 한 단지의 학교급마다 결과를 저장해요. 세 번째 명령은 네트워크 없이 적용하고 요청 파일이 바뀌었거나 출발·도착 좌표가 다르면 새 경로를 적용하지 않아요. 요청·경로 파일은 임시 폴더에 보관해요. `python3 -m aptwatch.places <단지 ID>`로 다시 만들 때도 기존 학구 후보와 학원 수를 유지해요.
+
+## 도보 출발점과 학교 좌표 (2026-12-21)
+
+학교 좌표는 위 초중등학교 위치 CSV 한 곳에서만 가져와요. OSM에서 찾은 가까운 학교도 이름(서울 접두 포함)이나 300m 안의 같은 급 학교로 맞춰서, 같은 학교는 어느 칸에서든 같은 점과 같은 도보 경로를 써요. 기존 가까운 고등학교 칸에는 특성화고·특목고를 두지 않고 가장 가까운 일반고·자공고 후보를 넣어요.
+
+도보 경로는 단지 대표점 대신 단지 외곽(OSM) 중 학교와 가장 가까운 지점에서 출발해요. OSM 외곽에는 출입구 지점이 없어서 이 지점을 가장 가까운 출입구로 대신 써요. 외곽에서 1.5km 넘게 떨어진 학교는 출발점 차이가 전체 거리에 비해 작아서 단지 대표점 경로를 그대로 둬요. 학교가 외곽에 붙어 있어 TMAP이 몇 미터만 내주거나 너무 가깝다고 거절하면 **단지 바로 옆**과 직선거리만 적고 횡단보도 수는 적지 않아요.
+
+```sh
+python3 -m aptwatch.route_points /path/to/loc.csv --footprints _preview/footprints.json --plan  # 새 호출 수만 세기
+python3 -m aptwatch.route_points /path/to/loc.csv --footprints _preview/footprints.json         # 바뀐 경로만 TMAP 호출(최대 80회)
+```
+
+출발점이나 학교 점이 30m 넘게 바뀐 경로만 다시 불러요. `school_types`로 성별 후보를 다시 고르면 그 뒤에 이 명령을 한 번 더 돌려요.
