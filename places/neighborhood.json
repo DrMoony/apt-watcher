@@ -16,7 +16,15 @@
       "n": 0,
       "signals": 0
      },
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 380,
+      "min": 5,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000027509",
@@ -33,7 +41,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 593,
+      "min": 8,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "배명고등학교",
@@ -42,14 +58,29 @@
      "air": 1043,
      "lat": 37.4988466,
      "lon": 127.0957357,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 2,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1471,
+      "min": 20,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "가락동",
-    "n": 212,
-    "prep": 110,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 74,
+    "prep500": 41,
+    "r1000": 177,
+    "prep1000": 80,
+    "cluster_m": 316,
+    "cluster_prep": 28,
+    "area": "서울특별시 송파구",
+    "match": 0.861,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -480,7 +511,15 @@
       "n": 2,
       "signals": 0
      },
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 414,
+      "min": 6,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008286",
@@ -496,7 +535,15 @@
       "signals": 0
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 408,
+      "min": 6,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "광문고등학교",
@@ -505,14 +552,29 @@
      "air": 534,
      "lat": 37.559995,
      "lon": 127.1581702,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 730,
+      "min": 10,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "고덕동",
-    "n": 172,
-    "prep": 102,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 42,
+    "prep500": 25,
+    "r1000": 236,
+    "prep1000": 158,
+    "cluster_m": 454,
+    "cluster_prep": 12,
+    "area": "서울특별시 강동구",
+    "match": 0.899,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -967,7 +1029,15 @@
       "n": 1,
       "signals": 0
      },
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 419,
+      "min": 5,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008282",
@@ -983,7 +1053,15 @@
       "signals": 0
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 2,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 990,
+      "min": 13,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "상일여자중고등학교",
@@ -992,14 +1070,29 @@
      "air": 716,
      "lat": 37.5491723,
      "lon": 127.1700589,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 2,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1333,
+      "min": 18,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "상일동",
-    "n": 79,
-    "prep": 36,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 45,
+    "prep500": 26,
+    "r1000": 120,
+    "prep1000": 64,
+    "cluster_m": 256,
+    "cluster_prep": 13,
+    "area": "서울특별시 강동구",
+    "match": 0.899,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -1453,7 +1546,15 @@
       "n": 0,
       "signals": 0
      },
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 745,
+      "min": 10,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008287",
@@ -1469,7 +1570,15 @@
       "signals": 0
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 2,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 346,
+      "min": 5,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "배재고등학교",
@@ -1478,14 +1587,29 @@
      "air": 424,
      "lat": 37.5561611,
      "lon": 127.1510738,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 2,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 866,
+      "min": 12,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "고덕동",
-    "n": 172,
-    "prep": 102,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 33,
+    "prep500": 20,
+    "r1000": 354,
+    "prep1000": 250,
+    "cluster_m": 288,
+    "cluster_prep": 14,
+    "area": "서울특별시 강동구",
+    "match": 0.899,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -1943,7 +2067,15 @@
       "signals": 0
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 501,
+      "min": 7,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008295",
@@ -1959,7 +2091,15 @@
       "signals": 0
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 298,
+      "min": 4,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "배재고등학교",
@@ -1968,14 +2108,29 @@
      "air": 290,
      "lat": 37.5561611,
      "lon": 127.1510738,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 406,
+      "min": 6,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "명일동",
-    "n": 362,
-    "prep": 269,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 192,
+    "prep500": 159,
+    "r1000": 411,
+    "prep1000": 302,
+    "cluster_m": 132,
+    "cluster_prep": 47,
+    "area": "서울특별시 강동구",
+    "match": 0.899,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -2413,7 +2568,15 @@
       "n": 0,
       "signals": 0
      },
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 61,
+      "min": 1,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008289",
@@ -2429,7 +2592,15 @@
       "signals": 2
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 950,
+      "min": 12,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "동북고등학교",
@@ -2438,14 +2609,29 @@
      "air": 793,
      "lat": 37.5197074,
      "lon": 127.1412407,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1417,
+      "min": 18,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "둔촌동",
-    "n": 104,
-    "prep": 59,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 117,
+    "prep500": 78,
+    "r1000": 220,
+    "prep1000": 136,
+    "cluster_m": 168,
+    "cluster_prep": 18,
+    "area": "서울특별시 강동구",
+    "match": 0.899,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -2852,7 +3038,15 @@
       "n": 0,
       "signals": 0
      },
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 295,
+      "min": 4,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008258",
@@ -2869,7 +3063,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 774,
+      "min": 10,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "창덕여자고등학교",
@@ -2878,14 +3080,29 @@
      "air": 549,
      "lat": 37.5159408,
      "lon": 127.1396057,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 918,
+      "min": 12,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "방이동",
-    "n": 290,
-    "prep": 195,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 17,
+    "prep500": 9,
+    "r1000": 245,
+    "prep1000": 179,
+    "cluster_m": 516,
+    "cluster_prep": 17,
+    "area": "서울특별시 송파구",
+    "match": 0.861,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -3342,7 +3559,15 @@
       "n": 2,
       "signals": 0
      },
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 410,
+      "min": 5,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008267",
@@ -3359,7 +3584,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 4,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1242,
+      "min": 17,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "잠실고등학교",
@@ -3368,14 +3601,29 @@
      "air": 366,
      "lat": 37.5223545,
      "lon": 127.1062102,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 514,
+      "min": 7,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "신천동",
-    "n": 116,
-    "prep": 59,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 37,
+    "prep500": 15,
+    "r1000": 69,
+    "prep1000": 25,
+    "cluster_m": 299,
+    "cluster_prep": 13,
+    "area": "서울특별시 송파구",
+    "match": 0.861,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -3810,7 +4058,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 354,
+      "min": 5,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008261",
@@ -3827,7 +4083,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 465,
+      "min": 6,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "잠일고등학교",
@@ -3843,14 +4107,29 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 373,
+      "min": 5,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "잠실동",
-    "n": 271,
-    "prep": 140,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 55,
+    "prep500": 19,
+    "r1000": 180,
+    "prep1000": 83,
+    "cluster_m": 318,
+    "cluster_prep": 17,
+    "area": "서울특별시 송파구",
+    "match": 0.861,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -4268,7 +4547,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 334,
+      "min": 5,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008262",
@@ -4285,7 +4572,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 546,
+      "min": 8,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "잠신고등학교",
@@ -4301,14 +4596,29 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 270,
+      "min": 4,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "잠실동",
-    "n": 271,
-    "prep": 140,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 78,
+    "prep500": 44,
+    "r1000": 313,
+    "prep1000": 189,
+    "cluster_m": 317,
+    "cluster_prep": 26,
+    "area": "서울특별시 송파구",
+    "match": 0.861,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -4726,7 +5036,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 268,
+      "min": 4,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008262",
@@ -4743,7 +5061,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 3,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1237,
+      "min": 18,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "영동일고등학교",
@@ -4759,14 +5085,29 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 201,
+      "min": 3,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "잠실동",
-    "n": 271,
-    "prep": 140,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 181,
+    "prep500": 127,
+    "r1000": 336,
+    "prep1000": 203,
+    "cluster_m": 341,
+    "cluster_prep": 48,
+    "area": "서울특별시 송파구",
+    "match": 0.861,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -5180,7 +5521,15 @@
       "n": 1,
       "signals": 0
      },
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 331,
+      "min": 5,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008267",
@@ -5197,7 +5546,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 4,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 573,
+      "min": 9,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "잠실고등학교",
@@ -5206,14 +5563,29 @@
      "air": 630,
      "lat": 37.5223545,
      "lon": 127.1062102,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 2,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 905,
+      "min": 12,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "신천동",
-    "n": 116,
-    "prep": 59,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 34,
+    "prep500": 13,
+    "r1000": 91,
+    "prep1000": 39,
+    "cluster_m": 299,
+    "cluster_prep": 13,
+    "area": "서울특별시 송파구",
+    "match": 0.861,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -5648,7 +6020,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1283,
+      "min": 16,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000023067",
@@ -5665,7 +6045,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1407,
+      "min": 17,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "미사고등학교",
@@ -5674,14 +6062,29 @@
      "air": 676,
      "lat": 37.5704377,
      "lon": 127.193444,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 4,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 952,
+      "min": 13,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "망월동",
-    "n": 364,
-    "prep": 223,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 131,
+    "prep500": 58,
+    "r1000": 385,
+    "prep1000": 239,
+    "cluster_m": 276,
+    "cluster_prep": 22,
+    "area": "경기도 하남시",
+    "match": 0.966,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -5832,7 +6235,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1165,
+      "min": 15,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000023067",
@@ -5849,7 +6260,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1289,
+      "min": 16,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "미사고등학교",
@@ -5858,14 +6277,29 @@
      "air": 654,
      "lat": 37.5704377,
      "lon": 127.193444,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 4,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 834,
+      "min": 12,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "망월동",
-    "n": 364,
-    "prep": 223,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 91,
+    "prep500": 38,
+    "r1000": 173,
+    "prep1000": 86,
+    "cluster_m": 382,
+    "cluster_prep": 25,
+    "area": "경기도 하남시",
+    "match": 0.966,
+    "partial": false,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -6016,7 +6450,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 343,
+      "min": 4,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008411",
@@ -6033,7 +6475,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 2,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 557,
+      "min": 8,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "무학여자고등학교",
@@ -6042,14 +6492,29 @@
      "air": 343,
      "lat": 37.5572601,
      "lon": 127.0326789,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 4,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 455,
+      "min": 7,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "행당동",
-    "n": 153,
-    "prep": 93,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 69,
+    "prep500": 40,
+    "r1000": 163,
+    "prep1000": 90,
+    "cluster_m": 251,
+    "cluster_prep": 12,
+    "area": "서울특별시 성동구",
+    "match": 0.764,
+    "partial": true,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -6339,7 +6804,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 2,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 566,
+      "min": 8,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008410",
@@ -6356,7 +6829,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 4,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1409,
+      "min": 19,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "대경정보산업고등학교",
@@ -6365,14 +6846,29 @@
      "air": 182,
      "lat": 37.556394,
      "lon": 127.017018,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 785,
+      "min": 10,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "금호동2가",
-    "n": 24,
-    "prep": 10,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 37,
+    "prep500": 17,
+    "r1000": 132,
+    "prep1000": 68,
+    "cluster_m": 785,
+    "cluster_prep": 12,
+    "area": "서울특별시 성동구",
+    "match": 0.764,
+    "partial": true,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -6662,7 +7158,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 616,
+      "min": 8,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008410",
@@ -6679,7 +7183,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 2,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 997,
+      "min": 13,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "금호고등학교",
@@ -6688,14 +7200,29 @@
      "air": 114,
      "lat": 37.5533774,
      "lon": 127.0237779,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 377,
+      "min": 5,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "금호동1가",
-    "n": 46,
-    "prep": 27,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 68,
+    "prep500": 35,
+    "r1000": 181,
+    "prep1000": 105,
+    "cluster_m": 416,
+    "cluster_prep": 12,
+    "area": "서울특별시 성동구",
+    "match": 0.764,
+    "partial": true,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -6981,7 +7508,15 @@
       "n": 0,
       "signals": 0
      },
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 2,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 478,
+      "min": 7,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008410",
@@ -6998,7 +7533,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 4,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1338,
+      "min": 18,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "금호고등학교",
@@ -7007,14 +7550,29 @@
      "air": 226,
      "lat": 37.5533774,
      "lon": 127.0237779,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 2,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 264,
+      "min": 4,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "금호동2가",
-    "n": 24,
-    "prep": 10,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 67,
+    "prep500": 38,
+    "r1000": 152,
+    "prep1000": 91,
+    "cluster_m": 139,
+    "cluster_prep": 12,
+    "area": "서울특별시 성동구",
+    "match": 0.764,
+    "partial": true,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -7320,7 +7878,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 0,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 103,
+      "min": 1,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008418",
@@ -7337,7 +7903,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 2,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1318,
+      "min": 17,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "금호고등학교",
@@ -7346,14 +7920,29 @@
      "air": 945,
      "lat": 37.5533774,
      "lon": 127.0237779,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 4,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1225,
+      "min": 17,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "금호동4가",
-    "n": 26,
-    "prep": 11,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 22,
+    "prep500": 15,
+    "r1000": 132,
+    "prep1000": 69,
+    "cluster_m": 640,
+    "cluster_prep": 11,
+    "area": "서울특별시 성동구",
+    "match": 0.764,
+    "partial": true,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {
@@ -7639,7 +8228,15 @@
       "n": 2,
       "signals": 0
      },
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 662,
+      "min": 9,
+      "date": "2026-12-20"
+     }
     },
     "middle": {
      "id": "B000008410",
@@ -7656,7 +8253,15 @@
       "partial": true
      },
      "route_date": "2026-12-19",
-     "basis": "zone_candidate"
+     "basis": "zone_candidate",
+     "tmap": {
+      "crosswalk": 1,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 1153,
+      "min": 15,
+      "date": "2026-12-20"
+     }
     },
     "high": {
      "name": "금호고등학교",
@@ -7665,14 +8270,29 @@
      "air": 278,
      "lat": 37.5533774,
      "lon": 127.0237779,
-     "basis": "nearest"
+     "basis": "nearest",
+     "tmap": {
+      "crosswalk": 2,
+      "footbridge": 0,
+      "underpass": 0,
+      "m": 651,
+      "min": 9,
+      "date": "2026-12-20"
+     }
     }
    },
    "academies": {
-    "dong": "금호동1가",
-    "n": 46,
-    "prep": 27,
-    "date": "2026-12-19"
+    "basis": "radius",
+    "r500": 55,
+    "prep500": 31,
+    "r1000": 198,
+    "prep1000": 118,
+    "cluster_m": 93,
+    "cluster_prep": 12,
+    "area": "서울특별시 성동구",
+    "match": 0.764,
+    "partial": true,
+    "date": "2026-12-20"
    },
    "school_zones": {
     "elem": {

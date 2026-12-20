@@ -476,6 +476,9 @@ class PlacesTest(unittest.TestCase):
                                                                                 "lat": 1, "lon": 2, "crossings": {"n": 0, "signals": 0}}}})
         self.assertEqual(t, {"lat": 1, "lon": 2, "schools": {"elem": {"name": "a", "walk": 100, "min": 2, "crossings": {"n": 0, "signals": 0}}}})
         self.assertIsNone(web._town(None))
+        tmap = {"crosswalk": 1, "footbridge": 0, "underpass": 0, "m": 120, "min": 2, "date": "2026-12-20"}
+        t = web._town({"lat": 1, "lon": 2, "schools": {"elem": {"name": "a", "walk": 100, "min": 2, "tmap": tmap}}})
+        self.assertEqual(t["schools"]["elem"]["tmap"], tmap)
 
 
 class AskAbsorbTest(unittest.TestCase):

@@ -7,9 +7,9 @@ const vm = require("node:vm");
 const html = fs.readFileSync(path.join(__dirname, "../web/index.html"), "utf8");
 const script = html.split("<script>")[1].split("</script>")[0];
 const context = vm.createContext({ document: { getElementById: () => null } });
-const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap, schoolFacts } = vm.runInContext(
+const { state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap, schoolFacts, academyFacts } = vm.runInContext(
   script.slice(0, script.indexOf("(function theme()")) +
-  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap, schoolFacts })", context);
+  "\n({ state, askStats, tradeMedian, askBase, money, gapChange, kbCheck, spanStats, marketAverage, monthEffects, treemap, riseMarks, flowSignal, absorbStats, schoolName, naverMap, schoolFacts, academyFacts })", context);
 state.data = { today: "2026-12-16" };
 const prior = { date: "2026-12-15", min: 220000, n: 4, rawCount: 200, f: null, x: {min: 220000, n: 4} };
 const now = { date: state.data.today, min: 225000, n: 3, rawCount: 40, cheapest: {delta: 5000} };
@@ -119,4 +119,17 @@ assert.equal(naverMap("헬리오시티"), "https://map.naver.com/p/search/%ED%97
   assert.ok(schoolFacts({...s, crossings: null}, {}, "elem").lines.includes("횡단보도 확인 전"));
   assert.ok(schoolFacts({...s, crossings: {n: 0, partial: true}}, {}, "elem").lines.includes("횡단보도 추가 확인 전"));
   assert.ok(schoolFacts({...s, crossings: {n: 2, partial: true}}, {}, "elem").lines.includes("횡단보도 표시 있음 · 일부 추정"));
+  // TMAP으로 확인한 경로는 개수를 보여 주고 '추정' 표시를 뗀다
+  const tm = schoolFacts({...s, crossings: {n: 2, partial: true, signals: 1}, tmap: {crosswalk: 2, footbridge: 1, underpass: 0, m: 1242, min: 17}}, {}, "elem").lines;
+  assert.ok(tm.includes("1,242m · 걸어서 17분"));
+  assert.ok(tm.includes("횡단보도 2곳 · 육교 1곳"));
+  assert.ok(!tm.some((l) => /추정|추가 확인 전|신호등/.test(l)));
+  assert.ok(schoolFacts({...s, tmap: {crosswalk: 0, footbridge: 0, underpass: 1, m: 90, min: 1}}, {}, "elem").lines.includes("횡단보도 0곳 · 육교 0곳 · 지하보도 1곳"));
+}
+{
+  const a = {basis: "radius", r500: 74, r1000: 1177, cluster_m: 1316, partial: false};
+  assert.deepEqual(JSON.parse(JSON.stringify(academyFacts(a))), {text: "500m 74곳 · 1km 1,177곳 · 학원가 1,316m", note: null});
+  assert.equal(academyFacts({...a, partial: true}).note, "일부 누락 가능");
+  assert.match(academyFacts({...a, cluster_m: null}).text, /학원가 1\.5km 밖$/);
+  assert.equal(academyFacts({dong: "가락동", n: 3, prep: 1}), null);
 }

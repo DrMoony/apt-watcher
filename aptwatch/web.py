@@ -92,7 +92,7 @@ def watch_block(conn: sqlite3.Connection, w: report.Watch, today: dt.date,
 def _town(p: Optional[Dict]) -> Optional[Dict]:
     if not p:
         return None
-    keep = ("name", "walk", "min", "crossings", "basis", "route_date")
+    keep = ("name", "walk", "min", "crossings", "tmap", "basis", "route_date")
     out = {"lat": p["lat"], "lon": p["lon"],
            "schools": {k: {f: v[f] for f in keep if f in v} for k, v in p.get("schools", {}).items()}}
     if p.get("academies"):

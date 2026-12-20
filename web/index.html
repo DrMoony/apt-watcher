@@ -499,7 +499,12 @@ function schoolFacts(s, zone, level) {
     else status = zone?.status === "confirmed" ? "배정 확정" : "배정 추정";
   }
   const lines = [];
-  if (s) {
+  if (s?.tmap) {
+    // TMAP 보행 경로로 확인한 거리와 건너는 곳. 이 경로에는 신호등 수가 없어서 따로 적지 않는다.
+    const t = s.tmap;
+    lines.push(`${t.m.toLocaleString()}m · 걸어서 ${t.min}분`);
+    lines.push([`횡단보도 ${t.crosswalk}곳`, `육교 ${t.footbridge}곳`, ...(t.underpass ? [`지하보도 ${t.underpass}곳`] : [])].join(" · "));
+  } else if (s) {
     lines.push(`${s.walk.toLocaleString()}m · 걸어서 ${s.min}분`);
     if (s.crossings) lines.push(s.crossings.partial ? (s.crossings.n ? "횡단보도 표시 있음 · 일부 추정" : "횡단보도 추가 확인 전") : s.crossings.n ? `횡단보도 ${s.crossings.n}곳 추정` : "횡단보도 표시 없음 · 추정");
     else lines.push("횡단보도 확인 전");
@@ -515,6 +520,13 @@ function schoolFacts(s, zone, level) {
   }
   if (level === "middle" && zone?.zones?.length) lines.push(zone.zones.map((z) => z.name).join(" · "));
   return { name: s ? `${schoolName(s.name)} · ${status}` : status, lines };
+}
+// 단지에서 직선거리로 센 등록 학원·교습소. 학원가는 입시·보습 학원이 모인 가장 가까운 곳이다.
+function academyFacts(a) {
+  if (!a || a.basis !== "radius") return null;
+  const cluster = a.cluster_m == null ? "학원가 1.5km 밖" : `학원가 ${a.cluster_m.toLocaleString()}m`;
+  return { text: `500m ${a.r500.toLocaleString()}곳 · 1km ${a.r1000.toLocaleString()}곳 · ${cluster}`,
+           note: a.partial ? "일부 누락 가능" : null };
 }
 function townFacts(c) {
   const p = c.places;
@@ -535,12 +547,12 @@ function townFacts(c) {
     const date = allocation.zones?.[0]?.date;
     fact("학구", out("배정 근거", allocation.source), date ? `${date} 학구도 기준` : "학구도 자료예요");
   }
-  const ac = p.academies;
-  if (ac) fact("학원", `${ac.dong} ${ac.n.toLocaleString()}곳`, `입시·보습 ${ac.prep.toLocaleString()}곳`);
+  const ac = academyFacts(p.academies);
+  if (ac) fact("학원", ac.text, ac.note);
   fact(ac ? "학원 지도" : "학원", out("지도에서 보기", naverMap(placeName(c) + " 주변 학원")));
   return facts;
 }
-const townNote = "학구도는 배정을 추정하는 자료이며 실제 배정은 교육지원청에서 확인해 주세요. 단지 대표점에서 학교 대표점까지 잰 도보 경로와 OSM 횡단보도 표시는 실제 통학로와 다를 수 있어요. 학원은 교육청에 등록된 학원·교습소 중 같은 동에 있는 곳이에요.";
+const townNote = "학구도는 배정을 추정하는 자료라서 실제 배정은 교육지원청에서 확인해 주세요. 도보 거리와 횡단보도는 단지 대표점에서 학교 대표점까지 TMAP 보행 경로로 잰 값이라 실제 통학로와 다를 수 있어요. 학원은 교육청에 등록된 학원·교습소를 단지에서 직선거리로 센 수이고, 학원가는 입시·보습 학원이 모인 가장 가까운 곳까지의 거리예요.";
 // 마우스를 올리면 뜨는 팝오버. 링크를 누를 수 있게 팝오버 위에 있는 동안은 닫지 않는다.
 const pop = document.getElementById("pop");
 let popTimer = null, popFor = null;
