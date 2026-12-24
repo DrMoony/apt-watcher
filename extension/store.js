@@ -36,11 +36,12 @@
     let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return btoa(bin);
   }
+  const articleRows = (arts) => arts.map(({ id, price, area, floor, floors, dong, confirmed, same, desc, tags, dir }) => ({ id, price, area, floor, floors, dong, confirmed, same, desc, tags, dir }));
   function buildPayload(snap, cfg, now, extra) {
     const payload = {
       version: 2, capturedAt: now.toISOString(), localDate: localDate(now), url: snap.url,
       complexNo: snap.complexNo, complexName: snap.complexName,
-      articles: snap.articles.map(({ id, price, area, floor, floors, dong, confirmed, same, desc, tags, dir }) => ({ id, price, area, floor, floors, dong, confirmed, same, desc, tags, dir })),
+      articles: articleRows(snap.articles),
     };
     Object.assign(payload, extra || {});
     if (cfg.debug) payload.samples = snap.samples;
@@ -79,5 +80,5 @@
   }
   // 단지번호를 아직 모르면 네이버 부동산 검색 주소로 연다 (이름이 하나로 정해지면 네이버가 단지 페이지로 넘겨 준다)
   const complexUrl = (c) => (c.no ? `https://new.land.naver.com/complexes/${c.no}?a=APT&b=A1&e=RETAIL` : `https://new.land.naver.com/search?sk=${encodeURIComponent(c.query || c.name || "")}`);
-  root.AWStore = { settings, getWatch, setWatch, localWatch, saveSnapshot, requestRebuild, complexUrl, ASKS_DEFAULT, DASH_DEFAULT };
+  root.AWStore = { articleRows, settings, getWatch, setWatch, localWatch, saveSnapshot, requestRebuild, complexUrl, ASKS_DEFAULT, DASH_DEFAULT };
 })(typeof self !== "undefined" ? self : this);

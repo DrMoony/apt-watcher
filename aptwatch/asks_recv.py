@@ -16,11 +16,14 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Dict, List, Optional
+from urllib.parse import urlsplit
 
 from . import asks, report
 
 MAX_BODY = 6_000_000
 HEADER = "X-AW-Ext"  # 이 헤더가 있어야 쓴다. 일반 웹 페이지는 이 헤더를 붙인 요청을 보낼 수 없다 (CORS 사전 확인에서 막힘)
+MIN_VOLUME_RATIO = 0.3
+COMPLEX_HOSTS = {"new.land.naver.com", "fin.land.naver.com", "m.land.naver.com"}
 
 
 def bounded(fn, default, seconds: float = 2.0):
@@ -59,7 +62,24 @@ def done_today(root: Path) -> set:
         n, complete = _count(p)
         if complete:
             best[no] = max(best.get(no, 0), n)
-    return {no for no, n in best.items() if n >= 0.3 * prev.get(no, 0)}
+    return {no for no, n in best.items() if n >= MIN_VOLUME_RATIO * prev.get(no, 0)}
+
+
+def page_number(url: str) -> Optional[str]:
+    try:
+        page = urlsplit(url or "")
+        if page.scheme != "https" or page.hostname not in COMPLEX_HOSTS:
+            return None
+    except ValueError:
+        return None
+    match = re.fullmatch(r"/complexes/([0-9]+)/?", page.path)
+    return match[1] if match else None
+
+
+def previous_day_count(root: Path, day: dt.date, no: str) -> Optional[int]:
+    yesterday = root / (day - dt.timedelta(days=1)).isoformat()
+    counts = (_count(path) for path in yesterday.glob(f"{no}-*.json"))
+    return max((n for n, complete in counts if complete and n > 0), default=None)
 
 
 def watch_list(cfg: Dict, ids: Dict, done: Optional[set] = None) -> List[Dict]:
@@ -105,9 +125,21 @@ class Receiver:
         day = now.date().isoformat()
         payload["localDate"] = day
         nearby = payload.pop("nearby", None) or {}
+        raw_name = payload.get("complexName")
+        missing_name = raw_name is None or (isinstance(raw_name, str) and not raw_name.strip())
         with self.lock:
             ids = asks.load_ids(self.root)
             before = json.dumps(ids, sort_keys=True)
+            c = next((c for c in self.cfg.get("complexes", []) if c["id"] == payload.get("watchId")), None)
+            cached_no = str(ids.get(c["id"], {}).get("no", "")) if c else ""
+            configured = {str(number) for number in c.get("naver_ids", [])} if c else set()
+            if missing_name:
+                # Use the lookup from before this submission. Nearby markers in
+                # this response must not establish the identity of these listings.
+                if cached_no != no or page_number(payload.get("url")) != no or (configured and no not in configured):
+                    raise ValueError("단지 이름이 없고 기존 단지번호와 페이지를 확인하지 못했습니다")
+                payload["complexNameMissing"] = True
+
             # 지도에 같이 뜬 주변 단지 가운데 이름이 똑같은 관심 단지가 있으면 그 번호도 기억한다
             for o in self.cfg.get("complexes", []):
                 if o.get("naver_ids") or o["id"] in ids:
@@ -116,12 +148,12 @@ class Receiver:
                 hit = next((n for n in nearby if report.norm_name(n) in want), None)
                 if hit and str(nearby[hit]).isdigit():
                     ids[o["id"]] = {"no": str(nearby[hit]), "name": hit}
-            c = next((c for c in self.cfg.get("complexes", []) if c["id"] == payload.get("watchId")), None)
-            good = c is None or name_ok(c, payload.get("complexName"))
+            name_matches = not missing_name and (c is None or name_ok(c, raw_name))
+            good = missing_name or name_matches
             remembered = False
-            if c and not c.get("naver_ids"):
-                if good:
-                    ids[c["id"]] = {"no": no, "name": payload.get("complexName")}
+            if c and not configured and not missing_name:
+                if name_matches:
+                    ids[c["id"]] = {"no": no, "name": raw_name}
                     remembered = True
                 elif ids.get(c["id"], {}).get("no") == no:
                     del ids[c["id"]]  # 기억해 둔 번호가 다른 단지였다
@@ -129,11 +161,19 @@ class Receiver:
                 self.root.mkdir(parents=True, exist_ok=True)
                 (self.root / asks.IDS_FILE).write_text(json.dumps(ids, ensure_ascii=False, indent=1), encoding="utf-8")
             if not good:
-                raise ValueError(f"단지 이름이 다릅니다: {payload.get('complexName')}")
+                raise ValueError(f"단지 이름이 다릅니다: {raw_name}")
+            prior, _ = bounded(lambda: previous_day_count(self.root, now.date(), no), None)
+            volume = {"previousDayCount": prior,
+                      "largeDrop": len(arts) < MIN_VOLUME_RATIO * prior if prior else None}
+            payload["volumeCheck"] = volume
             d = self.root / day
             d.mkdir(parents=True, exist_ok=True)
             (d / f"{no}-{now:%H%M%S}.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
-        return {"ok": True, "n": len(arts), "remembered": remembered, "nameOk": bool(c is None or name_ok(c, payload.get("complexName")))}
+        if missing_name or volume["largeDrop"]:
+            print(f"{now:%m-%d %H:%M:%S} 호가 점검 {no} name_missing={missing_name} "
+                  f"count={len(arts)} previous_day_count={prior} large_drop={volume['largeDrop']}", flush=True)
+        return {"ok": True, "n": len(arts), "remembered": remembered, "nameOk": name_matches,
+                "complexNameMissing": missing_name, "volumeCheck": volume}
 
     def done(self, summary: Dict) -> None:
         with self.lock:
