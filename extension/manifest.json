@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "실거래 감시 · 호가 기록",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "네이버 부동산 단지 페이지가 받은 매물 목록을 읽어 내 GitHub 저장소에 호가 스냅샷으로 저장합니다. 목록에 넣은 단지는 한 번에 차례로 기록합니다.",
   "permissions": [
     "storage",
@@ -37,6 +37,7 @@
       ],
       "js": [
         "parse.js",
+        "diagnose.js",
         "content.js"
       ],
       "run_at": "document_start"

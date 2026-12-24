@@ -608,6 +608,38 @@ class AsksReceiverTest(unittest.TestCase):
             self.assertEqual(cx[0]["naver_ids"], ["111515"])
             self.assertTrue(asks.matches(snaps[0], cx[0]))
 
+    def test_missing_name_requires_preexisting_number_and_matching_page(self):
+        import json, tempfile
+        from aptwatch import asks, asks_recv
+        with tempfile.TemporaryDirectory() as tmp:
+            rc = asks_recv.Receiver(self.CFG, Path(tmp), "x/y", push=False)
+            snap = {"complexNo": "111515", "complexName": None, "watchId": "helio",
+                    "url": "https://new.land.naver.com/complexes/111515?b=A1", "articles": [{"price": 1}]}
+            # A marker in the same response is not an existing verified number.
+            with self.assertRaises(ValueError):
+                rc.save(dict(snap, nearby={"헬리오시티": "111515"}))
+            self.assertEqual(asks.load_ids(rc.root), {})
+            yesterday = dt.date.today() - dt.timedelta(days=1)
+            prior = rc.root / yesterday.isoformat()
+            prior.mkdir(parents=True)
+            (prior / "111515-070000.json").write_text(json.dumps({"articles": [{}] * 5}))
+            rc.save(dict(snap, complexName="헬리오시티"))
+            for url in ("https://new.land.naver.com/map",
+                        "https://new.land.naver.com/complexes/999",
+                        "https://example.org/complexes/111515"):
+                with self.assertRaises(ValueError):
+                    rc.save(dict(snap, url=url))
+            result = rc.save(dict(snap))
+            self.assertTrue(result["complexNameMissing"])
+            self.assertFalse(result["remembered"])
+            self.assertEqual(result["volumeCheck"], {"previousDayCount": 5, "largeDrop": True})
+            self.assertEqual(asks.load_ids(rc.root)["helio"], {"no": "111515", "name": "헬리오시티"})
+            today = rc.root / dt.date.today().isoformat()
+            saved = [json.loads(p.read_text()) for p in today.glob("111515-*.json")]
+            self.assertTrue(any(d.get("complexNameMissing") and d["complexName"] is None for d in saved))
+            with self.assertRaisesRegex(ValueError, "단지 이름이 다릅니다"):
+                rc.save(dict(snap, complexName="다른아파트"))
+
     def test_http_requires_extension_header(self):
         import json as _json, tempfile, threading, urllib.error, urllib.request
         from http.server import ThreadingHTTPServer
@@ -619,7 +651,7 @@ class AsksReceiverTest(unittest.TestCase):
             base = f"http://127.0.0.1:{httpd.server_address[1]}"
             try:
                 self.assertEqual(len(_json.load(urllib.request.urlopen(base + "/watch"))["watch"]), 3)
-                body = _json.dumps({"complexNo": "1", "articles": [{"price": 1}]}).encode()
+                body = _json.dumps({"complexNo": "1", "complexName": "예시단지", "articles": [{"price": 1}]}).encode()
                 with self.assertRaises(urllib.error.HTTPError) as e:
                     urllib.request.urlopen(urllib.request.Request(base + "/snapshot", data=body))
                 self.assertEqual(e.exception.code, 403)
