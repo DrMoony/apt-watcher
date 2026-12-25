@@ -1,0 +1,14 @@
+name = "apt-watcher-push"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ORIGIN = "https://drmoony.github.io"
+MAX_SUBS = "200"
+
+# 비밀값은 여기에 적지 않고 `wrangler secret put`으로 넣는다: VAPID_JWK, SEND_KEY, (나만 쓰면) REGISTER_CODE
+
+[[d1_databases]]
+binding = "DB"
+database_name = "apt-watcher-push"
+database_id = ""   # `wrangler d1 create apt-watcher-push`가 알려 준 값

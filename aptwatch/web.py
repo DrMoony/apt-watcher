@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import shutil
 import sqlite3
 import statistics
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,6 +18,7 @@ from typing import Dict, List, Optional
 from . import asks, db, macro, places, reb, report
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+APP_DIR = WEB_DIR / "app"    # manifest·아이콘·서비스워커. index.html과 같은 폴더에 놓여야 한다
 HISTORY_MONTHS = 24          # 구별 거래량 막대 개수
 HISTORY_FROM = "201801"      # 단지 차트를 그릴 수 있는 가장 이른 달 (config history_from)
 DATA_PLACEHOLDER = "/*__APTWATCH_DATA__*/null"
@@ -121,6 +123,7 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
     months = _month_span(min(start, _ym_add(today.strftime("%Y%m"), -(HISTORY_MONTHS - 1))), today.strftime("%Y%m"))
     vol_months = months[-HISTORY_MONTHS:]
     min_trades = cfg.get("min_trades", 3)
+    push_cfg = cfg.get("push") or {}
     favs = db.favorites(conn)
     town = places.load().get("complexes", {})
 
@@ -189,6 +192,8 @@ def build_dashboard(conn: sqlite3.Connection, cfg: Dict, today: dt.date) -> Dict
         "macro": [],
         "sp500": macro.build(today, complexes),
         "asksUnmatched": asks.unmatched(snaps, cfg_complexes)[-10:],
+        # 알림 서버 주소와 공개키. 비어 있으면 화면에서 알림을 켤 수 없고 나머지는 그대로 동작한다.
+        "push": {k: push_cfg[k] for k in ("api", "key")} if push_cfg.get("api") and push_cfg.get("key") else None,
     }
 
 
@@ -212,6 +217,14 @@ def html_template() -> str:
     script = (vendor / "leaflet.js").read_text(encoding="utf-8").replace("</script", "<\\/script")
     script += "\n/*\n" + (vendor / "LICENSE").read_text(encoding="utf-8") + "\n*/\n"
     return html.replace("/*__LEAFLET_CSS__*/", css, 1).replace("/*__LEAFLET_JS__*/", script, 1)
+
+
+def write_app_files(site: Path, data: Dict) -> None:
+    for f in sorted(APP_DIR.iterdir()):
+        if f.is_file() and not f.name.startswith("."):
+            shutil.copyfile(f, site / f.name)
+    # 앱을 오래 열어 둔 사람이 새 화면이 나왔는지 가볍게 확인하는 파일
+    (site / "version.json").write_text(json.dumps({"generatedAt": data["generatedAt"]}), encoding="utf-8")
 
 
 def render_html(data: Dict) -> str:

@@ -3,6 +3,7 @@
   "refresh_months": 3,
   "min_trades": 3,
   "lines_manwon": [250000, 150000],
+  "push": {"api": "", "key": ""},
   "supply_regions": ["서울", "강남지역", "동남권", "경기"],
   "districts": [
     {"lawd_cd": "11710", "name": "송파구"},
