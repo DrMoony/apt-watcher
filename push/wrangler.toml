@@ -11,4 +11,4 @@ MAX_SUBS = "200"
 [[d1_databases]]
 binding = "DB"
 database_name = "apt-watcher-push"
-database_id = ""   # `wrangler d1 create apt-watcher-push`가 알려 준 값
+database_id = "95fb1f96-83a6-442c-ab44-36c6447896d0"   # `wrangler d1 create apt-watcher-push`가 알려 준 값
