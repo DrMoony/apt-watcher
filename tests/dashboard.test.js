@@ -76,6 +76,24 @@ assert.ok(Math.abs(fx.month[0] - fx.month[1]) < 1e-6);
 const tiles = treemap([{ value: 6 }, { value: 0 }, { value: 3 }, { value: 1 }], 0, 0, 100, 50);
 assert.equal(tiles.length, 3);
 tiles.forEach((r) => { assert.ok(Math.abs(r.w * r.h - r.item.value * 500) < 1e-6); assert.ok(r.x + r.w <= 100.001 && r.y + r.h <= 50.001); });
+// 호가와 실거래 차이, 매물 수 증감: 두 날 모두 있는 평형끼리만 견준다
+{
+  const { askGap, askCount } = vm.runInContext("({ askGap, askCount })", context);
+  const deals = [1, 2, 3].map((d) => ({ date: `2026-12-0${d}`, price: 200000, area: 84.9 }));
+  const row = (date, median, n, more) => ({ date, median, n, ...more });
+  const a = { id: "a", trades: deals, median90: 200000, asks: [row("2026-12-09", 210000, 10), row("2026-12-15", 220000, 12), row("2026-12-16", 220000, 11)] };
+  const b = { id: "b", trades: deals, median90: 200000, asks: [row("2026-12-15", 240000, 5), row("2026-12-16", 260000, 9)] };
+  const gap = askGap([a, b]);
+  assert.equal(gap.points.map((p) => p.date + " " + p.v.toFixed(1)).join(), "2026-12-09 10.0,2026-12-15 15.0,2026-12-16 20.0"); // 9일은 a의 변화만 이어 붙인다
+  assert.equal(askGap([{ ...a, trades: deals.slice(1) }]), null); // 실거래가 적은 평형은 세지 않는다
+  assert.equal(askCount([a, b], 1).change, 3);
+  assert.equal(askCount([a, b], 7).change, 1); // b는 7일 전 기록이 없어 빠진다
+  assert.equal(askCount([a, b], 28).change, null);
+  assert.equal(askCount([a, b], 1).total, 20);
+  b.asks[1].partial = true;
+  assert.equal(askCount([a, b], 1).change, -1);
+  assert.equal(askCount([], 1), null);
+}
 console.log("dashboard tests ok");
 
 // 거래대금 신호: 앞쪽은 거래가 많고 값이 오르다가, 끝에서 거래가 줄고 값이 내리면 "거래대금↓ 가격↓" 칸

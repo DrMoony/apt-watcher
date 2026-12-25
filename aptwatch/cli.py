@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Dict, List
 
-from . import db, molit, reb, report, web
+from . import db, molit, push, reb, report, web
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -192,10 +192,32 @@ def cmd_serve(args, cfg) -> int:
 
 def cmd_export(args, cfg) -> int:
     conn = db.connect(db_path(cfg))
+    today = dt.date.today()
     out = Path(args.out) if args.out else Path(db_path(cfg)).parent / "dashboard.html"
-    out.write_text(web.render_html(web.build_dashboard(conn, cfg, dt.date.today())), encoding="utf-8")
+    data = web.build_dashboard(conn, cfg, today)
+    out.write_text(web.render_html(data), encoding="utf-8")
+    if getattr(args, "app", False):
+        web.write_app_files(out.parent, data)
+    if getattr(args, "events", None):
+        events = push.build_events(conn, data, today)
+        Path(args.events).write_text(json.dumps({"day": today.isoformat(), "events": events}, ensure_ascii=False), encoding="utf-8")
     print(f"대시보드 파일: {out}")
     return 0
+
+
+def cmd_push(args, cfg) -> int:
+    """export --events가 만든 목록을 구독 서버로 넘긴다. 구독 정보는 받지도 적지도 않는다."""
+    api, key = (cfg.get("push") or {}).get("api"), os.environ.get("PUSH_SEND_KEY", "").strip()
+    if not api or not key:
+        print("알림 서버 설정이 없어 보내지 않습니다 (config push.api, PUSH_SEND_KEY)")
+        return 0
+    payload = json.loads(Path(args.events).read_text(encoding="utf-8"))
+    if not payload["events"]:
+        print("바뀐 일이 없어 보내지 않습니다")
+        return 0
+    r = push.send(api, key, payload)
+    print(f"알림 보냄 {r['sent']}, 해당 없음 {r['skipped']}, 만료되어 지움 {r['removed']}, 실패 {r['failed']}")
+    return 1 if r["failed"] and not r["sent"] else 0  # 몇 대만 실패하면 다음 날 이어서 보낸다
 
 
 def cmd_names(args, cfg) -> int:
@@ -263,7 +285,13 @@ def main(argv=None) -> int:
 
     ex = sub.add_parser("export", help="데이터를 담은 대시보드 HTML 한 파일 만들기")
     ex.add_argument("--out", help="기본: data/dashboard.html")
+    ex.add_argument("--app", action="store_true", help="설치용 파일(manifest·아이콘·서비스워커)도 같은 폴더에 쓰기")
+    ex.add_argument("--events", help="아침 알림에 실을 바뀐 일 목록을 이 파일에 쓰기")
     ex.set_defaults(func=cmd_export)
+
+    pu = sub.add_parser("push", help="바뀐 일 목록을 알림 서버로 넘기기 (환경 변수 PUSH_SEND_KEY)")
+    pu.add_argument("--events", required=True)
+    pu.set_defaults(func=cmd_push)
 
     ar = sub.add_parser("asks-serve", help="익스텐션의 호가 기록을 받는 로컬 서버 (맥미니용)")
     ar.add_argument("--repo", required=True, help="호가 저장소(apt-watcher-asks)를 받아 둔 폴더")

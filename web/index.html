@@ -2,10 +2,16 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>아파트 호가</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="data:,">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="아파트 호가">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style id="leaflet-css">/*__LEAFLET_CSS__*/</style>
 <style>
 :root {
@@ -96,7 +102,8 @@ body {
   font: 14px/1.5 "Toss Product Sans", "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-.wrap { max-width: 680px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-left, 0px)) 48px; }
+.wrap { max-width: 680px; margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 4px; }
 header.top h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
 .meta { color: var(--text-secondary); font-size: 13px; }
@@ -183,7 +190,7 @@ details.tv summary { cursor: pointer; color: var(--text-secondary); font-size: 1
 .empty code { background: var(--surface-2); padding: 1px 6px; border-radius: 5px; color: var(--text-primary); }
 footer { color: var(--text-tertiary); font-size: 12px; margin-top: 24px; }
 /* 목록형 화면 */
-.bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 4px 0 8px; }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding: 4px 0 8px; }
 .tabs { display: flex; gap: 2px; margin-bottom: 8px; }
 .tabs button { border: 0; background: transparent; font: inherit; font-size: 18px; letter-spacing: -.02em; font-weight: 700; color: var(--text-tertiary);
   padding: 6px 14px 6px 0; cursor: pointer; }
@@ -321,7 +328,7 @@ small.down, .move.down { color: var(--down-text); }
 .fold.small { border: 0; margin: 4px 0 0; padding: 0; }
 .fold.small > summary { font-size: 13px; font-weight: 500; color: var(--text-secondary); justify-content: flex-start; gap: 8px; padding: 4px 0; }
 body.detail header.top { display: none; }
-.nav { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; margin: -8px -8px 8px; padding: 6px 0; background: var(--bg); }
+.nav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: flex; justify-content: space-between; margin: -8px -8px 8px; padding: 6px 0; background: var(--bg); }
 .nav button { border: 0; background: transparent; color: var(--text-primary); cursor: pointer; min-width: 44px; min-height: 44px; display: grid; place-items: center; border-radius: 12px; }
 .nav button:hover { background: var(--surface-2); }
 .nav .star { color: var(--text-tertiary); }
@@ -359,6 +366,46 @@ body.detail header.top { display: none; }
 .open .lead { font-size: 13px; color: var(--text-secondary); }
 @media (prefers-reduced-motion: no-preference) { .row, .wide { transition: transform .12s, background .12s; } }
 .offer .warning { color: var(--up-text); font-size: 13px; }
+/* 설치·알림 설정 */
+.theme-btn svg { display: block; }
+.theme-btn { display: inline-grid; place-items: center; min-width: 40px; min-height: 36px; }
+.note { display: flex; align-items: center; gap: 4px; background: var(--surface-2); border-radius: 14px; margin: 8px 0 12px; font-size: 13px; color: var(--text-secondary); }
+.note p { flex: 1; margin: 0; padding: 12px 0 12px 14px; }
+.note button { border: 0; background: transparent; color: var(--down-text); font: inherit; font-weight: 600; cursor: pointer; min-height: 44px; padding: 0 14px; border-radius: 14px; white-space: nowrap; }
+.note .close { color: var(--text-secondary); min-width: 44px; padding: 0; display: grid; place-items: center; }
+.settings h1 { font-size: 24px; letter-spacing: -.03em; margin: 4px 0 0; }
+.settings section { margin-top: 28px; }
+.settings h2 { font-size: 17px; letter-spacing: -.02em; margin: 0 0 4px; }
+.settings p { margin: 4px 0; color: var(--text-secondary); font-size: 14px; }
+.settings .bad { color: var(--up-text); }
+.settings .wide { width: 100%; border: 0; font: inherit; font-size: 16px; font-weight: 600; margin-top: 14px; cursor: pointer; }
+.settings .wide:disabled { opacity: .55; cursor: default; }
+.how { margin: 10px 0 0; padding: 0 0 0 22px; font-size: 15px; }
+.how li { padding: 5px 0; }
+.how svg { vertical-align: -4px; margin: 0 2px; }
+.switch { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; border: 0; padding: 6px 0; background: transparent; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.switch span { flex: 1; }
+.switch small { display: block; font-size: 13px; color: var(--text-secondary); }
+.switch i { flex: none; width: 48px; height: 28px; border-radius: 14px; background: var(--tile-mid); padding: 3px; }
+.switch i::after { content: ""; display: block; width: 22px; height: 22px; border-radius: 11px; background: #fff; }
+.switch[aria-checked="true"] i { background: var(--down-text); }
+.switch[aria-checked="true"] i::after { transform: translateX(20px); }
+.switch:disabled { cursor: default; opacity: .5; }
+.switch.main { font-weight: 600; }
+.code { display: flex; gap: 8px; align-items: end; margin-top: 10px; }
+.code label { flex: 1; font-size: 13px; color: var(--text-secondary); }
+.code input { display: block; width: 100%; min-height: 44px; margin-top: 4px; border: 1px solid var(--text-tertiary); border-radius: 10px; padding: 0 12px; background: var(--surface-1); color: var(--text-primary); font: inherit; font-size: 16px; }
+.code button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--accent-soft); color: var(--down-text); font: inherit; font-weight: 600; cursor: pointer; }
+.spark { display: block; width: 100%; height: 56px; margin-top: 4px; overflow: visible; }
+@media (prefers-reduced-motion: no-preference) { .switch i, .switch i::after { transition: transform .2s cubic-bezier(.32,.72,0,1), background .2s; } }
+@media (pointer: coarse) {
+  .chip, .picks select, .seg button { min-height: 40px; }
+  .filters .chip, .donggrid .chip { min-height: 36px; }
+  .tabs button, .fold > summary { min-height: 44px; }
+  .theme-btn { min-width: 44px; min-height: 44px; }
+  .star { min-width: 44px; min-height: 44px; }
+  .picks select, .chip { touch-action: manipulation; }
+}
 @media (max-width: 760px) {
   .indicator { grid-template-columns: 84px 54px 36px 55px minmax(0,1fr); gap: 4px; font-size: 12px; }
   .indicator b { font-size: 13px; }
@@ -377,6 +424,7 @@ body.detail header.top { display: none; }
     <span class="meta" id="asof"></span>
     <span class="status" id="status"></span>
     <span class="spacer"></span>
+    <button class="theme-btn" id="bellBtn" type="button" aria-label="설치와 알림" title="설치와 알림"></button>
     <button class="theme-btn" id="themeBtn" type="button">테마</button>
   </header>
   <div id="app"></div>
@@ -433,6 +481,18 @@ function starIcon(on) {
   const s = svgEl("svg", { width: 18, height: 18, viewBox: "0 0 20 20", "aria-hidden": "true" });
   s.append(svgEl("path", { d: "M10 2.2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L10 14.6l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z",
     fill: on ? "currentColor" : "none", stroke: "currentColor", "stroke-width": 1.4, "stroke-linejoin": "round" }));
+  return s;
+}
+
+// 아이콘 모양: Phosphor Icons (MIT)
+const ICONS = {
+  bell: "M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z",
+  share: "M216,112v96a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V112A16,16,0,0,1,56,96H80a8,8,0,0,1,0,16H56v96H200V112H176a8,8,0,0,1,0-16h24A16,16,0,0,1,216,112ZM93.66,69.66,120,43.31V136a8,8,0,0,0,16,0V43.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,69.66Z",
+  close: "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z",
+};
+function icon(name, size = 20) {
+  const s = svgEl("svg", { width: size, height: size, viewBox: "0 0 256 256", fill: "currentColor", "aria-hidden": "true" });
+  s.append(svgEl("path", { d: ICONS[name] }));
   return s;
 }
 
@@ -630,6 +690,7 @@ async function toggleFavorite(c, btn) {
   if (EMBEDDED) {
     c.favorite = !c.favorite;
     try { localStorage.setItem("aw.favs", JSON.stringify(state.data.complexes.filter((x) => x.favorite).map((x) => x.id))); } catch (e) {}
+    pushSyncSoon();
     render();
     if (c.favorite) kbListAuto();
     return;
@@ -1132,26 +1193,33 @@ let listY = 0;
 function openDetail(id) {
   listY = window.scrollY;
   state.open = state.watch = id;
+  state.page = null;
   history.pushState({ open: id }, "");
   render();
   window.scrollTo(0, 0);
 }
 globalThis.addEventListener?.("popstate", (e) => {
   state.open = e.state?.open && findWatch(e.state.open) ? e.state.open : null;
+  state.page = e.state?.page || null;
   render();
-  window.scrollTo(0, state.open ? 0 : listY);
+  window.scrollTo(0, state.open || state.page ? 0 : listY);
 });
-function renderDetailPage(root) {
-  const {w, c} = findWatch(state.open), nav = el("div", {class: "nav"});
+function backNav() {
+  const nav = el("div", {class: "nav"});
   const back = el("button", {type: "button", "aria-label": "목록으로"}), arrow = svgEl("svg", {width: 24, height: 24, viewBox: "0 0 24 24", "aria-hidden": "true"});
   arrow.append(svgEl("path", {d: "M15 5l-7 7 7 7", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round"}));
   back.append(arrow);
   back.addEventListener("click", () => history.back());
+  nav.append(back);
+  return nav;
+}
+function renderDetailPage(root) {
+  const {w, c} = findWatch(state.open), nav = backNav();
   const star = el("button", {class: "star", type: "button", "aria-pressed": String(c.favorite),
     "aria-label": c.favorite ? `${c.label} 즐겨찾기 해제` : `${c.label} 즐겨찾기`});
   star.append(starIcon(c.favorite));
   star.addEventListener("click", () => toggleFavorite(c, star));
-  nav.append(back, star);
+  nav.append(star);
   const box = el("div", {class: "open"});
   root.append(nav, box);
   renderDetail(box, w, c);
@@ -2151,6 +2219,7 @@ function renderTiles(root, d) {
     quiet.forEach((x) => line.append(chip(state.type === "all" ? x.w.label : x.c.label, false, () => openDetail(x.w.id))));
     root.append(line);
   }
+  renderAskMarket(root, items.map((x) => x.w));
   renderFlowSignal(root, items.map((x) => x.w));
   renderAbsorb(root, items.map((x) => x.w));
   renderAverageChart(root, items.map((x) => x.w), all);
@@ -2231,6 +2300,71 @@ function renderAbsorb(root, watches) {
   fact("최저가 매물이 빠진 뒤", gone ? `${gone}번` : "아직 없어요", gone ? `다음 최저가 오름 ${s.up} · 그대로 ${s.same} · 내림 ${s.down}` : "");
   if (s.sold) fact("지금 매물이 다 팔리려면", `약 ${Math.round(s.homes / (s.sold / 3))}개월`, `매물 ${s.homes}채 ÷ 최근 석 달 월평균 거래 ${(s.sold / 3).toFixed(1)}건`);
   panel.append(facts, el("p", { class: "meta" }, "12월 15일부터 매일 쌓이고 있어요."));
+  root.append(panel);
+}
+// 호가가 실거래보다 얼마나 높은지: 평형마다 (중간 호가 ÷ 최근 90일 실거래 중앙값 − 1)을 구해 평균한다.
+// 지난날은 그날과 다음 날에 모두 있는 평형끼리만 견줘 거꾸로 이어 간다. 단지를 더하거나 빼도 선이 튀지 않는다.
+const GAP_MIN = 3; // 실거래와 매물이 각각 이만큼은 있는 평형만 센다
+function askGap(watches) {
+  const byDay = new Map();
+  watches.forEach((w) => (w.asks || []).forEach((a) => {
+    if (a.partial || a.median == null || a.n < GAP_MIN) return;
+    const n = goodTrades(w).filter((t) => t.date >= dayBefore(a.date, 90) && t.date <= a.date).length;
+    const mid = n >= GAP_MIN ? tradeMedian(w, a.date) : null;
+    if (!mid) return;
+    if (!byDay.has(a.date)) byDay.set(a.date, new Map());
+    byDay.get(a.date).set(w.id, (a.median / mid - 1) * 100);
+  }));
+  const days = [...byDay.keys()].sort();
+  if (!days.length) return null;
+  const mean = (l) => l.reduce((x, y) => x + y, 0) / l.length;
+  const points = [{ date: days.at(-1), v: mean([...byDay.get(days.at(-1)).values()]) }];
+  for (let i = days.length - 2; i >= 0; i--) {
+    const now = byDay.get(days[i + 1]), old = byDay.get(days[i]), both = [...old.keys()].filter((id) => now.has(id));
+    if (!both.length) break;
+    points.unshift({ date: days[i], v: points[0].v - mean(both.map((id) => now.get(id) - old.get(id))) });
+  }
+  return { points, now: points.at(-1), n: byDay.get(days.at(-1)).size };
+}
+// 매물 수 증감: 두 날 모두 끝까지 읽은 평형끼리만 견준다. 비교할 날의 기록이 없으면 null
+function askCount(watches, days) {
+  const dates = watches.flatMap((w) => (w.asks || []).map((a) => a.date)).sort(), date = dates.at(-1);
+  if (!date) return null;
+  const on = (w, day) => (w.asks || []).find((a) => a.date === day && !a.partial);
+  const was = dayBefore(date, days);
+  let now = 0, old = 0, n = 0, total = 0;
+  for (const w of watches) {
+    const a = on(w, date), b = on(w, was);
+    if (a) total += a.n;
+    if (a && b) { now += a.n; old += b.n; n++; }
+  }
+  return { date, total, change: n ? now - old : null };
+}
+function renderAskMarket(root, watches) {
+  const gap = askGap(watches), count = askCount(watches, 1);
+  if (!gap && !count) return;
+  const panel = el("section", { class: "panel" }), facts = el("dl", { class: "facts" });
+  const fact = (k, v, note) => { const row = el("div"), dd = el("dd", {}, v); if (note) dd.append(el("small", {}, note)); row.append(el("dt", {}, k), dd); facts.append(row); };
+  panel.append(el("h2", {}, "호가와 매물 수"));
+  if (count) {
+    const moves = [[1, "어제"], [7, "7일 전"], [28, "28일 전"]].map(([d, name]) => [name, askCount(watches, d).change]).filter(([, v]) => v != null);
+    fact("나와 있는 매물", num(count.total) + "채", moves.map(([name, v]) => v ? `${name}보다 ${num(Math.abs(v))}채 ${v > 0 ? "늘었어요" : "줄었어요"}` : `${name}${name === "어제" ? "와" : "과"} 같아요`).join(", "));
+  }
+  if (gap) {
+    const v = gap.now.v, first = gap.points[0];
+    fact("실거래 대비 호가", Math.abs(v) < .05 ? "같아요" : `${Math.abs(v).toFixed(1)}% ${v > 0 ? "높아요" : "낮아요"}`, "중간 호가를 최근 90일 실거래 중앙값과 비교");
+    panel.append(facts);
+    if (gap.points.length >= 3) {
+      const vs = gap.points.map((p) => p.v), lo = Math.min(...vs), hi = Math.max(...vs), W = 640, H = 56;
+      const x = (i) => 4 + i * (W - 8) / (gap.points.length - 1), y = (n) => hi - lo < .05 ? H / 2 : 6 + (hi - n) * (H - 12) / (hi - lo);
+      const g = svgEl("svg", { class: "spark", viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", role: "img",
+        "aria-label": "실거래와 호가 차이 추이 " + gap.points.map((p) => `${md(p.date)} ${pct(p.v)}`).join(", ") });
+      g.append(svgEl("polyline", { points: gap.points.map((p, i) => x(i) + "," + y(p.v)).join(" "), fill: "none", stroke: "var(--series-1)", "stroke-width": 2, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }));
+      panel.append(g, el("p", { class: "meta" }, `${md(first.date)}에는 ${pct(first.v)}였어요.`));
+    }
+  } else panel.append(facts);
+  const dealt = md(state.data.fetch?.lastRun || state.data.today), asked = md((count || gap.now).date);
+  panel.append(el("p", { class: "meta" }, `같은 단지와 평형끼리 비교해요. ${dealt === asked ? asked : `실거래 ${dealt}, 호가 ${asked}`} 기준`));
   root.append(panel);
 }
 function renderAverageChart(root, watches, all) {
@@ -2612,6 +2746,228 @@ function renderMacro(root, data) {
 }
 
 /* ---------- 조립 ---------- */
+/* ---------- 앱 설치와 아침 알림 ---------- */
+const PUSH_KINDS = [["trade", "새 실거래 신고"], ["ask", "최저 호가가 내려감"], ["line", "가격선 아래로 거래"]];
+let installEvent = null, pushTimer = null, pushBusy = false, pushError = "", pushNeedsCode = false, pushDone = "";
+const readStore = (key) => { try { return JSON.parse(localStorage.getItem("aw." + key)); } catch (e) { return null; } };
+const pushStore = () => ({ on: false, kinds: PUSH_KINDS.map(([k]) => k), ...readStore("push") });
+const savePush = (patch) => remember("push", { ...pushStore(), ...patch });
+const isStandalone = () => !!(globalThis.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone);
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const isPhone = () => isIOS() || /Android/.test(navigator.userAgent);
+const inApp = () => /KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\/|Slack/i.test(navigator.userAgent);
+const favoriteIds = () => state.data.complexes.filter((c) => c.favorite).map((c) => c.id);
+const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromB64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+async function pushCall(method, path, body) {
+  const res = await fetch(state.data.push.api.replace(/\/$/, "") + path, {
+    method, headers: { Authorization: "Bearer " + pushStore().token, "Content-Type": "application/json" },
+    body: body && JSON.stringify(body), signal: AbortSignal.timeout?.(15000) });
+  if (res.ok) return;
+  const code = await res.json().then((r) => r.error, () => "");
+  throw Object.assign(new Error(code || "HTTP " + res.status), { code, status: res.status });
+}
+// 서버에 보낼 것: 이 기기의 구독 주소, 즐겨찾기, 켠 종류. 바뀐 것이 없으면 보내지 않는다.
+async function pushSync(code) {
+  const saved = pushStore();
+  if (!saved.on || !state.data?.push) return;
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  // 알림 허용을 거두면 구독도 사라진다. 허용은 그대로인데 구독만 바뀐 경우는 다시 만든다.
+  if (!sub && Notification.permission !== "granted") {
+    await pushCall("DELETE", "/subs").catch(() => {});
+    savePush({ on: false, sent: null });
+    return;
+  }
+  const key = fromB64url(state.data.push.key);
+  if (sub && b64url(new Uint8Array(sub.options.applicationServerKey || [])) !== b64url(key)) { await sub.unsubscribe(); sub = null; }
+  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  const { endpoint, keys } = sub.toJSON(), body = { endpoint, keys, favs: favoriteIds(), kinds: saved.kinds }, sent = JSON.stringify(body);
+  if (sent === saved.sent) return;
+  await pushCall("PUT", "/subs", code ? { ...body, code } : body);
+  savePush({ sent });
+}
+function pushSyncSoon() {
+  if (!pushStore().on) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => pushSync().catch(() => {}), 1200); // 못 보내면 다음에 앱을 열 때 다시 보낸다
+}
+function pushMessage(e) {
+  if (e.code === "code") return pushNeedsCode ? "등록 코드가 맞지 않아요. 다시 확인해 주세요." : "";
+  if (e.code === "limit") return "오늘은 시도가 많았어요. 내일 다시 켜 주세요.";
+  if (e.code === "full") return "알림을 받을 수 있는 기기 수가 다 찼어요.";
+  return "알림 서버에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요.";
+}
+async function pushAct(work) {
+  if (pushBusy) return;
+  pushBusy = true; pushError = pushDone = ""; refreshSettings();
+  try { await work(); } catch (e) { pushError = pushMessage(e); if (e.code === "code") pushNeedsCode = true; }
+  pushBusy = false; refreshSettings();
+}
+const refreshSettings = () => {
+  if (state.page !== "settings") return;
+  const at = document.activeElement?.dataset?.focus, code = document.querySelector(".code input")?.value;
+  render();
+  if (code && document.querySelector(".code input")) document.querySelector(".code input").value = code;
+  if (at) document.querySelector(`[data-focus="${at}"]`)?.focus({ preventScroll: true });
+};
+function turnOn(code) {
+  const asked = Notification.requestPermission(); // 아이폰은 누른 바로 그 순간에만 물어볼 수 있다
+  return pushAct(async () => {
+    if (await asked !== "granted") return;
+    if (!pushStore().token) savePush({ token: b64url(crypto.getRandomValues(new Uint8Array(32))) });
+    savePush({ on: true, sent: null });
+    try { await pushSync(code); pushNeedsCode = false; } catch (e) { savePush({ on: false }); throw e; }
+  });
+}
+const turnOff = () => pushAct(async () => {
+  await pushCall("DELETE", "/subs");
+  savePush({ on: false, sent: null });
+  await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe();
+});
+function toggleKind(kind) {
+  const { kinds } = pushStore();
+  savePush({ kinds: PUSH_KINDS.map(([k]) => k).filter((k) => (k === kind) !== kinds.includes(k)) });
+  refreshSettings();
+  pushSyncSoon();
+}
+// 알림을 켤 수 없는 까닭. 켤 수 있으면 빈 글자
+function pushBlocked() {
+  if (!state.data.push) return "아침 알림은 아직 준비하고 있어요.";
+  if (isIOS() && !isStandalone()) return "아이폰은 홈 화면에 추가한 앱에서 알림을 켤 수 있어요. 먼저 위 순서대로 추가해 주세요.";
+  if (!globalThis.Notification || !navigator.serviceWorker || !globalThis.PushManager) return "이 브라우저는 알림을 받을 수 없어요. 크롬이나 사파리에서 열어 주세요.";
+  if (Notification.permission === "denied") return "알림이 꺼져 있어요. 기기 설정에서 아파트 호가의 알림을 허용해 주세요.";
+  return "";
+}
+function installSteps() {
+  if (inApp()) return [["크롬이나 사파리에서 이 주소를 열어 주세요"], ["그 화면에서 홈 화면에 추가할 수 있어요"]];
+  if (isIOS()) return [["공유 버튼", "share", "을 눌러요"], ["홈 화면에 추가를 골라요"], ["홈 화면에 생긴 아이콘으로 열어요"]];
+  if (/Android/.test(navigator.userAgent)) return [["크롬 오른쪽 위 메뉴를 눌러요"], ["홈 화면에 추가나 앱 설치를 골라요"]];
+  return [["크롬 주소창 오른쪽의 설치 버튼을 눌러요"], ["사파리는 파일 메뉴에서 Dock에 추가를 골라요"]];
+}
+async function install() {
+  const e = installEvent;
+  installEvent = null; // 한 번만 쓸 수 있다
+  await e.prompt();
+  await e.userChoice;
+  refreshSettings();
+}
+function switchRow(text, note, on, off, key, onClick, cls = "") {
+  const b = el("button", { class: "switch " + cls, type: "button", role: "switch", "aria-checked": String(on), "data-focus": key }), label = el("span", {}, text);
+  if (note) label.append(el("small", {}, note));
+  b.disabled = off;
+  b.append(label, el("i", { "aria-hidden": "true" }));
+  b.addEventListener("click", onClick);
+  return b;
+}
+function renderSettings(root) {
+  const box = el("div", { class: "settings" });
+  root.append(backNav(), box);
+  document.getElementById("foot").textContent = "";
+  box.append(el("h1", {}, "설치와 알림"));
+  if (!isStandalone()) {
+    const s = el("section");
+    s.append(el("h2", {}, "홈 화면에 추가"), el("p", {}, "아이콘을 눌러 앱처럼 열 수 있어요."));
+    if (installEvent) {
+      const b = el("button", { class: "wide", type: "button" }, "앱 설치");
+      b.addEventListener("click", install);
+      s.append(b);
+    } else {
+      const how = el("ol", { class: "how" });
+      installSteps().forEach(([a, glyph, b]) => { const li = el("li", {}, a); if (glyph) li.append(icon(glyph), document.createTextNode(b)); how.append(li); });
+      s.append(how);
+    }
+    box.append(s);
+  }
+  const s = el("section"), blocked = pushBlocked(), { on, kinds } = pushStore();
+  s.append(el("h2", {}, "아침 알림"), el("p", {}, "즐겨찾기 단지에 바뀐 일이 있는 날만 아침에 한 번 모아서 알려 드려요."));
+  box.append(s);
+  if (blocked) { s.append(el("p", { class: "blocked" }, blocked)); return; }
+  s.append(switchRow("알림 받기", "", on, pushBusy, "main", () => on ? turnOff() : turnOn(document.querySelector(".code input")?.value.trim()), "main"));
+  if (pushNeedsCode && !on) {
+    const form = el("form", { class: "code" }), label = el("label", {}, "등록 코드");
+    label.append(el("input", { type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "data-focus": "code" }));
+    form.append(label, el("button", { type: "submit" }, "확인"));
+    form.addEventListener("submit", (e) => { e.preventDefault(); turnOn(form.querySelector("input").value.trim()); });
+    s.append(form);
+  }
+  if (on) {
+    const lines = [...new Set(allWatches().flatMap(({ w }) => w.lines || []))].sort((a, b) => b - a).map(price).join(", ");
+    PUSH_KINDS.forEach(([k, name]) => s.append(switchRow(name, k === "line" && lines ? `가격선 ${lines}` : "", kinds.includes(k), pushBusy, k, () => toggleKind(k))));
+  }
+  const favs = state.data.complexes.filter((c) => c.favorite).map((c) => c.label);
+  s.append(el("p", {}, favs.length ? `즐겨찾기 ${favs.length}곳: ${favs.join(", ")}` : "즐겨찾기한 단지가 없어요. 단지 화면에서 별을 누르면 그 단지 소식을 받아요."));
+  if (on) {
+    const b = el("button", { class: "wide", type: "button", "data-focus": "test" }, "시험 알림 보내기");
+    b.disabled = pushBusy;
+    b.addEventListener("click", () => pushAct(async () => { await pushSync(); await pushCall("POST", "/subs/test"); pushDone = "보냈어요. 곧 알림이 떠요."; }));
+    s.append(b);
+  }
+  s.append(el("p", { class: pushError ? "bad" : "", role: "status" }, pushError || pushDone));
+}
+function openSettings() {
+  if (state.page === "settings") return;
+  if (!state.open) listY = window.scrollY;
+  state.page = "settings";
+  history.pushState({ page: "settings" }, "");
+  render();
+  window.scrollTo(0, 0);
+}
+function note(text, action, onAction, onClose) {
+  const box = el("div", { class: "note" }), b = el("button", { type: "button" }, action);
+  b.addEventListener("click", onAction);
+  box.append(el("p", {}, text), b);
+  if (onClose) {
+    const x = el("button", { class: "close", type: "button", "aria-label": "닫기" });
+    x.append(icon("close", 16));
+    x.addEventListener("click", onClose);
+    box.append(x);
+  }
+  return box;
+}
+const isSavedPage = () => document.documentElement.dataset?.saved === "1";
+function renderNotes(root, d) {
+  if (isSavedPage()) {
+    root.append(note(`새 화면을 받지 못해 ${md(d.generatedAt)} ${d.generatedAt.slice(11, 16)}에 저장된 화면을 보여 드려요.`, "다시 받기", () => location.reload()));
+  } else if (EMBEDDED && isPhone() && !isStandalone() && !readStore("hintClosed")) {
+    root.append(note("홈 화면에 추가하면 앱처럼 열려요.", "방법 보기", openSettings, () => { remember("hintClosed", true); render(); }));
+  }
+}
+// 알림을 눌러 들어온 주소: #open=평형id 는 그 단지, #fav 는 즐겨찾기 호가 목록
+function followLink(hash) {
+  const id = /^#open=([\w-]+)$/.exec(hash || "")?.[1];
+  if (id && findWatch(id)) { state.tab = "list"; openDetail(id); return true; }
+  if (hash !== "#fav") return false;
+  Object.assign(state, { tab: "list", open: null, page: null, region: "전체", type: "all", favOnly: favoriteIds().length > 0 });
+  render(); window.scrollTo(0, 0);
+  return true;
+}
+// 앱을 며칠씩 열어 두면 옛 화면이 남는다. 다시 볼 때 새 화면이 있는지 확인하고, 보던 단지가 없을 때만 새로 연다.
+async function hasNewPage() {
+  try {
+    const res = await fetch("version.json", { cache: "no-store" });
+    return res.ok && (await res.json()).generatedAt > state.data.generatedAt;
+  } catch (e) { return false; }
+}
+function startApp() {
+  if (!EMBEDDED || !navigator.serviceWorker || !/^https?:$/.test(location.protocol)) return;
+  navigator.serviceWorker.register("sw.js").then(() => pushSync()).catch(() => {});
+  navigator.serviceWorker.addEventListener("message", async (e) => {
+    if (typeof e.data?.link !== "string") return;
+    if (await hasNewPage()) { location.hash = e.data.link; location.reload(); } else followLink(e.data.link);
+  });
+  addEventListener("hashchange", () => {
+    const link = location.hash;
+    if (!link) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    followLink(link);
+  });
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState === "visible" && !state.open && !state.page && await hasNewPage()) location.reload();
+  });
+}
+
 function renderEmpty(root, msg, withHint) {
   const box = el("div", { class: "empty" });
   box.append(el("p", {}, msg));
@@ -2638,6 +2994,8 @@ function render() {
   app.replaceChildren();
   renderHeader(d);
   if (!d.regions.includes(state.region)) state.region = "전체";
+  if (state.page === "settings") { document.body.classList.add("detail"); renderSettings(app); return; }
+  renderNotes(app, d);
   renderBar(app, d);
   const detail = ["list", "market", "map"].includes(state.tab) && state.open && findWatch(state.open);
   document.body.classList.toggle("detail", !!detail);
@@ -2667,7 +3025,7 @@ function render() {
   }
 }
 
-/* 테마 전환: 시스템 → 밝게 → 어둡게 */
+/* 테마 전환과 상태바 색: 시스템 → 밝게 → 어둡게 */
 (function theme() {
   const btn = document.getElementById("themeBtn"), root = document.documentElement;
   const order = ["system", "light", "dark"], names = { system: "테마: 시스템", light: "테마: 밝게", dark: "테마: 어둡게" };
@@ -2675,8 +3033,16 @@ function render() {
   try { cur = localStorage.getItem("aw.theme") || "system"; } catch (e) {}
   const icons = { system: "◐", light: "☀", dark: "☾" };
   const apply = () => { if (cur === "system") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", cur);
-    btn.textContent = icons[cur]; btn.title = names[cur]; btn.setAttribute("aria-label", names[cur]); };
+    btn.textContent = icons[cur]; btn.title = names[cur]; btn.setAttribute("aria-label", names[cur]);
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--bg").trim(); };
   apply();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", apply);
+  const bell = document.getElementById("bellBtn");
+  bell.append(icon("bell"));
+  bell.addEventListener("click", () => { if (state.data) openSettings(); });
+  if (!EMBEDDED) bell.hidden = true; // 맥에서 여는 로컬 서버에는 설치·알림이 없다
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvent = e; refreshSettings(); });
+  addEventListener("appinstalled", () => { installEvent = null; refreshSettings(); });
   btn.addEventListener("click", () => { cur = order[(order.indexOf(cur) + 1) % 3]; try { localStorage.setItem("aw.theme", cur); } catch (e) {} apply(); if (state.data) render(); });
 })();
 
@@ -2700,8 +3066,11 @@ function render() {
     renderEmpty(document.getElementById("app"), "데이터를 불러오지 못했어요. " + e.message);
     return;
   }
-  render();
+  const link = location.hash;
+  if (link || history.state) history.replaceState(null, "", location.pathname + location.search);
+  if (!followLink(link)) render();
   if (state.tab !== "sp500") startKbList();
+  startApp();
   let timer, lastW = document.querySelector(".wrap").clientWidth;
   new ResizeObserver((entries) => {
     const w = Math.round(entries[0].contentRect.width);

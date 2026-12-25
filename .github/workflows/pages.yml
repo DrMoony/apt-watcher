@@ -121,7 +121,7 @@ jobs:
       - name: 대시보드 만들기
         run: |
           mkdir -p site
-          python -m aptwatch export --out site/index.html
+          python -m aptwatch export --out site/index.html --app --events push-events.json
           # macro/ 원자료는 export가 계산해 HTML에 넣는다. 분석이 빠진 파일은 배포하지 않는다.
           grep -Eq '"sp500":[[:space:]]*\{' site/index.html
           printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
@@ -139,6 +139,14 @@ jobs:
           git -c user.name=aptwatch-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
             commit -qm "db $(date -u +%F)"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" data:data
+
+      # 아침 알림에 실을 "바뀐 일". 대시보드에 이미 있는 값만 들어 있고 구독 정보는 없다.
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'schedule'
+        with:
+          name: push-events
+          path: push-events.json
+          retention-days: 1
 
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -160,3 +168,25 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # 하루 한 번, 새 화면이 올라간 뒤에 보낸다. PUSH_SEND_KEY나 config의 push.api가 없으면 아무 일도 하지 않는다.
+  notify:
+    needs: [collect, deploy]
+    if: always() && github.event_name == 'schedule' && needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: push-events
+      - run: test -f config.json || cp config.example.json config.json
+      - name: 아침 알림
+        env:
+          PUSH_SEND_KEY: ${{ secrets.PUSH_SEND_KEY }}
+        run: python -m aptwatch push --events push-events.json

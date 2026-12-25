@@ -228,6 +228,30 @@ launchctl start com.aptwatch.asks          # 바로 한 번 돌려서 확인
 
 카드의 별을 누르면 Mac mini DB에 저장되어 어느 기기에서 보든 같게 보입니다. 즐겨찾기한 단지는 지역 안에서 맨 앞에 오고, '즐겨찾기만' 버튼으로 걸러 볼 수 있으며, 가격선 알림도 즐겨찾기 단지만 띄웁니다. `export`로 만든 HTML 파일과 GitHub Pages에서는 즐겨찾기가 그 기기 브라우저에만 저장됩니다.
 
+## 휴대폰 앱과 아침 알림
+
+대시보드는 홈 화면에 추가해 앱처럼 쓸 수 있어요. 화면 위 종 모양 버튼에 기기별 방법이 있어요. 새 화면을 먼저 받고, 받지 못하면 마지막 화면을 저장 시각과 함께 보여 줘요(`web/app/sw.js`).
+
+아침 알림은 즐겨찾기 단지에 바뀐 일이 있는 날만 한 번 묶어서 보내요. 새 실거래, 최저 호가 내림, 가격선 아래 거래를 따로 켜고 끌 수 있어요. 아이폰은 홈 화면에 추가한 앱에서만 알림을 켤 수 있어요.
+
+1. 매일 07:40 실행이 `export --events`로 바뀐 일 목록을 만들고, 새 화면이 올라간 뒤 `push`로 구독 서버에 넘겨요. 하루 늦게 읽힌 자료도 챙기도록 사흘 치를 넘기고, 이미 다룬 일은 서버가 걸러요.
+2. 구독 서버(`push/worker.js`, Cloudflare Worker와 D1)가 구독자의 즐겨찾기와 설정에 맞는 일만 골라 보내요. 구독 정보는 서버에만 있고 이 저장소와 Actions 기록에는 남지 않아요.
+
+### 구독 서버 만들기 (처음 한 번)
+
+서버 설정이 비어 있으면 알림만 꺼진 채 나머지는 그대로 동작해요.
+
+1. `node push/keys.mjs ~/.aptwatch-secrets/push`로 키를 만들어요. 비밀값은 `push.json`에만 저장되고 화면에는 공개키만 나와요. 이 파일은 저장소에 넣지 않아요.
+2. `push/` 폴더에서 `wrangler d1 create apt-watcher-push`를 실행하고, 나온 번호를 `wrangler.toml`의 `database_id`에 적어요.
+3. `wrangler d1 execute apt-watcher-push --remote --file schema.sql`로 표를 만들어요.
+4. `wrangler secret put`으로 `VAPID_JWK`와 `SEND_KEY`를 넣어요. 혼자 쓰려면 `REGISTER_CODE`도 넣어요. 추측하기 어려운 12자 이상이 좋아요.
+5. `wrangler deploy`로 올리고, 나온 주소와 공개키를 `config.example.json`의 `push.api`와 `push.key`에 적어요. 둘 다 공개되어도 되는 값이에요.
+6. GitHub 저장소 Secrets에 `PUSH_SEND_KEY`를 `SEND_KEY`와 같은 값으로 넣어요.
+
+키를 새로 만들면 모든 기기에서 앱을 한 번 열어야 알림이 다시 이어져요.
+
+이 맥에서 시험하려면 `node push/local.mjs 키폴더 대시보드출처 포트`를 써요.
+
 ## 명령
 
 | 명령 | 하는 일 |
