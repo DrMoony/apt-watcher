@@ -173,8 +173,10 @@
       return v && target && v.target === String(target) && Date.now() - v.at < 10 * 60e3 ? v : null;
     } catch (e) { return null; }
   }
+  // 단지 매물 목록이 열렸는지. 지도에 뜬 매물 표시(articleClusters)도 행으로 세어지므로 행 수로 판단하지 않는다
+  const listOpened = (target) => !!(state.lists[target] && state.lists[target].groups);
   async function settlePress(diag, entry, target, from, old) {
-    for (let i = 0; i < 16 && state.rows.size <= entry.rowsBefore; i++) await sleep(500);
+    for (let i = 0; i < 16 && !listOpened(target); i++) await sleep(500);
     await sleep(1000);
     entry.rowsAfter = state.rows.size;
     entry.newPaths = [...new Set(state.paths.slice(from))].filter((p) => !old.has(p)).slice(0, 30);
@@ -235,8 +237,8 @@
       } else if (step === "count") {
         // 탭으로 열리지 않았으면 "매매 194"처럼 단지 요약의 매매 수와 똑같은 숫자가 붙은 버튼을 한 번 눌러 본다
         const n = state.summaries[target] && state.summaries[target].dealCount;
-        const el = state.rows.size || !n ? null : pressable(/^매매\s*[\d,]+\s*(건|개)?$/).find((b) => roleOf(b) === "button" && +label(b).replace(/\D/g, "") === n);
-        diag.countButton = state.rows.size ? "not-needed" : el ? "pressed" : "none";
+        const el = listOpened(target) || !n ? null : pressable(/^매매\s*[\d,]+\s*(건|개)?$/).find((b) => roleOf(b) === "button" && +label(b).replace(/\D/g, "") === n);
+        diag.countButton = listOpened(target) ? "not-needed" : el ? "pressed" : "none";
         if (el) await press(diag, target, step, el);
       }
     }
