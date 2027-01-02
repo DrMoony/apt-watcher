@@ -206,6 +206,27 @@ function boot(href = "https://fin.land.naver.com/complexes/1312?b=A1&secret=page
   run = await mapRun({ rows: () => [], extraButtons: [wrongCount, alone] });
   assert.deepEqual([wrongCount.clicks, alone.clicks, run.out.diag.countButton], [0, 0, "none"]);
 
+  // 2027-01-01·02 실패: 탭을 눌러도 목록이 안 열리고 지도에 뜬 매물 표시 몇 건만 왔다. 이 행 때문에 매매 버튼을 건너뛰면 안 된다
+  const clusters = (ids) => page.window.postMessage({ __aw: 1, url: "/front-api/v1/article/map/articleClusters", status: 200, method: "POST", body: JSON.stringify({ result: { list: ids.map((id) => ({ articleNumber: id, price: 1e9, tradeType: "A1" })) } }) });
+  const mapOnly = async (buttons) => {
+    page = boot("https://fin.land.naver.com/map?layer=x");
+    const tab = button("매물", { role: "tab" }, () => clusters(["p1", "p2"]));
+    page.buttons = [tab, ...buttons];
+    page.window.postMessage({ __aw: 1, url: SUMMARY(1312, "가나아파트", 2)[0], status: 200, body: JSON.stringify(SUMMARY(1312, "가나아파트", 2)[1]) });
+    return { tab, out: await page.finish() };
+  };
+  const two = button("매매2", {}, () => page.window.postMessage({ __aw: 1, url: "/front-api/v1/complex/article/list?complexNumber=1312", status: 200, body: JSON.stringify({ result: { list: [dto(7), dto(8)], hasNextPage: false, totalCount: 2 } }) }));
+  run = await mapOnly([two]);
+  assert.deepEqual([run.tab.clicks, two.clicks, run.out.diag.countButton], [1, 1, "pressed"]);
+  assert.deepEqual(run.out.diag.presses.map((p) => [p.step, p.rowsBefore, p.rowsAfter]), [["list", 0, 2], ["count", 2, 4]]);
+  assert.deepEqual(run.out.snap.articles.map((a) => a.id), ["7", "8"], "지도에 뜬 매물 표시는 저장하지 않는다");
+  assert.equal(run.out.complete, true);
+  // 매매 버튼으로도 안 열리면 더 누르지 않고 이유를 남긴다
+  const dead = button("매매2");
+  run = await mapOnly([dead]);
+  assert.deepEqual([run.tab.clicks, dead.clicks, run.out.snap.articles.length, run.out.complete], [1, 1, 0, false]);
+  assert.ok(run.out.diag.list.why.includes("받지 못했습니다"));
+
   // 탭을 누르자 페이지가 새로 열린 경우: 앞 페이지에서 확인한 이름으로 이어서 읽고, 같은 탭을 다시 누르지 않는다
   const storage = {};
   page = boot("https://fin.land.naver.com/map", storage);
